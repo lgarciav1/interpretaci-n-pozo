@@ -11,7 +11,7 @@ import type { ParamSpec, ParamValue } from '../../../core/params';
 import { paramScope } from '../../../core/params';
 import type { DecisionEntry } from '../../../core/state/decisionJournal';
 import { makeId, type WellEntry } from '../../../core/state/project';
-import { CLASS_LABEL, describeScenarioImpact, scenarioImpact, type ScenarioImpact, type ZoneImpact } from '../../../core/state/scenarioImpact';
+import { CLASS_LABEL, describeScenarioImpact, scenarioImpact, scenarioOutcome, type ScenarioImpact, type ZoneImpact } from '../../../core/state/scenarioImpact';
 import type { CompareCell } from '../../../core/state/snapshotCompare';
 import {
   applyScenarioRecipe,
@@ -451,6 +451,7 @@ export function ScenariosPanel({ entry }: { entry: WellEntry }) {
     const evidence = scenario.changes.map((c) => describeChange(c, ctx)).join('\n');
     // Impacto completo (todas las zonas y el total): un método vale para todo el pozo aunque se destaque una zona.
     const impactText = describeScenarioImpact(impact);
+    const outcome = scenarioOutcome(impact);
     const snapshotId = makeId('snap');
     const createdAt = new Date().toISOString();
     try {
@@ -475,6 +476,7 @@ export function ScenariosPanel({ entry }: { entry: WellEntry }) {
       evidence,
       impact: impactText,
       changes: scenario.changes.map((c) => ({ ...c })),
+      ...(outcome.length ? { outcome } : {}),
     };
     useScenarios.getState().remove(scenario.id);
     useUi.getState().set({ decisionJournal: { draft } });

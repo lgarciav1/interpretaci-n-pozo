@@ -1,4 +1,5 @@
 import { getWellEntry, updateInterpretation, type Project } from './project';
+import { isDecisionBasis, isDecisionOutcome, type DecisionBasis, type DecisionOutcomeRow } from './decisionReview';
 import { isScenarioChange, type ScenarioChange } from './scenarios';
 
 export interface DecisionEntry {
@@ -17,6 +18,12 @@ export interface DecisionEntry {
   includeInReport?: boolean;
   /** Cambios estructurados de un escenario confirmado (0098): permiten revisar después si siguen vigentes. */
   changes?: ScenarioChange[];
+  /** Referencia del estado al registrar (0099): datos, zona, métodos, parámetros y sumario. */
+  basis?: DecisionBasis;
+  /** Antes y después del escenario confirmado, por zona y total (0099). */
+  outcome?: DecisionOutcomeRow[];
+  /** ISO 8601: última vez que el intérprete actualizó la referencia tras revisarla. */
+  reviewedAt?: string;
 }
 
 const textFields = ['zoneId', 'zoneLabel', 'snapshotId', 'snapshotLabel', 'evidence', 'impact'] as const;
@@ -31,7 +38,10 @@ function validDecision(value: unknown): value is DecisionEntry {
     && (entry.top === undefined || Number.isFinite(entry.top))
     && (entry.base === undefined || (entry.top !== undefined && Number.isFinite(entry.base) && entry.base >= entry.top))
     && (entry.includeInReport === undefined || typeof entry.includeInReport === 'boolean')
-    && (entry.changes === undefined || (Array.isArray(entry.changes) && entry.changes.every(isScenarioChange)));
+    && (entry.changes === undefined || (Array.isArray(entry.changes) && entry.changes.every(isScenarioChange)))
+    && (entry.basis === undefined || isDecisionBasis(entry.basis))
+    && (entry.outcome === undefined || isDecisionOutcome(entry.outcome))
+    && (entry.reviewedAt === undefined || (typeof entry.reviewedAt === 'string' && Number.isFinite(Date.parse(entry.reviewedAt))));
 }
 
 export function sanitizeDecisionJournal(raw: unknown, where: string, warn: (message: string) => void): DecisionEntry[] | undefined {

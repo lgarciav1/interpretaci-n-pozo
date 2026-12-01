@@ -1138,3 +1138,9 @@ La pestaña Escenarios del Asistente arma hasta tres escenarios temporales por p
 Cada escenario se calcula completo en el motor aislado de comparación (`snapshotRunner`) como un snapshot efímero fijado a la revisión de entradas vigente. `scenarioImpact` (`src/core/state/scenarioImpact.ts`) compara esa corrida con la vigente sin recalcular ecuaciones: sumario por zona, Sw media de la zona y tramos donde cambia la clase de cada muestra (pay, reservorio sin pay, no reservorio, sin dato).
 
 Confirmar ejecuta `applyScenarioRecipe` en un único `commit`: guarda el snapshot «Antes de …» y aplica los cambios, así que un `Ctrl+Z` revierte ambos. Después abre la bitácora con un borrador (`decisionJournal: { draft }`) que trae los cambios, el impacto y el snapshot; la justificación la escribe el intérprete. [Decisión 0098](decisiones/0098-escenarios-del-asistente.md)
+
+## Asistente: revisión de decisiones y defensa (F32)
+
+Cada decisión nueva guarda su referencia (`DecisionEntry.basis`): revisión de datos, zona, métodos y parámetros explícitos y, si el cálculo está vigente, el sumario de la zona. `reviewDecision` (`src/core/state/decisionReview.ts`, puro) la compara con el estado actual y devuelve el estado (revisar, vigente o sin referencia), los motivos y la tabla «al decidir / ahora». Los escenarios confirmados guardan además su antes y después (`outcome`).
+
+La bitácora, el Asistente («¿Qué decisiones tengo que revisar?») y la pestaña Defensa usan la misma revisión. Defensa agrega preguntas por zona (`defenseZones.ts`) y «Generar informe de defensa», que abre el informe con la opción `includeDefense`, figuras por zona y limitaciones; cada decisión marcada lleva su revisión y su antes y después. [Decisión 0099](decisiones/0099-revision-de-decisiones-y-defensa.md)

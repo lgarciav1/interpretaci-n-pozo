@@ -2,7 +2,7 @@ import { entryContext } from '../preparation/data';
 /**
  * Diálogo «Exportar»: datos del pozo, figuras e informe automático imprimible.
  */
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Button, Callout, Checkbox, Dialog, Field, SegmentedControl, Select } from '../../ui';
 import { FORMAT_LABEL, type DepthUnit, type ExportFormat } from '../../io/export';
 import { selectActiveEntry, useProject } from '../store/project';
@@ -42,6 +42,15 @@ export function ExportDialog() {
   const [busy, setBusy] = useState(false);
   const figure = useFigureForm(open && kind === 'figure');
   const report = useReportForm(open && kind === 'report');
+  const preset = useUi((s) => s.reportPreset);
+  useEffect(() => {
+    if (!open || preset !== 'defense') return;
+    setKind('report');
+    report.set({ includeDefense: true, includeWarnings: true, includeSummary: true, profile: entry?.interpretation.zones.length ? 'zones' : 'well' });
+    setUi({ reportPreset: null });
+    // Solo al pedir el preajuste.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, preset]);
 
   const sources = useMemo(() => (open && entry ? exportSources(entry.well, result, alternatives,entryContext(entry)) : null), [open, entry, result, alternatives]);
   if (!open || !entry || !sources) return null;

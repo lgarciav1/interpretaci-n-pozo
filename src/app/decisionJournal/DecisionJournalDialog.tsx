@@ -2,15 +2,18 @@ import { useId, useState, type FormEvent } from 'react';
 import { saveDecision, type DecisionEntry } from '../../core/state/decisionJournal';
 import { makeId, type Snapshot, type WellEntry } from '../../core/state/project';
 import { selectionFor, selectionTitle } from '../../plots/link';
-import { Button, Callout, Checkbox, Dialog, Field, Select, TextArea, TextField, formatNumber, parseDecimal } from '../../ui';
+import { Badge, Button, Callout, Checkbox, Dialog, Field, Select, TextArea, TextField, formatNumber, parseDecimal } from '../../ui';
 import { openCurtain } from '../snapshots/actions';
 import { selectActiveEntry, useProject } from '../store/project';
 import { useUi } from '../store/ui';
 import { useTrendsUi } from '../trends/store';
+import type { DecisionReview } from '../../core/state/decisionReview';
+import { basisFor, useCurrentSummary, useJournalReviews } from './review';
 import './decisionJournal.css';
 
 const dateFormat = new Intl.DateTimeFormat('es-AR', { dateStyle: 'short', timeStyle: 'short' });
 const emptyJournal: DecisionEntry[] = [];
+const REVIEW_FILTER = 'review';
 const zoneFilterKey = (id?: string) => id === undefined ? 'unassigned' : `zone:${id}`;
 const close = () => useUi.getState().set({ decisionJournal: null });
 
@@ -66,16 +69,22 @@ function Journal({ entry, snapshots, startNew, decisionId, preset }: { entry: We
     if (item.zoneId && !zoneOptions.has(item.zoneId)) zoneOptions.set(item.zoneId, item.zoneLabel ?? item.zoneId);
   }
 
+  const summary = useCurrentSummary(entry);
+  const reviews = new Map(useJournalReviews(entry).map(review => [review.id, review]));
   const update = (decision: DecisionEntry, label: string) =>
     useProject.getState().commit(label, project => saveDecision(project, entry.well.id, decision));
+  /** Vuelve a tomar la referencia con el estado actual (tras revisar la decisión). */
+  const rebase = (item: DecisionEntry) =>
+    update({ ...item, basis: basisFor(entry, item.zoneId, summary), reviewedAt: new Date().toISOString() }, 'Actualizar referencia de la decisión');
   const edit = (decision: DecisionEntry | null) => {
     setError('');
     setDraft(decision);
   };
-  const entries = journal.filter(item => focusedId ? item.id === focusedId : !filter || zoneFilterKey(item.zoneId) === filter)
+  const entries = journal.filter(item => focusedId ? item.id === focusedId : !filter || (filter === REVIEW_FILTER ? reviews.get(item.id)?.status === 'review' : zoneFilterKey(item.zoneId) === filter))
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
   const depth = entry.well.depth.values;
   const isEditing = journal.some(item => item.id === draft?.id);
+  const reviewCount = journal.filter(item => reviews.get(item.id)?.status === 'review').length;
 
   return (
     <Dialog
@@ -101,7 +110,8 @@ function Journal({ entry, snapshots, startNew, decisionId, preset }: { entry: We
           error={error}
           onSave={decision => {
             try {
-              update(decision, isEditing ? 'Editar decisión' : 'Registrar decisión');
+              // La referencia se toma al registrar; al editar se conserva la original.
+              update(isEditing || decision.basis ? decision : { ...decision, basis: basisFor(entry, decision.zoneId, summary) }, isEditing ? 'Editar decisión' : 'Registrar decisión');
               setFilter('');
               if (!isEditing) setFocusedId(undefined);
               edit(null);
@@ -117,6 +127,7 @@ function Journal({ entry, snapshots, startNew, decisionId, preset }: { entry: We
           ) : <Field label="Filtrar por zona" htmlFor="journal-zone-filter">
             <Select id="journal-zone-filter" value={filter} onChange={setFilter} autoFocus data-autofocus options={[
               { value: '', label: 'Todas las zonas' },
+              ...(reviewCount ? [{ value: REVIEW_FILTER, label: `Para revisar (${reviewCount})` }] : []),
               { value: zoneFilterKey(), label: 'Sin zona' },
               ...Array.from(zoneOptions, ([id, label]) => ({ value: zoneFilterKey(id), label })),
             ]} />
@@ -141,6 +152,7 @@ function Journal({ entry, snapshots, startNew, decisionId, preset }: { entry: We
                     {item.evidence && <p><strong>Evidencia</strong> {item.evidence}</p>}
                     {item.impact && <p><strong>Impacto</strong> {item.impact}</p>}
                     {item.snapshotLabel && <p><strong>Snapshot</strong> {item.snapshotLabel}{snapshot ? '' : ' (ya no está disponible)'}</p>}
+                    {reviews.get(item.id) && <ReviewBlock review={reviews.get(item.id)!} reviewedAt={item.reviewedAt} onRebase={() => rebase(item)} />}
                     <div className="decision-journal__actions">
                       <Button size="sm" onClick={() => edit(item)}>Editar</Button>
                       {canLocate && <Button size="sm" onClick={() => {
@@ -202,6 +214,10 @@ function DecisionForm({ decision, zones, snapshots, error, onSave }: {
       ...(evidence.trim() ? { evidence: evidence.trim() } : {}),
       ...(impact.trim() ? { impact: impact.trim() } : {}),
       ...(decision.includeInReport !== undefined ? { includeInReport: decision.includeInReport } : {}),
+      ...(decision.changes ? { changes: decision.changes } : {}),
+      ...(decision.basis ? { basis: decision.basis } : {}),
+      ...(decision.outcome ? { outcome: decision.outcome } : {}),
+      ...(decision.reviewedAt ? { reviewedAt: decision.reviewedAt } : {}),
     });
   };
 
@@ -239,5 +255,38 @@ function DecisionForm({ decision, zones, snapshots, error, onSave }: {
       </div>
       {error && <Callout tone="error">{error}</Callout>}
     </form>
+  );
+}
+
+/** Estado de revisión de una decisión: motivos y evidencia original frente al resultado actual (0099). */
+function ReviewBlock({ review, reviewedAt, onRebase }: { review: DecisionReview; reviewedAt?: string; onRebase(): void }) {
+  if (review.status === 'unknown') {
+    return <p className="decision-journal__review is-unknown">Sin referencia registrada: no se puede saber si cambió algo desde que se decidió.</p>;
+  }
+  return (
+    <div className={`decision-journal__review is-${review.status}`} role="group" aria-label={review.status === 'review' ? 'Conviene revisar esta decisión' : 'Decisión vigente'}>
+      <p>
+        <Badge tone={review.status === 'review' ? 'warn' : 'ok'}>{review.status === 'review' ? 'Revisar' : 'Vigente'}</Badge>{' '}
+        {review.status === 'review' ? 'Cambió algo desde que se decidió.' : 'Nada relevante cambió desde que se decidió.'}
+        {reviewedAt && <span className="decision-journal__meta"> · Revisada el {dateFormat.format(new Date(reviewedAt))}</span>}
+      </p>
+      {review.reasons.length > 0 && <ul>{review.reasons.map((reason, i) => <li key={i}>{reason.text}</li>)}</ul>}
+      {review.metrics.length > 0 && (
+        <table className="decision-journal__metrics">
+          <caption>Evidencia original y resultado actual</caption>
+          <thead><tr><th scope="col">Métrica</th><th scope="col">Al decidir</th><th scope="col">Ahora</th></tr></thead>
+          <tbody>
+            {review.metrics.map(m => (
+              <tr key={m.id} className={m.drifted ? 'is-drifted' : undefined}>
+                <th scope="row">{m.label} <small>{m.unit}</small></th>
+                <td className="num">{formatNumber(m.then, { digits: m.digits })}</td>
+                <td className="num">{formatNumber(m.now, { digits: m.digits })}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {review.status === 'review' && <div><Button size="sm" variant="secondary" onClick={onRebase}>Marcar como revisada</Button></div>}
+    </div>
   );
 }

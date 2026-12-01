@@ -47,3 +47,67 @@
 @media (max-width: 560px) {
   .decision-journal__fields { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Revisión de la decisión (0099) */
+.decision-journal__review {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-surface-subtle);
+  font-size: var(--text-sm);
+}
+
+.decision-journal__review.is-review {
+  border-color: var(--color-warn);
+}
+
+.decision-journal__review.is-unknown {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.decision-journal__review p,
+.decision-journal__review ul {
+  margin: 0;
+}
+
+.decision-journal__review ul {
+  padding-left: var(--space-4);
+}
+
+.decision-journal__metrics {
+  border-collapse: collapse;
+  font-size: var(--text-xs);
+  width: 100%;
+  max-width: 420px;
+}
+
+.decision-journal__metrics caption {
+  text-align: left;
+  color: var(--color-text-muted);
+  padding-bottom: var(--space-0-5);
+}
+
+.decision-journal__metrics th,
+.decision-journal__metrics td {
+  padding: var(--space-0-5) var(--space-1-5);
+  border-bottom: 1px solid var(--color-border-subtle);
+  text-align: right;
+  font-weight: var(--weight-regular);
+}
+
+.decision-journal__metrics th[scope='row'],
+.decision-journal__metrics thead th:first-child {
+  text-align: left;
+}
+
+.decision-journal__metrics small {
+  color: var(--color-text-subtle);
+}
+
+.decision-journal__metrics tr.is-drifted td {
+  color: var(--color-warn-text);
+  font-weight: var(--weight-semibold);
+}

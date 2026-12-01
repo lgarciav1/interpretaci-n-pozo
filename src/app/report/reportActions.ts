@@ -1,4 +1,6 @@
-import { entryContext } from '../preparation/data';
+import { effectiveWell, entryContext } from '../preparation/data';
+import { registry } from '../../modules';
+import { defenseReport } from '../assistant/defenseReport';
 import { sameContext } from '../../core/engine/context';
 import { sameEngineInputs } from '../../core/interpretation';
 import { SvgContext2D } from '../../io/export/figures/svg';
@@ -95,7 +97,14 @@ export async function generateReport(options: ReportOptions): Promise<{ html: st
     project.inputRevisions?.[entry.inputRevisionId ?? '']?.acquisition);
   // Cronómetro del recorrido (F19): copia del tiempo al generar; si no arrancó para este pozo, no aparece.
   const walkthrough = walkthroughReport(useStopwatch.getState().watch, stopwatchClock.now(), entry.well.id);
-  const model = walkthrough ? { ...built, walkthrough } : built;
+  const withWalk = walkthrough ? { ...built, walkthrough } : built;
+  // Preguntas de defensa por zona (0099), con el mismo estado que el resto del informe.
+  const model = options.includeDefense ? { ...withWalk, defense: defenseReport({
+    zones: entry.interpretation.zones, result: state.result, equations: [], commands: [],
+    well: effectiveWell(entry.well, state.result), rawWell: entry.well, interpretation: entry.interpretation,
+    clientResult: state.result, snapshots: project.snapshots.filter((s) => s.wellId === entry.well.id), registry,
+    inputRevisionId: entry.inputRevisionId ?? null,
+  }) } : withWalk;
   const env = figureEnv();
   const html = await renderReport(options, model, env);
   const latest = selectActiveEntry(useProject.getState());

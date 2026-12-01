@@ -129,6 +129,7 @@ export type Intent =
   | { kind: 'reading'; phase?: 'hydrocarbon' | 'water'; zone?: string }
   | { kind: 'journal'; zone?: string; query?: string; wholeWell?: boolean }
   | { kind: 'scenario-method'; query: string; zone?: string }
+  | { kind: 'journal-review'; zone?: string; wholeWell?: boolean }
   | { kind: 'scenarios' }
   | { kind: 'local-reading' }
   | { kind: 'method'; query: string }
@@ -215,6 +216,8 @@ export interface AssistantContext {
   previousIntent?: Intent | null;
   viewerScope?: AssistantViewerScope;
   traceCurves?: readonly EngineCurve[];
+  /** Revisión de entradas vigente del pozo (para revisar decisiones, 0099). */
+  inputRevisionId?: string | null;
 }
 
 export interface DefenseCard {

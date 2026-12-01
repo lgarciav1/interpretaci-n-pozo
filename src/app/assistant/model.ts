@@ -18,6 +18,7 @@ import { cutoffAnswer, cutoffPairAnswer, cutoffStabilityAnswer } from './resolve
 import { depthAnswer, filterSelectAnswer } from './resolvers/depthAndFilter';
 import { decisionJournalAnswer, localReadingAnswer } from './resolvers/decisionJournal';
 import { scenarioMethodAnswer, scenariosAnswer } from './resolvers/scenarios';
+import { decisionReviewAnswer } from './resolvers/decisionReview';
 import {
   cgrAnswer,
   coreAnswer,
@@ -138,6 +139,9 @@ function mergeFollowup(
   }
 
   switch (prev.kind) {
+    case 'journal-review':
+      if (followup.wholeWell) return { kind: 'journal-review', wholeWell: true };
+      return followup.zone ? { kind: 'journal-review', zone: followup.zone } : null;
     case 'journal': {
       if (followup.wholeWell) return { kind: 'journal', query: prev.query, wholeWell: true };
       if (followup.zone) return { kind: 'journal', query: prev.query, zone: followup.zone };
@@ -320,6 +324,9 @@ export function answerQuestion(question: string, context: AssistantContext): Ans
       break;
     case 'scenarios':
       ans = scenariosAnswer(zone);
+      break;
+    case 'journal-review':
+      ans = decisionReviewAnswer(context, intent, zone);
       break;
     case 'local-reading':
       ans = localReadingAnswer(context);
