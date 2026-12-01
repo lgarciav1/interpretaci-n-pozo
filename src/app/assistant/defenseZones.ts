@@ -89,7 +89,9 @@ export function buildZoneDefense(context: AssistantContext, reviews = contextRev
         actions: backing.length ? backing.slice(0, 2).map((d) => journalAction(d.id, d.title)) : [{ kind: 'journal', label: 'Registrar en la bitácora' }],
       });
     }
-    for (const d of journal.filter((x) => !x.zoneId)) {
+    // Sin zona, o con una zona que ya no existe (su motivo «ya no existe» tiene que verse en algún lado).
+    const zoneIds = new Set(interp.zones.map((z) => z.id));
+    for (const d of journal.filter((x) => !x.zoneId || !zoneIds.has(x.zoneId))) {
       const r = reviewById.get(d.id);
       if (r?.status === 'review') cards.push(reviewCard(r, 'todo el pozo'));
     }

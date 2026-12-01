@@ -76,13 +76,38 @@ describe('referencia y revisión de una decisión', () => {
     expect(reviewDecision(decision({ changes: entry.changes }), { interpretation: reverted, registry }).status).toBe('review');
   });
 
-  it('valida la referencia y el antes/después al abrir un archivo', () => {
+  it('al abrir un archivo limpia la referencia o el antes/después inválidos sin perder la decisión', () => {
     const ok = withBasis(base, { outcome: [{ key: zC.id, name: zC.name, before: { netPay: 10 }, after: { netPay: 8 } }] });
     const bad = { ...ok, id: 'd2', basis: { ...ok.basis!, summary: { netPay: 'diez' } } };
-    const badOutcome = { ...ok, id: 'd3', outcome: [{ key: 'x', name: 'X', before: { nada: 1 }, after: {} }] };
+    const badOutcome = { ...ok, id: 'd3', outcome: [{ key: 'x', name: 'X', before: 'nada', after: {} }] };
+    const future = { ...ok, id: 'd4', basis: { ...ok.basis!, summary: { netPay: 5, kPay: 12 } }, outcome: [{ key: 'x', name: 'X', before: { netPay: 1, nueva: 2 }, after: {} }] };
     const warn: string[] = [];
-    expect(sanitizeDecisionJournal(JSON.parse(JSON.stringify([ok, bad, badOutcome])), 'v7', (m) => warn.push(m))?.map((e) => e.id)).toEqual(['d1']);
-    expect(warn).toHaveLength(2);
+    const out = sanitizeDecisionJournal(JSON.parse(JSON.stringify([ok, bad, badOutcome, future])), 'v7', (m) => warn.push(m))!;
+    expect(warn).toEqual([]);
+    expect(out.map((e) => e.id)).toEqual(['d1', 'd2', 'd3', 'd4']);
+    expect(out[1]!.basis).toBeUndefined();
+    expect(out[1]!.rationale).toBe('Corona.');
+    expect(out[2]!.outcome).toBeUndefined();
+    expect(out[3]!.basis?.summary).toEqual({ netPay: 5 });
+    expect(out[3]!.outcome?.[0]!.before).toEqual({ netPay: 1 });
+  });
+
+  it('tras marcarla como revisada, compara contra la referencia nueva y no contra lo adoptado', () => {
+    const adopted = applyScenarioChanges(base, [{ kind: 'param', key: 'swCutoff', zoneId: zC.id, value: 0.5 }], registry);
+    const changes = [{ kind: 'param' as const, key: 'swCutoff', zoneId: zC.id, value: 0.5 }];
+    const later = applyScenarioChanges(adopted, [{ kind: 'param', key: 'swCutoff', zoneId: zC.id, value: 0.55 }], registry);
+    const reviewed = { ...withBasis(later, { changes }), reviewedAt: '2026-12-02T10:00:00.000Z' };
+    expect(reviewDecision(reviewed, { interpretation: later, inputRevisionId: 'rev-1', summary: summaryOf(later), registry }).status).toBe('current');
+    const again = applyScenarioChanges(later, [{ kind: 'param', key: 'swCutoff', zoneId: zC.id, value: 0.3 }], registry);
+    expect(reviewDecision(reviewed, { interpretation: again, inputRevisionId: 'rev-1', registry }).reasons[0]!.kind).toBe('param');
+  });
+
+  it('sin sumario vigente no la da por vigente; con la zona borrada no inventa parámetros', () => {
+    const entry = withBasis(base);
+    expect(reviewDecision(entry, { interpretation: base, inputRevisionId: 'rev-1', summary: null, registry }).status).toBe('pending');
+    const gone = { ...base, zones: base.zones.filter((z) => z.id !== zC.id), params: { global: {}, zones: {} } };
+    const withOwn = withBasis(applyScenarioChanges(base, [{ kind: 'param', key: 'swCutoff', zoneId: zC.id, value: 0.5 }], registry));
+    expect(reviewDecision(withOwn, { interpretation: gone, inputRevisionId: 'rev-1', registry }).reasons.map((r) => r.kind)).toEqual(['zone-missing']);
   });
 });
 
@@ -117,6 +142,13 @@ describe('Asistente: decisiones a revisar y defensa por zona', () => {
     expect(c.cards[0]!.severity).toBe('warn');
     const d = groups.find((g) => g.zoneId === zD.id)!;
     expect(d.cards.some((x) => x.id.startsWith('def-review'))).toBe(false);
+  });
+
+  it('una decisión de una zona borrada pasa al grupo de todo el pozo', () => {
+    const gone = { ...interpretation, zones: interpretation.zones.filter((z) => z.id !== zC.id) };
+    const groups = buildZoneDefense({ ...context, interpretation: gone, zones: gone.zones });
+    const well = groups.find((g) => g.zoneId === null)!;
+    expect(well.cards.some((c) => c.id === 'def-review-d1' && /ya no existe/.test(c.summary))).toBe(true);
   });
 
   it('el informe lleva las decisiones marcadas con su revisión, el antes y después, la defensa y las limitaciones', () => {

@@ -8,6 +8,7 @@ import { selectActiveEntry, useProject } from '../store/project';
 import { useUi } from '../store/ui';
 import { useTrendsUi } from '../trends/store';
 import type { DecisionReview } from '../../core/state/decisionReview';
+import { TOTAL_KEY } from '../../core/state/snapshotCompare';
 import { basisFor, useCurrentSummary, useJournalReviews } from './review';
 import './decisionJournal.css';
 
@@ -75,7 +76,16 @@ function Journal({ entry, snapshots, startNew, decisionId, preset }: { entry: We
     useProject.getState().commit(label, project => saveDecision(project, entry.well.id, decision));
   /** Vuelve a tomar la referencia con el estado actual (tras revisar la decisión). */
   const rebase = (item: DecisionEntry) =>
-    update({ ...item, basis: basisFor(entry, item.zoneId, summary), reviewedAt: new Date().toISOString() }, 'Actualizar referencia de la decisión');
+    update({ ...item, basis: basisFor(entry, item.zoneId, summary), reviewedAt: new Date().toISOString() }, item.basis ? 'Marcar decisión como revisada' : 'Tomar referencia de la decisión');
+  /** Referencia de una decisión nueva o que cambió de zona; sin sumario vigente, la siembra el «después» del escenario. */
+  const withBasis = (decision: DecisionEntry): DecisionEntry => {
+    const basis = basisFor(entry, decision.zoneId, summary);
+    if (!basis.summary && decision.outcome?.length) {
+      const row = decision.outcome.find(r => r.key === decision.zoneId) ?? decision.outcome.find(r => r.key === TOTAL_KEY);
+      if (row && Object.keys(row.after).length) basis.summary = { ...row.after };
+    }
+    return { ...decision, basis };
+  };
   const edit = (decision: DecisionEntry | null) => {
     setError('');
     setDraft(decision);
@@ -111,7 +121,10 @@ function Journal({ entry, snapshots, startNew, decisionId, preset }: { entry: We
           onSave={decision => {
             try {
               // La referencia se toma al registrar; al editar se conserva la original.
-              update(isEditing || decision.basis ? decision : { ...decision, basis: basisFor(entry, decision.zoneId, summary) }, isEditing ? 'Editar decisión' : 'Registrar decisión');
+              // Si cambió la zona, la referencia de la zona anterior ya no sirve.
+              const previous = journal.find(item => item.id === decision.id);
+              const needsBasis = isEditing ? !!previous?.basis && previous.zoneId !== decision.zoneId : !decision.basis;
+              update(needsBasis ? withBasis(decision) : decision, isEditing ? 'Editar decisión' : 'Registrar decisión');
               setFilter('');
               if (!isEditing) setFocusedId(undefined);
               edit(null);
@@ -152,7 +165,7 @@ function Journal({ entry, snapshots, startNew, decisionId, preset }: { entry: We
                     {item.evidence && <p><strong>Evidencia</strong> {item.evidence}</p>}
                     {item.impact && <p><strong>Impacto</strong> {item.impact}</p>}
                     {item.snapshotLabel && <p><strong>Snapshot</strong> {item.snapshotLabel}{snapshot ? '' : ' (ya no está disponible)'}</p>}
-                    {reviews.get(item.id) && <ReviewBlock review={reviews.get(item.id)!} reviewedAt={item.reviewedAt} onRebase={() => rebase(item)} />}
+                    {reviews.get(item.id) && <ReviewBlock review={reviews.get(item.id)!} reviewedAt={item.reviewedAt} canRebase={summary !== null} onRebase={() => rebase(item)} />}
                     <div className="decision-journal__actions">
                       <Button size="sm" onClick={() => edit(item)}>Editar</Button>
                       {canLocate && <Button size="sm" onClick={() => {
@@ -259,9 +272,18 @@ function DecisionForm({ decision, zones, snapshots, error, onSave }: {
 }
 
 /** Estado de revisión de una decisión: motivos y evidencia original frente al resultado actual (0099). */
-function ReviewBlock({ review, reviewedAt, onRebase }: { review: DecisionReview; reviewedAt?: string; onRebase(): void }) {
+function ReviewBlock({ review, reviewedAt, canRebase, onRebase }: { review: DecisionReview; reviewedAt?: string; canRebase: boolean; onRebase(): void }) {
+  const waitHint = canRebase ? undefined : 'Esperá a que termine el cálculo para tomar la referencia con el resultado vigente.';
   if (review.status === 'unknown') {
-    return <p className="decision-journal__review is-unknown">Sin referencia registrada: no se puede saber si cambió algo desde que se decidió.</p>;
+    return (
+      <div className="decision-journal__review is-unknown">
+        <p>Sin referencia registrada: no se puede saber si cambió algo desde que se decidió.</p>
+        <div><Button size="sm" variant="secondary" disabled={!canRebase} title={waitHint} onClick={onRebase}>Tomar referencia ahora</Button></div>
+      </div>
+    );
+  }
+  if (review.status === 'pending') {
+    return <p className="decision-journal__review is-unknown" role="status">Sin sumario vigente para comparar el resultado: esperá a que termine el cálculo o activá el sumario por zona.</p>;
   }
   return (
     <div className={`decision-journal__review is-${review.status}`} role="group" aria-label={review.status === 'review' ? 'Conviene revisar esta decisión' : 'Decisión vigente'}>
@@ -286,7 +308,7 @@ function ReviewBlock({ review, reviewedAt, onRebase }: { review: DecisionReview;
           </tbody>
         </table>
       )}
-      {review.status === 'review' && <div><Button size="sm" variant="secondary" onClick={onRebase}>Marcar como revisada</Button></div>}
+      {review.status === 'review' && <div><Button size="sm" variant="secondary" disabled={!canRebase} title={waitHint} onClick={onRebase}>Marcar como revisada</Button></div>}
     </div>
   );
 }

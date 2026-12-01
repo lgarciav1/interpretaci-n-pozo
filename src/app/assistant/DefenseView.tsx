@@ -55,7 +55,7 @@ export function DefenseView({ context, criticalCards, wellName, presenting, onAc
           ]}
         />
         {toReview > 0 && (
-          <Button size="sm" variant="ghost" onClick={() => onAction({ kind: 'ask', question: '¿Qué decisiones tengo que revisar?', label: 'Decisiones a revisar' })}>
+          <Button size="sm" variant="ghost" disabled={presenting} onClick={() => onAction({ kind: 'ask', question: '¿Qué decisiones tengo que revisar?', label: 'Decisiones a revisar' })}>
             {toReview} {toReview === 1 ? 'decisión' : 'decisiones'} a revisar
           </Button>
         )}

@@ -139,8 +139,9 @@ export function buildReportModel(well: Well, interpretation: Interpretation, res
   const marked = interpretation.decisionJournal?.filter((entry) => entry.includeInReport) ?? [];
   const summarySide = current ? extractSummary(current, interpretation.zones, well.depth.values) : null;
   const reviewSummary = summarySide && !summarySide.missing ? summarySide : null;
+  const markedReviews = new Map(marked.map((entry) => [entry.id, reviewDecision(entry, { interpretation, inputRevisionId: current?.context.inputRevisionId ?? null, summary: reviewSummary, registry: catalog })]));
   for (const entry of marked) {
-    const review = reviewDecision(entry, { interpretation, inputRevisionId: current?.context.inputRevisionId ?? null, summary: reviewSummary, registry: catalog });
+    const review = markedReviews.get(entry.id)!;
     if (review.status === 'review') warnings.push(`La decisión «${entry.title}» se registró con otro estado: ${review.reasons.map((r) => r.text).join(' ')}`);
   }
   const consumed = new Set((current?.nodes ?? []).filter((n) => n.status === 'ok' && n.reason !== 'compare').flatMap((n) => Object.values(catalog.get(n.moduleId)?.inputs ?? {}).map((input) => input.kind === 'curve' ? input.role : input.port)));
@@ -151,7 +152,7 @@ export function buildReportModel(well: Well, interpretation: Interpretation, res
     decisions: marked.map((entry) => ({
       ...entry,
       zoneLabel: entry.zoneLabel ?? zones.find((zone) => zone.id === entry.zoneId)?.name,
-      review: reviewDecision(entry, { interpretation, inputRevisionId: current?.context.inputRevisionId ?? null, summary: reviewSummary, registry: catalog }),
+      review: markedReviews.get(entry.id)!,
     })),
     methods, parameters, summary: table('ZONE_SUMMARY'), volumes: table('VOLUMETRICS'), warnings: [...new Set(warnings)],
     preparation: buildPreparationReport(originals, interpretation, current?.context.inputRevisionId ?? null, catalog, acquisition, current?.preparation ?? null),
@@ -172,7 +173,7 @@ function dataTable(t: ReportTable | null, title: string): string {
   if (t.columns.length === 1) groups.push([t.columns[0]!]);
   return `<section><h2>${e(t.title)}</h2>${groups.map((columns, i) => `<div class="table-wrap">${groups.length > 1 ? `<p class="meta">Parte ${i + 1} de ${groups.length}</p>` : ''}<table><thead><tr>${columns.map((c) => `<th>${e(c.label)}${c.unit ? `<small>${e(unitLabel(c.unit))}</small>` : ''}</th>`).join('')}</tr></thead><tbody>${t.rows.map((r) => `<tr>${columns.map((c) => `<td>${cell(r[c.key])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`).join('')}</section>`;
 }
-const REVIEW_LABEL = { review: 'Conviene revisarla', current: 'Vigente', unknown: 'Sin referencia registrada' } as const;
+const REVIEW_LABEL = { review: 'Conviene revisarla', current: 'Vigente', unknown: 'Sin referencia registrada', pending: 'Sin sumario vigente para comparar el resultado' } as const;
 function decisionSection(decisions: ReportModel['decisions']): string {
   if (!decisions?.length) return '';
   const entries = [...decisions].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));

@@ -32,8 +32,17 @@ Al editar una decisión se conserva su referencia original. «Marcar como revisa
   no cuentan.
 - el sumario se movió más que un umbral: 0,5 m o 5 % en espesores; 0,01 en φe; 0,02 en Sw y Vsh; 5 % en volúmenes.
 
-Un cambio adoptado que dejó de regir se informa una sola vez y no se repite como parámetro. Una decisión anterior a
-esta entrega no tiene referencia: queda «sin referencia» y solo se controla por sus cambios adoptados.
+Un cambio adoptado que dejó de regir se informa una sola vez y no se repite como parámetro. Después de «Marcar como
+revisada», la comparación usa la referencia nueva y ya no el valor adoptado original. Si falta el sumario vigente
+(el motor calcula o el sumario está desactivado), el estado es «esperando el cálculo»: la decisión no se da por
+vigente y no se puede tomar la referencia. Si la zona fue borrada, solo se informa que ya no existe, y la decisión
+pasa al grupo «Todo el pozo» de Defensa. Una decisión anterior a esta entrega no tiene referencia: se controla por
+sus cambios adoptados y ofrece «Tomar referencia ahora». Al cambiar la zona de una decisión se vuelve a tomar la
+referencia. Si al registrar la decisión de un escenario el cálculo todavía no terminó, el sumario de la referencia se
+toma del «después» del escenario.
+
+Al abrir un archivo, una referencia o un antes/después inválidos se quitan sin descartar la decisión, y las métricas
+desconocidas se ignoran: así un proyecto guardado por una versión posterior sigue abriendo.
 
 **Dónde se ve.**
 

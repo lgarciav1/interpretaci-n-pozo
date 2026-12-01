@@ -102,8 +102,9 @@ const isParamValue = (v: unknown): v is ParamValue => (typeof v === 'number' && 
 const isSourceRef = (v: unknown): v is SourceRef =>
   isObj(v) && ((v.kind === 'curve' && typeof v.curveId === 'string' && !!v.curveId) || (v.kind === 'module' && typeof v.moduleId === 'string' && !!v.moduleId));
 const isParams = (v: unknown) => isObj(v) && Object.values(v).every(isParamValue);
+/** Métricas conocidas numéricas; las claves desconocidas (versiones futuras) se ignoran. */
 const isMetrics = (v: unknown): v is BasisMetrics =>
-  isObj(v) && Object.entries(v).every(([k, x]) => BASIS_METRICS.some((m) => m.id === k) && typeof x === 'number' && Number.isFinite(x));
+  isObj(v) && Object.entries(v).every(([k, x]) => !BASIS_METRICS.some((m) => m.id === k) || (typeof x === 'number' && Number.isFinite(x)));
 
 export function isDecisionBasis(v: unknown): v is DecisionBasis {
   if (!isObj(v) || typeof v.capturedAt !== 'string' || !Number.isFinite(Date.parse(v.capturedAt))) return false;
@@ -146,8 +147,11 @@ export interface DecisionReview {
   id: string;
   title: string;
   zoneId?: string;
-  /** `review`: algo cambió; `current`: nada relevante cambió; `unknown`: no hay referencia registrada. */
-  status: 'review' | 'current' | 'unknown';
+  /**
+   * `review`: algo cambió; `current`: nada relevante cambió; `pending`: no hay sumario vigente para comparar el
+   * resultado (el motor calcula o falta el sumario); `unknown`: no hay referencia registrada.
+   */
+  status: 'review' | 'current' | 'pending' | 'unknown';
   reasons: ReviewReason[];
   metrics: ReviewMetric[];
 }
@@ -195,7 +199,11 @@ export function reviewDecision(entry: DecisionEntry, state: ReviewState): Decisi
   const reasons: ReviewReason[] = [];
   const { interpretation, registry } = state;
   const basis = entry.basis;
-  if (entry.changes?.length) reasons.push(...adoptedReasons(entry.changes, state));
+  // Tras «Marcar como revisada», la referencia nueva ya incluye lo adoptado o lo que lo reemplazó: desde ahí se
+  // compara contra ella (parámetros y métodos), no contra el valor adoptado original.
+  const tracksAdopted = !(entry.reviewedAt && basis);
+  if (tracksAdopted && entry.changes?.length) reasons.push(...adoptedReasons(entry.changes, state));
+  let resultUnavailable = false;
   const metrics: ReviewMetric[] = [];
 
   if (basis) {
@@ -209,7 +217,7 @@ export function reviewDecision(entry: DecisionEntry, state: ReviewState): Decisi
     }
     // Métodos: los puertos elegidos al decidir y los elegidos ahora.
     const ports = [...new Set([...Object.keys(basis.sources), ...Object.keys(interpretation.sources)])].sort();
-    const adoptedPorts = new Set((entry.changes ?? []).flatMap((c) => (c.kind === 'source' ? [c.port] : [])));
+    const adoptedPorts = new Set(tracksAdopted ? (entry.changes ?? []).flatMap((c) => (c.kind === 'source' ? [c.port] : [])) : []);
     for (const port of ports) {
       if (adoptedPorts.has(port)) continue;
       const then = basis.sources[port];
@@ -218,13 +226,15 @@ export function reviewDecision(entry: DecisionEntry, state: ReviewState): Decisi
     }
     // Parámetros del ámbito de la decisión (zona o global), por valor efectivo.
     const zoneId = basis.zone && zone ? zone.id : null;
-    const adoptedKeys = new Set((entry.changes ?? []).flatMap((c) => (c.kind === 'param' ? [c.key] : [])));
+    const adoptedKeys = new Set(tracksAdopted ? (entry.changes ?? []).flatMap((c) => (c.kind === 'param' ? [c.key] : [])) : []);
+    // Sin la zona, comparar sus parámetros contra los globales daría motivos falsos: alcanza con «ya no existe».
+    const zoneGone = !!basis.zone && !zone;
     const keys = new Set([
       ...Object.keys(basis.params.global), ...Object.keys(basis.params.zone ?? {}),
       ...Object.keys(interpretation.params.global), ...(zoneId ? Object.keys(interpretation.params.zones[zoneId] ?? {}) : []),
     ]);
     const params: string[] = [];
-    for (const key of [...keys].sort()) {
+    for (const key of zoneGone ? [] : [...keys].sort()) {
       if (adoptedKeys.has(key)) continue;
       const then = basisParam(basis, key, registry);
       const now = effectiveParam(interpretation, key, zoneId, registry);
@@ -236,7 +246,8 @@ export function reviewDecision(entry: DecisionEntry, state: ReviewState): Decisi
     }
     // Resultado: el sumario de la zona (o total) al decidir frente al actual.
     const now = summaryMetrics(state.summary, basis.zone ? zone?.id : undefined);
-    if (basis.summary) {
+    if (basis.summary && !zoneGone) {
+      if (!now) resultUnavailable = true;
       const drifted: string[] = [];
       for (const m of BASIS_METRICS) {
         const a = basis.summary[m.id];
@@ -252,7 +263,7 @@ export function reviewDecision(entry: DecisionEntry, state: ReviewState): Decisi
       if (drifted.length) reasons.push({ kind: 'result', text: `El resultado cambió: ${drifted.join('; ')}.` });
     }
   }
-  const status: DecisionReview['status'] = reasons.length ? 'review' : basis ? 'current' : 'unknown';
+  const status: DecisionReview['status'] = reasons.length ? 'review' : !basis ? 'unknown' : resultUnavailable ? 'pending' : 'current';
   return { id: entry.id, title: entry.title, ...(entry.zoneId ? { zoneId: entry.zoneId } : {}), status, reasons, metrics };
 }
 
@@ -260,3 +271,23 @@ export function reviewJournal(entries: readonly DecisionEntry[] | undefined, sta
   return (entries ?? []).map((e) => reviewDecision(e, state));
 }
 
+/**
+ * Limpia los datos derivados de una entrada leída de un archivo: una referencia o un antes/después inválidos se
+ * quitan (la decisión y su justificación se conservan) y las métricas desconocidas se ignoran.
+ */
+export function cleanDerivedFields<T extends { basis?: unknown; outcome?: unknown; reviewedAt?: unknown }>(entry: T): T {
+  const out = { ...entry };
+  const known = (m: unknown) => (isObj(m) ? Object.fromEntries(Object.entries(m).filter(([k]) => BASIS_METRICS.some((x) => x.id === k))) : m);
+  if (out.basis !== undefined) {
+    const b = isObj(out.basis) && out.basis.summary !== undefined ? { ...out.basis, summary: known(out.basis.summary) } : out.basis;
+    if (isDecisionBasis(b)) out.basis = b;
+    else delete out.basis;
+  }
+  if (out.outcome !== undefined) {
+    const rows = Array.isArray(out.outcome) ? out.outcome.map((r) => (isObj(r) ? { ...r, before: known(r.before), after: known(r.after) } : r)) : out.outcome;
+    if (isDecisionOutcome(rows)) out.outcome = rows;
+    else delete out.outcome;
+  }
+  if (out.reviewedAt !== undefined && !(typeof out.reviewedAt === 'string' && Number.isFinite(Date.parse(out.reviewedAt)))) delete out.reviewedAt;
+  return out;
+}

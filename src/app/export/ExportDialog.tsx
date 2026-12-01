@@ -2,7 +2,7 @@ import { entryContext } from '../preparation/data';
 /**
  * Diálogo «Exportar»: datos del pozo, figuras e informe automático imprimible.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Callout, Checkbox, Dialog, Field, SegmentedControl, Select } from '../../ui';
 import { FORMAT_LABEL, type DepthUnit, type ExportFormat } from '../../io/export';
 import { selectActiveEntry, useProject } from '../store/project';
@@ -43,8 +43,15 @@ export function ExportDialog() {
   const figure = useFigureForm(open && kind === 'figure');
   const report = useReportForm(open && kind === 'report');
   const preset = useUi((s) => s.reportPreset);
+  const presetApplied = useRef(false);
   useEffect(() => {
+    // El preajuste vale para ese informe: al cerrar, el formulario vuelve a sus opciones habituales.
+    if (!open && presetApplied.current) {
+      presetApplied.current = false;
+      report.set({ includeDefense: false, profile: 'well' });
+    }
     if (!open || preset !== 'defense') return;
+    presetApplied.current = true;
     setKind('report');
     report.set({ includeDefense: true, includeWarnings: true, includeSummary: true, profile: entry?.interpretation.zones.length ? 'zones' : 'well' });
     setUi({ reportPreset: null });

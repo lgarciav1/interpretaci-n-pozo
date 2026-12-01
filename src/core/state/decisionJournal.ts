@@ -1,5 +1,5 @@
 import { getWellEntry, updateInterpretation, type Project } from './project';
-import { isDecisionBasis, isDecisionOutcome, type DecisionBasis, type DecisionOutcomeRow } from './decisionReview';
+import { cleanDerivedFields, isDecisionBasis, isDecisionOutcome, type DecisionBasis, type DecisionOutcomeRow } from './decisionReview';
 import { isScenarioChange, type ScenarioChange } from './scenarios';
 
 export interface DecisionEntry {
@@ -51,7 +51,8 @@ export function sanitizeDecisionJournal(raw: unknown, where: string, warn: (mess
     return undefined;
   }
   const ids = new Set<string>();
-  return raw.filter((entry: unknown): entry is DecisionEntry => {
+  // Los datos derivados (referencia, antes/después) no hacen descartar la decisión: se limpian primero.
+  return raw.map((entry: unknown) => (typeof entry === 'object' && entry !== null && !Array.isArray(entry) ? cleanDerivedFields(entry as Record<string, unknown>) : entry)).filter((entry: unknown): entry is DecisionEntry => {
     if (!validDecision(entry) || ids.has(entry.id)) {
       warn(`${where}: se descartó una decisión inválida o repetida.`);
       return false;

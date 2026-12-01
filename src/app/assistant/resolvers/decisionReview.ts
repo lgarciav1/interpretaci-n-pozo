@@ -6,7 +6,7 @@ import { contextJournal, contextReviews, JOURNAL_SRC } from '../defenseZones';
 import type { Action, Answer, AssistantContext, ContextZone, Intent } from '../types';
 import { fmtPlain, textAnswer } from './common';
 
-const STATUS = { review: { text: 'Revisar', tone: 'warn' }, current: { text: 'Vigente', tone: 'ok' }, unknown: { text: 'Sin referencia', tone: 'neutral' } } as const;
+const STATUS = { review: { text: 'Revisar', tone: 'warn' }, current: { text: 'Vigente', tone: 'ok' }, unknown: { text: 'Sin referencia', tone: 'neutral' }, pending: { text: 'Esperando el cálculo', tone: 'neutral' } } as const;
 
 export function decisionReviewAnswer(context: AssistantContext, _intent: Extract<Intent, { kind: 'journal-review' }>, zone?: ContextZone): Answer {
   const journal = contextJournal(context);
