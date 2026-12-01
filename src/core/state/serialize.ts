@@ -1,6 +1,7 @@
 import { sanitizeFormulas } from '../formulas';
 import { readTrainerRecipe } from './trainerRecipe';
 import type { TrainerRecipe } from '../../petro/trainer';
+import { sanitizeDecisionJournal } from './decisionJournal';
 import { sanitizeNotes } from '../notes';
 import { sanitizeUserFlags } from '../userFlags';
 /**
@@ -244,15 +245,17 @@ export async function deserializeProject(text: string, opts: DeserializeOptions 
   /** Tendencias y decisiones sobre puntos validadas al abrir: lo inválido se descarta con aviso (como `display`). */
   const cleanInterp = (i: Interpretation, where: string): Interpretation => {
     if (i.preparation !== undefined) throw new Error('Una receta de preparación requiere un archivo con revisiones de entradas.');
-    const { toolString: rawToolString, moduleState: rawModuleState, notes: rawNotes, userFlags: rawUserFlags, formulas: rawFormulas, ...rest } = i;
+    const { toolString: rawToolString, moduleState: rawModuleState, notes: rawNotes, decisionJournal: rawJournal, userFlags: rawUserFlags, formulas: rawFormulas, ...rest } = i;
     const toolString = sanitizeToolString(rawToolString, where, warn);
     const moduleState = sanitizeModuleState(rawModuleState, where, warn);
     const formulas = sanitizeFormulas(rawFormulas, message => warn(`${where}: ${message}`));
+    const decisionJournal = sanitizeDecisionJournal(rawJournal, where, warn);
     const userFlags = sanitizeUserFlags(rawUserFlags, where, warn);
     return {
       ...rest,
       trends: sanitizeTrends(i.trends, where, warn),
       ...(rawNotes !== undefined ? { notes: sanitizeNotes(rawNotes, where, warn) } : {}),
+      ...(decisionJournal?.length ? { decisionJournal } : {}),
       ...(userFlags?.length ? { userFlags } : {}),
       pointSets: sanitizePointSetDecisions(i.pointSets, where, warn),
       ...(toolString ? { toolString } : {}),

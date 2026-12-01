@@ -99,6 +99,32 @@ describe('informe automático', () => {
     expect(() => reportHtml(model, [{ title: 'externa', caption: '', dataUrl: 'https://example.com/image.png' }])).toThrow(/incrustada/);
   });
 
+  it('incluye solo las decisiones marcadas y escapa su contenido en el informe', () => {
+    const { well, interpretation, result } = example();
+    const marked = {
+      id: 'rw', createdAt: '2026-11-21T12:00:00.000Z', title: 'Ajuste de Rw',
+      rationale: '<script>criterio privado</script>', includeInReport: true,
+      zoneId: interpretation.zones[0]!.id, top: 100, base: 110, snapshotLabel: 'Base & referencia',
+      evidence: 'Tramo acuífero', impact: 'Pay +2 m',
+    };
+    const unmarked = { ...marked, id: 'private', title: 'Decisión sin publicar', includeInReport: false };
+    const model = buildReportModel(well, { ...interpretation, decisionJournal: [marked, unmarked] }, result);
+    marked.title = 'Título editado después del informe';
+    const html = reportHtml(model);
+
+    expect(html).toContain('Bitácora de decisiones');
+    expect(html).toContain('Ajuste de Rw');
+    expect(html).toContain('&lt;script&gt;criterio privado&lt;/script&gt;');
+    expect(html).not.toContain('<script>criterio privado</script>');
+    expect(html).toContain('Base &amp; referencia');
+    expect(html).toContain('100–110 m MD');
+    expect(html).toContain('Pay +2 m');
+    expect(html).not.toContain('Decisión sin publicar');
+    expect(html).not.toContain('Título editado después del informe');
+    const privateModel = buildReportModel(well, { ...interpretation, decisionJournal: [unmarked] }, result);
+    expect(reportHtml(privateModel)).not.toContain('Bitácora de decisiones');
+  });
+
   it('respeta las secciones elegidas y genera una hoja imprimible autónoma', () => {
     const { well, interpretation, result } = example();
     const model = buildReportModel(well, interpretation, result);

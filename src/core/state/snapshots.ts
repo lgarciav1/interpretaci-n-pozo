@@ -45,11 +45,15 @@ export function restoreSnapshot(project: Project, snapshotId: string): Project {
   const snap = project.snapshots.find((s) => s.id === snapshotId);
   if (!snap) throw new Error(`No existe el snapshot '${snapshotId}'.`);
   const inputs = resolveSnapshotInputs(project, snap);
+  const interpretation = cloneInterpretation(snap.interpretation);
+  const journal = getWellEntry(project, snap.wellId).interpretation.decisionJournal;
+  if (journal === undefined) delete interpretation.decisionJournal;
+  else interpretation.decisionJournal = journal;
   if (inputs.inputRevisionId !== null) {
-    const wells = project.wells.map((e) => e.well.id === snap.wellId ? { ...e, well: inputs.well, inputRevisionId: inputs.inputRevisionId!, interpretation: cloneInterpretation(snap.interpretation) } : e);
+    const wells = project.wells.map((e) => e.well.id === snap.wellId ? { ...e, well: inputs.well, inputRevisionId: inputs.inputRevisionId!, interpretation } : e);
     return { ...project, wells };
   }
-  return updateInterpretation(project, snap.wellId, () => cloneInterpretation(snap.interpretation));
+  return updateInterpretation(project, snap.wellId, () => interpretation);
 }
 
 export function deleteSnapshot(project: Project, snapshotId: string): Project {
