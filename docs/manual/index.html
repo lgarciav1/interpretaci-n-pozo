@@ -1101,6 +1101,21 @@ dialog.lb button { position: absolute; top: 8px; right: 8px; width: 36px; height
         </div>
       </div>
 
+      <div class="block" id="bitacora">
+        <div class="split split--rev">
+          <figure tabindex="0" data-full="img/bitacora-decisiones.webp" data-cap="Una decisión de la zona A con su justificación, evidencia, impacto y snapshot de referencia.">
+            <div class="frame"><img src="img/bitacora-decisiones.webp" width="1366" height="768" alt="Bitácora abierta con la decisión de Rw marcada para el informe" loading="lazy"></div>
+            <figcaption><b>Bitácora de decisiones</b>Desde cada entrada podés volver al perfil o comparar con el snapshot asociado.</figcaption>
+          </figure>
+          <div class="prose">
+            <h3>Bitácora de decisiones</h3>
+            <p>Con un pozo activo, abrí <strong>Proyecto → Bitácora de decisiones</strong>. En la paleta (<kbd>Ctrl</kbd> <kbd>K</kbd>, o <kbd>⌘</kbd> <kbd>K</kbd> en Mac), buscá <strong>«Abrir la bitácora de decisiones»</strong> para consultar el diario o <strong>«Registrar decisión»</strong> para ir directo al formulario.</p>
+            <p>Escribí qué decidiste y por qué. Si marcás un tramo con Mayús + arrastre y elegís <strong>Acciones → Registrar decisión</strong>, el formulario toma el intervalo seleccionado. Podés asociar una zona y un snapshot, y anotar la evidencia y el impacto observado.</p>
+            <p>El diario queda guardado por pozo en el <code>.pozo.json</code> y podés filtrarlo por zona. Marcá <strong>Incluir en el informe</strong> en las entradas que quieras mostrar en <strong>Exportar → Informe</strong>.</p>
+          </div>
+        </div>
+      </div>
+
       <div class="block">
         <div class="split split--rev">
           <figure tabindex="0" data-full="img/52-origen.webp" data-cap="Origen: la cadena de cálculo de PHIE a 7.819,95 m, con entradas, parámetros y método de cada eslabón."><div class="frame"><img src="img/52-origen.webp" width="1800" height="1125" alt="Panel Origen con la cadena de cálculo" loading="lazy"></div></figure>
@@ -1161,6 +1176,7 @@ dialog.lb button { position: absolute; top: 8px; right: 8px; width: 36px; height
       <div class="block" id="asistente">
         <h3>Asistente sin modelo (v2) y modo «Preparar defensa»</h3>
         <div class="prose">
+          <p>Con un pozo cargado, abrí la paleta con <kbd>Ctrl</kbd> <kbd>K</kbd> (o <kbd>⌘</kbd> <kbd>K</kbd> en Mac), escribí <strong>Asistente</strong> y elegí <strong>«Abrir la pestaña Asistente»</strong>. También aparece en <strong>Más → Asistente</strong> entre los paneles.</p>
           <p>El panel <strong>Asistente</strong> funciona 100 % sin conexión ni modelos externos (sin LLM): combina un parser determinista con tolerancia tipográfica conservadora, memoria corta para repreguntas (<em>«¿y en la zona E?»</em>, <em>«¿y para gas?»</em>, <em>«¿y con Sw a 0,55?»</em>), autocompletado navegable con teclado y tablas interactivas con el botón <strong>Copiar con fuentes</strong>.</p>
           <ul>
             <li><strong>Consultas por dominio y volumetría</strong>: OOIP/OGIP, comparativas <em>A vs B</em>, rankings por métrica, coherencia cruzada, presiones MDT/EMW, SMLP/Lorenz, CGR/uranio, movilidad <code>Sxo/MOS/MHI</code>, MICP, capas punzables, Monte Carlo P90–P50–P10 y calibración con corona.</li>
@@ -1268,7 +1284,7 @@ dialog.lb button { position: absolute; top: 8px; right: 8px; width: 36px; height
             <div class="tbl-wrap"><table><tbody>
               <tr><td><strong>Datos del pozo</strong></td><td>LAS 2.0, CSV o Excel. Tramo, metros o pies, valor sin dato (−999,25 en LAS), curvas medidas y calculadas, alternativas y sumario por zona.</td></tr>
               <tr><td><strong>Figuras</strong></td><td>Visor, crossplots, histogramas y gráficos en imagen, con estilo independiente del tema.</td></tr>
-              <tr><td><strong>Informe</strong></td><td>Documento con referencias, relaciones adoptadas, parámetros y tabla opcional de <em>Coherencia cruzada</em>, separando registros históricos de la interpretación actual.</td></tr>
+              <tr><td><strong>Informe</strong></td><td>Documento con referencias, relaciones adoptadas, parámetros y tabla opcional de <em>Coherencia cruzada</em>, separando registros históricos de la interpretación actual. Incluye las entradas marcadas en la <a href="#bitacora">bitácora de decisiones</a>.</td></tr>
             </tbody></table></div>
           </div>
         </div>
@@ -1478,8 +1494,8 @@ dialog.lb button { position: absolute; top: 8px; right: 8px; width: 36px; height
   /* ---------- Atajos ---------- */
   const K = (s) => s.split(' ').map((x) => x === '·' || x === 'o' || x === '+' ? `<span>${x}</span>` : `<kbd>${x}</kbd>`).join('');
   const keys = [
-    ['General', [['Paleta, parámetros y factor de formación', 'Ctrl K'], ['Abrir el manual de uso en la app', 'Ctrl K → Manual'], ['Abrir Coherencia cruzada', 'Ctrl K → Coherencia'], ['Hoja de atajos', '?'], ['Cerrar o cancelar', 'Esc']]],
-    ['Edición y proyecto', [['Deshacer (incluye mira 2D y SMLP)', 'Ctrl Z'], ['Rehacer', 'Ctrl Mayús Z o Ctrl Y'], ['Guardar el proyecto', 'Ctrl S'], ['Abrir un proyecto', 'Ctrl O'], ['Exportar datos y figuras', 'Ctrl E']]],
+    ['General', [['Paleta, parámetros y factor de formación', 'Ctrl K'], ['Abrir el manual de uso en la app', 'Ctrl K → Manual'], ['Abrir Coherencia cruzada', 'Ctrl K → Coherencia'], ['Abrir el Asistente', 'Ctrl K → Asistente'], ['Hoja de atajos', '?'], ['Cerrar o cancelar', 'Esc']]],
+    ['Edición y proyecto', [['Deshacer (incluye mira 2D y SMLP)', 'Ctrl Z'], ['Rehacer', 'Ctrl Mayús Z o Ctrl Y'], ['Guardar el proyecto', 'Ctrl S'], ['Abrir un proyecto', 'Ctrl O'], ['Abrir la bitácora de decisiones', 'Ctrl K → Bitácora'], ['Registrar decisión', 'Ctrl K → Registrar decisión'], ['Exportar datos y figuras', 'Ctrl E']]],
     ['Visor', [['Mover el cursor', '↑ ↓'], ['Desplazar una pantalla', 'RePág · AvPág'], ['Tope o base del pozo', 'Inicio · Fin'], ['Acercar o alejar', '+ · −'], ['Ver todo el pozo', '0'], ['Mover tope, plug o punto', '↑ ↓ · Mayús ×10'], ['Menú del perfil / ficha de intervalo', 'Mayús F10']]],
     ['Lupa', [['Abrir la lupa (1:200)', 'L'], ['Cambiar el aumento', 'Rueda'], ['Cerrar la lupa', 'Esc']]],
     ['Armar pistas', [['Mover pista o curva', 'Alt ← → ↑ ↓'], ['Cambiar el ancho', 'Alt Mayús ← →'], ['Quitar pista o curva', 'Supr']]],
