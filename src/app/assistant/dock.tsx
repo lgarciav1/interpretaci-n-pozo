@@ -7,11 +7,13 @@ import type { Well } from '../../core/well';
 import { registry } from '../../modules';
 import { setCutoffPairRecipe } from '../../modules/cutoff-sensitivity/surfaceModel';
 import { makeSelection, setPlotSelection } from '../../plots/link';
+import { usePlotSelection } from '../../plots/useLink';
 import {
   Badge,
   Button,
   copyText,
   EmptyState,
+  formatNumber,
   SegmentedControl,
   TextField,
   toast,
@@ -40,16 +42,11 @@ import {
   type Action,
   type AssistantContext,
   type DefenseCard,
-  type Intent,
 } from './model';
+import { useAssistantSession, type HistoryEntry, type ViewerScope } from './session';
 import './assistant.css';
 
 const EQUATIONS = buildEquationEntries(registry, EQUATION_EXTRAS);
-
-interface HistoryEntry {
-  question: string;
-  previousIntent: Intent | null;
-}
 
 const SEV_BADGE: Readonly<Record<DefenseCard['severity'], { label: string; tone: 'error' | 'warn' | 'info' }>> = {
   error: { label: 'Crítico', tone: 'error' },
@@ -127,7 +124,13 @@ function runAction(
       return;
     }
     case 'curtain':
-      openCurtain(action.snapshotId);
+      if (useProject.getState().project.snapshots.some(snapshot => snapshot.wellId === wellId && snapshot.id === action.snapshotId)) {
+        if (ui.toolStringOpen) ui.set({ toolStringOpen: false });
+        openCurtain(action.snapshotId);
+      }
+      return;
+    case 'journal':
+      ui.set({ decisionJournal: action.decisionId ? { decisionId: action.decisionId } : 'list' });
       return;
     case 'snapshots':
       ui.set({ snapshotsOpen: true });
@@ -141,20 +144,24 @@ function runAction(
   }
 }
 
-function QuestionBox({ wellId }: { wellId: string }) {
+function QuestionBox({ well }: { well: Well }) {
+  const wellId = well.id;
+  const session = useAssistantSession(well);
+  const { active, history, scopeMode } = session;
   const entry = useProject(selectActiveEntry);
   const snapshots = useProject((s) => s.project.snapshots);
   const result = useResults((s) => s.result);
   const presenting = useUi((s) => s.presenting);
   const visible = useUi((s) => panelVisible(s, 'assistant'));
+  const editingZoneId = useUi((s) => s.editingZoneId);
+  const snapshotId = useUi((s) => s.curtain?.snapshotId);
+  const toolStringOpen = useUi((s) => s.toolStringOpen);
+  const visibleRange = useViewer((s) => s.visible);
   const { suggested } = useFlow();
 
   const [mode, setMode] = useState<'ask' | 'defense'>('ask');
-  const [draft, setDraft] = useState('');
-  const [question, setQuestion] = useState('');
-  const [previousIntent, setPreviousIntent] = useState<Intent | null>(null);
-  const [history, setHistory] = useState<HistoryEntry[]>([]);
-  const [commands, setCommands] = useState<ReturnType<typeof listCommands>>([]);
+  const [draft, setDraft] = useState(active?.question ?? '');
+  const [commands, setCommands] = useState(() => listCommands().filter(command => command.enabled?.() !== false));
   const [acOpen, setAcOpen] = useState(false);
   const [acIdx, setAcIdx] = useState(-1);
   const blurTimer = useRef<number | null>(null);
@@ -173,6 +180,39 @@ function QuestionBox({ wellId }: { wellId: string }) {
     () => (entry ? effectiveWell(entry.well, freshResult) : null),
     [entry, freshResult],
   );
+  const depth = effWell?.depth.values;
+  const selection = usePlotSelection(depth);
+  const selectionRange = selection?.detail.kind === 'interval' ? selection.detail
+    : selection?.runs.length === 1 ? selection.runs[0] : undefined;
+  const viewerScope = useMemo<ViewerScope | undefined>(() => {
+    if (!depth?.length) return undefined;
+    const zones = entry?.interpretation.zones ?? [];
+    const editingZone = editingZoneId ? zones.find(zone => zone.id === editingZoneId) : undefined;
+    const span = selectionRange ?? editingZone ?? (toolStringOpen ? null : visibleRange);
+    const top = span ? Math.max(span.top, depth[0]!) : undefined;
+    const base = span ? Math.min(span.base, depth[depth.length - 1]!) : undefined;
+    const interval = top !== undefined && base !== undefined && top <= base ? { top, base } : undefined;
+    const containing = interval ? zones.filter(zone => zone.top <= interval.top && zone.base >= interval.base) : [];
+    const zone = selectionRange ? (containing.length === 1 ? containing[0] : undefined)
+      : editingZone ?? (containing.length === 1 ? containing[0] : undefined);
+    const snapshot = wellSnapshots.find(item => item.id === snapshotId);
+    if (!zone && !interval && !snapshot) return undefined;
+    return { zoneId: zone?.id, interval, snapshotId: snapshot?.id };
+  }, [depth, entry, editingZoneId, selectionRange, visibleRange, toolStringOpen, wellSnapshots, snapshotId]);
+
+  const activeScope = scopeMode === 'viewer' ? viewerScope : undefined;
+  const missingScope = scopeMode === 'viewer' && !activeScope;
+  const describeScope = (scope?: ViewerScope) => {
+    const zone = scope?.zoneId ? entry?.interpretation.zones.find(item => item.id === scope.zoneId) : undefined;
+    const snapshot = scope?.snapshotId ? wellSnapshots.find(item => item.id === scope.snapshotId) : undefined;
+    const interval = scope?.interval;
+    return [
+      zone ? `Zona ${zone.name}` : undefined,
+      interval ? `${formatNumber(interval.top, { digits: 1 })}–${formatNumber(interval.base, { digits: 1 })} m MD` : undefined,
+      snapshot ? `Snapshot «${snapshot.name}»` : undefined,
+    ].filter(Boolean).join(' · ') || 'Todo el pozo';
+  };
+
   const traceCurves = useMemo(() => {
     if (!entry) return undefined;
     if (freshResult?.preparation) {
@@ -214,14 +254,15 @@ function QuestionBox({ wellId }: { wellId: string }) {
   );
 
   const answer = useMemo(() => {
-    if (!visible || !question) return null;
-    return answerQuestion(question, { ...baseContext, previousIntent });
-  }, [visible, question, baseContext, previousIntent]);
+    if (!visible || !active) return null;
+    return answerQuestion(active.question, { ...baseContext, previousIntent: active.previousIntent, viewerScope: active.scope });
+  }, [visible, active, baseContext]);
 
-  const dynamicChips = useMemo(() => buildDynamicChips(coreContext), [coreContext]);
+  const suggestionContext = useMemo(() => ({ ...baseContext, viewerScope: activeScope }), [baseContext, activeScope]);
+  const dynamicChips = useMemo(() => buildDynamicChips(suggestionContext), [suggestionContext]);
   const suggestions = useMemo(
-    () => (acOpen && draft.trim() ? buildAutocomplete(draft, baseContext) : []),
-    [acOpen, draft, baseContext],
+    () => (acOpen && draft.trim() ? buildAutocomplete(draft, suggestionContext) : []),
+    [acOpen, draft, suggestionContext],
   );
   const defenseCards = useMemo(
     () => (visible ? buildDefensePrep(coreContext) : []),
@@ -234,28 +275,23 @@ function QuestionBox({ wellId }: { wellId: string }) {
     activeItem?.scrollIntoView?.({ block: 'nearest' });
   }, [acIdx, suggestions.length]);
 
-  function ask(text: string, prevOverride?: Intent | null) {
+  function ask(text: string, replay?: HistoryEntry) {
     const query = text.trim();
-    if (!query) return;
-    const computedPrev = prevOverride !== undefined ? prevOverride : answer?.intent ?? previousIntent;
+    if (!query || (!replay && missingScope)) return;
+    const previousIntent = replay ? replay.previousIntent : answer?.intent ?? active?.previousIntent ?? null;
+    const scope = replay ? replay.scope : activeScope;
 
     setMode('ask');
     setDraft(query);
     setAcOpen(false);
     setAcIdx(-1);
     setCommands(listCommands().filter((c) => c.enabled?.() !== false));
-    setPreviousIntent(computedPrev);
-    setQuestion(query);
-    setHistory((prev) => {
-      const filtered = prev.filter((item) => item.question !== query);
-      return [{ question: query, previousIntent: computedPrev }, ...filtered].slice(0, 8);
-    });
+    session.submit({ question: query, previousIntent, scope }, replay?.id);
   }
 
   function clearAnswer() {
     setDraft('');
-    setQuestion('');
-    setPreviousIntent(null);
+    session.clear();
     setAcOpen(false);
     setAcIdx(-1);
   }
@@ -294,6 +330,19 @@ function QuestionBox({ wellId }: { wellId: string }) {
 
       {mode === 'ask' ? (
         <>
+          <div className="assistant__scope">
+            <SegmentedControl
+              size="sm"
+              aria-label="Alcance de la consulta"
+              value={scopeMode}
+              onChange={session.setScopeMode}
+              options={[
+                { value: 'well', label: 'Todo el pozo' },
+                { value: 'viewer', label: 'Usar visor' },
+              ]}
+            />
+            <p>{entry?.well.name} · {missingScope ? 'Seleccioná un tramo o elegí Todo el pozo' : describeScope(activeScope)}</p>
+          </div>
           <form
             className="assistant__form"
             onSubmit={(event) => {
@@ -374,7 +423,7 @@ function QuestionBox({ wellId }: { wellId: string }) {
                 </ul>
               )}
             </div>
-            <Button variant="primary" disabled={!draft.trim()} type="submit">
+            <Button variant="primary" disabled={!draft.trim() || missingScope} type="submit">
               Preguntar
             </Button>
           </form>
@@ -383,13 +432,14 @@ function QuestionBox({ wellId }: { wellId: string }) {
             <div className="assistant__history" aria-label="Historial de preguntas">
               {history.map((h) => (
                 <button
-                  key={h.question}
+                  key={h.id}
                   type="button"
-                  className={`assistant__hist-chip${h.question === question ? ' is-current' : ''}`}
-                  title={`Repetir: ${h.question}`}
-                  onClick={() => ask(h.question, h.previousIntent)}
+                  className={`assistant__hist-chip${h.id === active?.id ? ' is-current' : ''}`}
+                  title={`Repetir: ${h.question} · ${describeScope(h.scope)}`}
+                  aria-label={`Repetir ${h.question} · ${describeScope(h.scope)}`}
+                  onClick={() => ask(h.question, h)}
                 >
-                  {h.question}
+                  {h.question}{history.some(item => item.id !== h.id && item.question === h.question) && ` · ${describeScope(h.scope)}`}
                 </button>
               ))}
             </div>
@@ -398,10 +448,34 @@ function QuestionBox({ wellId }: { wellId: string }) {
           {answer ? (
             <div className="assistant__answer" data-testid="assistant-answer">
               <div role="status">
+                {active?.scope && <p className="assistant__scope-caption">Contexto al preguntar · {describeScope(active.scope)}</p>}
                 <p>{answer.text}</p>
               </div>
 
-              {answer.table && answer.table.rows.length > 0 && (
+              {answer.intent?.kind === 'journal' && answer.table && answer.table.rows.length > 0 && (
+                <ol className="assistant__decision-list" aria-label="Decisiones encontradas">
+                  {answer.table.rows.map(row => (
+                    <li key={row.id}>
+                      <Button
+                        size="sm"
+                        aria-label={row.action?.label}
+                        disabled={presenting || !row.action}
+                        onClick={() => { if (row.action) runAction(row.action, wellId, effWell, ask); }}
+                      >{row.cells[0]?.text}</Button>
+                      <dl>
+                        {row.cells.slice(1).map((cell, index) => cell.text === '—' ? null : (
+                          <div key={answer.table!.columns[index + 1]!.label}>
+                            <dt>{answer.table!.columns[index + 1]!.label}</dt>
+                            <dd>{cell.text}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </li>
+                  ))}
+                </ol>
+              )}
+
+              {answer.intent?.kind !== 'journal' && answer.table && answer.table.rows.length > 0 && (
                 <div className="assistant__table-wrap">
                   <table className="assistant__table">
                     {answer.table.caption && <caption className="assistant__table-caption">{answer.table.caption}</caption>}
@@ -565,9 +639,9 @@ function QuestionBox({ wellId }: { wellId: string }) {
 }
 
 function AssistantPanel() {
-  const wellId = useProject((s) => selectActiveEntry(s)?.well.id);
-  return wellId ? (
-    <QuestionBox key={wellId} wellId={wellId} />
+  const well = useProject((s) => selectActiveEntry(s)?.well);
+  return well ? (
+    <QuestionBox key={well.id} well={well} />
   ) : (
     <EmptyState size="sm" icon="help" title="Cargá un pozo para consultar sus resultados" />
   );

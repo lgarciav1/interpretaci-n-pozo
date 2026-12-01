@@ -67,6 +67,7 @@ Tamaño: **C** chico (una sesión corta), **M** mediano (una sesión), **G** gra
 | F27 | Presiones MDT coloreadas por drawdown | TP | M | desarrollador-ui | Referencias del TP | implementada en [PR #107](https://github.com/lgarciav1/interpretaci-n-pozo/pull/107), validada por file:// en Firefox |
 | F28 | Ley potencial de corona como fuente de PERM | TP | G | analista-numerico | Referencias del TP | implementada en [PR #108](https://github.com/lgarciav1/interpretaci-n-pozo/pull/108), validada por file:// en Firefox |
 | F29 | Bitácora de decisiones por pozo | — | M | desarrollador-ui | Snapshots e informe | Implementada en rama ([0096](decisiones/0096-bitacora-decisiones.md)) |
+| F30 | Asistente: memoria y evidencia | — | M | desarrollador-ui | Bitácora y visor | Implementada en rama ([0097](decisiones/0097-asistente-memoria-evidencia.md)) |
 | F12 | Gráfico de Hingle | cond. | C | desarrollador-ui | — | solo si la materia lo pide |
 | F13 | Saturación de Waxman–Smits | cond. | M | analista-numerico | — | solo si la materia lo pide |
 

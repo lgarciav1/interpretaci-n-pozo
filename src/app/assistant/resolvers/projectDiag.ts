@@ -36,7 +36,7 @@ export function snapshotDiffAnswer(
   if (!interp) {
     return textAnswer('Necesito el pozo activo para comparar cambios de interpretación.', [SNAPSHOT_SRC], []);
   }
-  const snapshots = context.snapshots ?? [];
+  const snapshots = (context.snapshots ?? []).filter((snap) => !context.well || snap.wellId === context.well.id);
   let baseline = emptyInterpretation(interp.zones);
   let baseLabel = 'los valores de fábrica';
   let snapId: string | undefined;
@@ -58,11 +58,23 @@ export function snapshotDiffAnswer(
       baseline = snap.interpretation;
       baseLabel = `el snapshot «${snap.name}»`;
       snapId = snap.id;
+    } else if (context.viewerScope?.snapshotId) {
+      const reference = snapshots.find((snap) => snap.id === context.viewerScope?.snapshotId);
+      if (!reference) {
+        return textAnswer(
+          'El snapshot de referencia de esta consulta ya no está disponible. Elegí otro snapshot para comparar.',
+          [SNAPSHOT_SRC],
+          [{ kind: 'snapshots', label: 'Abrir Snapshots' }],
+        );
+      }
+      baseline = reference.interpretation;
+      baseLabel = `la referencia activa («${reference.name}»)`;
+      snapId = reference.id;
     } else if (snapshots.length > 0) {
-      const latest = snapshots[snapshots.length - 1]!;
-      baseline = latest.interpretation;
-      baseLabel = `el último snapshot («${latest.name}»)`;
-      snapId = latest.id;
+      const snap = snapshots[snapshots.length - 1]!;
+      baseline = snap.interpretation;
+      baseLabel = `el último snapshot («${snap.name}»)`;
+      snapId = snap.id;
     }
   }
 

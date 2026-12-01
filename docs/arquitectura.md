@@ -1124,3 +1124,9 @@ El [ADR 0095](decisiones/0095-manual-html-embebido.md) integra `docs/manual/inde
 La bitácora se abre desde Proyecto o desde la paleta de comandos. El menú de acciones del visor también permite registrar una decisión con el contexto de la selección activa. Se puede elegir una zona, un intervalo en metros MD y un snapshot para comparar en el visor. El intérprete escribe la justificación y el impacto observado.
 
 `Interpretation.decisionJournal` es un campo opcional que se valida al abrir proyectos v6 y v7. Las ediciones se registran mediante `commit`, por lo que entran en deshacer y autoguardado sin recalcular el motor. Restaurar un snapshot preserva el diario activo del pozo. El informe incluye las entradas marcadas. [Decisión 0096](decisiones/0096-bitacora-decisiones.md)
+
+## Asistente: memoria y evidencia (F30)
+
+El Asistente puede consultar la bitácora activa por zona o tema y citar la entrada individual. Las acciones abren la ficha del diario, el tramo registrado o la cortina del snapshot de referencia cuando está disponible. El botón «Ver todas las decisiones» vuelve al diario.
+
+El alcance «Usar visor» se captura al enviar la pregunta y queda en su historial de sesión. Incluye una selección continua, una zona activa o un intervalo visible; también conserva el identificador del snapshot abierto en la cortina. «Todo el pozo» permite volver al alcance general. [Decisión 0097](decisiones/0097-asistente-memoria-evidencia.md)

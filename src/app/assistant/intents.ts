@@ -407,6 +407,21 @@ function parseZoneTail(text: string): { body: string; zone?: string } {
   return { body: text };
 }
 
+function parseJournal(text: string): Intent | null {
+  const wholeWell = /\s+(?:(?:(?:en|de)\s+)?todo el pozo|(?:del|en el) pozo completo)$/.test(text);
+  const scoped = wholeWell ? text.replace(/\s+(?:(?:(?:en|de)\s+)?todo el pozo|(?:del|en el) pozo completo)$/, '') : text;
+  const zoneMatch = /^(.*?)\s+(?:en|de|para)\s+(?:la\s+)?zona\s+(.+)$/.exec(scoped);
+  const body = zoneMatch?.[1] ?? scoped;
+  const scope = wholeWell ? { wholeWell: true } : zoneMatch ? { zone: zoneMatch[2]! } : {};
+
+  if (/^(?:que decidi|(?:que |cuales son las )?decisiones(?: registre)?|(?:(?:mostrame|abri|abrir|ver) )?(?:la )?bitacora(?: de decisiones)?)$/.test(body)) {
+    return { kind: 'journal', ...scope };
+  }
+
+  const query = /^(?:por que (?:adopte|elegi|use|decidi usar)\s+(?:(?:este|esta|el|la|los|las)\s+)?|que decidi sobre\s+(?:(?:el|la|los|las)\s+)?)(.+)$/.exec(body);
+  return query ? { kind: 'journal', ...scope, query: query[1]! } : null;
+}
+
 export function interpretQuestion(question: string): Intent | null {
   const rawNormalized = normalizeQuestion(question);
   if (!rawNormalized) return null;
@@ -433,6 +448,12 @@ function parseNormalized(text: string): Intent | null {
       const variable = fCut[1] ? parseCutoffVar(fCut[1]) ?? undefined : undefined;
       return { kind: 'followup', cutoff: { ...(variable ? { variable } : {}), threshold } };
     }
+  }
+
+  const journal = parseJournal(text);
+  if (journal) return journal;
+  if (/^que (?:esta pasando|pasa|hay|veo) (?:aca|aqui|en este (?:tramo|intervalo))$/.test(text)) {
+    return { kind: 'local-reading' };
   }
 
   // 2. Consultas por profundidad (@ MD), "¿por qué a 7950 m no es pay?", "¿de dónde sale PHIE a 7820 m?"
