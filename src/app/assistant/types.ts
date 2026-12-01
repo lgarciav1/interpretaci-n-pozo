@@ -7,6 +7,7 @@ import type { EngineCurve, EngineRunResult } from '../../core/engine/engine';
 import type { Interpretation } from '../../core/interpretation';
 import type { Registry } from '../../core/registry';
 import type { Snapshot } from '../../core/state/project';
+import type { ScenarioChange } from '../../core/state/scenarios';
 import type { Well, Zone as WellZone } from '../../core/well';
 import type { CutoffParamKey } from '../../modules/cutoff-sensitivity/surfaceModel';
 import type { CrossCheckId } from '../../petro/crossCheck';
@@ -127,6 +128,8 @@ export type Intent =
   | { kind: 'graph-diag'; focus: 'missing' | 'preparation'; target?: string }
   | { kind: 'reading'; phase?: 'hydrocarbon' | 'water'; zone?: string }
   | { kind: 'journal'; zone?: string; query?: string; wholeWell?: boolean }
+  | { kind: 'scenario-method'; query: string; zone?: string }
+  | { kind: 'scenarios' }
   | { kind: 'local-reading' }
   | { kind: 'method'; query: string }
   | { kind: 'warnings'; zone?: string }
@@ -156,6 +159,8 @@ export type Action =
   | { kind: 'curtain'; snapshotId: string; label: string }
   | { kind: 'snapshots'; label: string }
   | { kind: 'journal'; decisionId?: string; label: string }
+  /** Abre Escenarios con un escenario nuevo (temporal: no modifica el proyecto). */
+  | { kind: 'scenario'; name: string; zoneId: string | null; changes: readonly ScenarioChange[]; label: string }
   | { kind: 'panel'; panelId: string; label: string }
   | { kind: 'ask'; question: string; label: string };
 

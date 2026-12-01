@@ -17,6 +17,7 @@ import {
 import { cutoffAnswer, cutoffPairAnswer, cutoffStabilityAnswer } from './resolvers/cutoffs';
 import { depthAnswer, filterSelectAnswer } from './resolvers/depthAndFilter';
 import { decisionJournalAnswer, localReadingAnswer } from './resolvers/decisionJournal';
+import { scenarioMethodAnswer, scenariosAnswer } from './resolvers/scenarios';
 import {
   cgrAnswer,
   coreAnswer,
@@ -176,6 +177,7 @@ const NEEDS_RESULT = new Set<Intent['kind']>([
   'cutoff',
   'cutoff-pair',
   'cutoff-stability',
+  'scenario-method',
   'reading',
   'warnings',
   'volume',
@@ -312,6 +314,12 @@ export function answerQuestion(question: string, context: AssistantContext): Ans
       break;
     case 'journal':
       ans = decisionJournalAnswer(context, intent, zone);
+      break;
+    case 'scenario-method':
+      ans = scenarioMethodAnswer(context, intent, zone);
+      break;
+    case 'scenarios':
+      ans = scenariosAnswer(zone);
       break;
     case 'local-reading':
       ans = localReadingAnswer(context);

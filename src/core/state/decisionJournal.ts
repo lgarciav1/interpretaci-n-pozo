@@ -1,4 +1,5 @@
 import { getWellEntry, updateInterpretation, type Project } from './project';
+import { isScenarioChange, type ScenarioChange } from './scenarios';
 
 export interface DecisionEntry {
   id: string;
@@ -14,6 +15,8 @@ export interface DecisionEntry {
   evidence?: string;
   impact?: string;
   includeInReport?: boolean;
+  /** Cambios estructurados de un escenario confirmado (0098): permiten revisar después si siguen vigentes. */
+  changes?: ScenarioChange[];
 }
 
 const textFields = ['zoneId', 'zoneLabel', 'snapshotId', 'snapshotLabel', 'evidence', 'impact'] as const;
@@ -27,7 +30,8 @@ function validDecision(value: unknown): value is DecisionEntry {
     && textFields.every(key => entry[key] === undefined || hasText(entry[key]))
     && (entry.top === undefined || Number.isFinite(entry.top))
     && (entry.base === undefined || (entry.top !== undefined && Number.isFinite(entry.base) && entry.base >= entry.top))
-    && (entry.includeInReport === undefined || typeof entry.includeInReport === 'boolean');
+    && (entry.includeInReport === undefined || typeof entry.includeInReport === 'boolean')
+    && (entry.changes === undefined || (Array.isArray(entry.changes) && entry.changes.every(isScenarioChange)));
 }
 
 export function sanitizeDecisionJournal(raw: unknown, where: string, warn: (message: string) => void): DecisionEntry[] | undefined {

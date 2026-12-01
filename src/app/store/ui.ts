@@ -201,7 +201,8 @@ export interface UiStore {
   /** Asistente de carga abierto (con `tp` arranca leyendo los datos del TP). */
   loadDialog: null | { source?: 'tp' };
   snapshotsOpen: boolean;
-  decisionJournal: 'list' | 'new' | { decisionId: string } | null;
+  /** `draft`: formulario precargado (p. ej. al confirmar un escenario, 0098); el intérprete completa la justificación. */
+  decisionJournal: 'list' | 'new' | { decisionId: string } | { draft: import('../../core/state/decisionJournal').DecisionEntry } | null;
   /**
    * Cortina antes/después en el visor (docs/decisiones/0026): snapshot que se dibuja del lado «antes». Estado de
    * interfaz: no entra en el proyecto, en deshacer/rehacer ni en el archivo.
