@@ -28,8 +28,9 @@ describe('Manual HTML visual y empaquetado sin conexión (0095)', () => {
     expect(expectedFiles.filter((f) => !diskImgFiles.includes(f))).toEqual([]);
     expect(diskImgFiles.filter((f) => !expectedFiles.includes(f))).toEqual([]);
 
-    expect(refs).toContain('img/asistente-v2-consultas.webp');
-    expect(refs).toContain('img/asistente-v2-defensa.webp');
+    expect(refs).toEqual(expect.arrayContaining(['img/asistente-bitacora.webp', 'img/asistente-escenarios.webp', 'img/asistente-defensa-zona.webp', 'img/bitacora-revision.webp', 'img/informe-defensa.webp']));
+    expect(rawManualHtml).toContain('Confirmar escenario');
+    expect(rawManualHtml).toContain('Marcar como revisada');
     expect(rawManualHtml).toContain('Preparar defensa');
 
     const realMap = Object.fromEntries(refs.map((r, i) => [r, `data:image/webp;base64,REAL_${i}`]));

@@ -1087,7 +1087,7 @@ dialog.lb button { position: absolute; top: 8px; right: 8px; width: 36px; height
         <div class="bar"></div>
         <div class="eyebrow"><span class="tope">Capítulo 10</span><span>Validación, comparación y defensa</span></div>
         <h2>Probar, comparar, explicar.</h2>
-        <p class="lede">Herramientas para responder las preguntas de la defensa: de dónde sale cada número, qué cambia si muevo un cutoff, cuánto cambió desde la versión anterior y qué tan incierto es el volumen.</p>
+        <p class="lede">Herramientas para responder las preguntas de la defensa: de dónde sale cada número, qué cambia si muevo un cutoff o un método, cuánto cambió desde la versión anterior, por qué decidiste lo que decidiste y qué tan incierto es el volumen.</p>
       </div>
 
       <div class="block">
@@ -1158,26 +1158,55 @@ dialog.lb button { position: absolute; top: 8px; right: 8px; width: 36px; height
         </div>
       </div>
 
+      <div class="block" id="bitacora">
+        <h3>Bitácora de decisiones y su revisión</h3>
+        <div class="split">
+          <div class="prose">
+            <p>La <strong>bitácora</strong> guarda cada decisión con su justificación, la zona o el intervalo, la evidencia, el impacto y un snapshot de referencia. Se abre desde <strong>Proyecto</strong>, la paleta (<em>Registrar decisión</em>, <em>Abrir la bitácora de decisiones</em>) o el menú del visor, que propone el tramo seleccionado.</p>
+            <p>Al registrarla, la app guarda <strong>cómo estaba el pozo</strong>: datos de entrada, zona, métodos, parámetros y el sumario de esa zona. Si después cambia algo, la decisión pasa a <strong>Revisar</strong> y muestra el motivo y la tabla <em>Al decidir / Ahora</em>.</p>
+            <ul>
+              <li><strong>Revisar</strong>: cambiaron los datos, la zona, un método, un parámetro de su zona, un cambio adoptado dejó de regir o el resultado se movió (0,5 m de pay, 0,02 de Sw…).</li>
+              <li><strong>Vigente</strong>: nada relevante cambió. <strong>Esperando el cálculo</strong>: el motor todavía no terminó. <strong>Sin referencia</strong>: decisión anterior a la revisión; <em>Tomar referencia ahora</em> la agrega.</li>
+              <li><strong>Marcar como revisada</strong> toma la referencia de nuevo. El filtro <em>Para revisar</em> deja solo las pendientes.</li>
+            </ul>
+            <ol class="steps" style="--z:var(--zD)"><li><span><strong>Ctrl K → Registrar decisión</strong>: título, justificación, zona y evidencia.</span></li><li><span>Marcá <strong>Incluir en el informe</strong> en las que vas a defender.</span></li><li><span>Antes de entregar, filtrá <strong>Para revisar</strong> y resolvé las pendientes.</span></li></ol>
+          </div>
+          <figure tabindex="0" data-full="img/bitacora-revision.webp" data-cap="Bitácora: la decisión de la zona D quedó para revisar porque cambiaron el método de Sw y la Sw máxima; la tabla compara el sumario al decidir con el actual."><div class="frame"><img src="img/bitacora-revision.webp" width="1366" height="768" alt="Bitácora con una decisión a revisar y la tabla al decidir y ahora" loading="lazy"></div><figcaption><b>Revisar</b>Motivos y evidencia original frente al resultado actual.</figcaption></figure>
+        </div>
+      </div>
+
       <div class="block" id="asistente">
-        <h3>Asistente sin modelo (v2) y modo «Preparar defensa»</h3>
+        <h3>Asistente sin modelo: preguntar, escenarios y defensa</h3>
         <div class="prose">
-          <p>El panel <strong>Asistente</strong> funciona 100 % sin conexión ni modelos externos (sin LLM): combina un parser determinista con tolerancia tipográfica conservadora, memoria corta para repreguntas (<em>«¿y en la zona E?»</em>, <em>«¿y para gas?»</em>, <em>«¿y con Sw a 0,55?»</em>), autocompletado navegable con teclado y tablas interactivas con el botón <strong>Copiar con fuentes</strong>.</p>
+          <p>El panel <strong>Asistente</strong> funciona sin conexión y sin modelos de lenguaje: un parser determinista entiende frases en español, cita la fuente de cada número y nunca cambia la interpretación sin un clic tuyo. Tiene tres pestañas: Preguntar, Escenarios y Defensa.</p>
           <ul>
-            <li><strong>Consultas por dominio y volumetría</strong>: OOIP/OGIP, comparativas <em>A vs B</em>, rankings por métrica, coherencia cruzada, presiones MDT/EMW, SMLP/Lorenz, CGR/uranio, movilidad <code>Sxo/MOS/MHI</code>, MICP, capas punzables, Monte Carlo P90–P50–P10 y calibración con corona.</li>
-            <li><strong>Simulación exacta 1D/2D y aplicación atómica</strong>: simulaciones como <em>«Simular φ 0,12 y Sw 0,55 en zona D»</em> o <em>«Estabilidad 2D»</em> respetan overrides por zona y permiten aplicar ambos cortes en un clic reversible con un único <kbd>Ctrl</kbd> <kbd>Z</kbd>.</li>
-            <li><strong>Profundidad <code>@ MD</code>, trazabilidad y filtros al visor</strong>: responde <em>«¿Por qué a 7950 m no es pay?»</em>, traza entradas hasta <em>Origen</em>, evalúa filtros booleanos (<code>y</code>/<code>o</code>, <code>entre … y …</code>, conversión <code>% → v/v</code>) para resaltarlos directo en el visor o guardarlos como bandera discreta, y diagnostica sarta, grafo, Preparación y cambios respecto a snapshots.</li>
-            <li><strong>Modo «Preparar defensa»</strong>: audita automáticamente el pozo vigente y arma hasta 8 preguntas difíciles de examen oral ordenadas por severidad, con evidencia numérica, fuentes y exportación Markdown.</li>
+            <li><strong>Preguntar</strong>: pay, volumen (OOIP/OGIP), comparaciones y rankings entre zonas, coherencia cruzada, MDT/EMW, SMLP, CGR, movilidad <code>Sxo/MOS</code>, MICP, Monte Carlo y corona; simulación exacta de 1 o 2 cutoffs con aplicación reversible; consultas <code>@ MD</code> (<em>«¿Por qué a 7950 m no es pay?»</em>) y filtros al visor. Recuerda la pregunta anterior (<em>«¿y en la zona E?»</em>).</li>
+            <li><strong>Alcance y bitácora</strong>: <em>Todo el pozo</em> o <em>Usar visor</em> (la selección, la zona activa o el tramo visible). Responde <em>«¿Qué decidí en la zona D?»</em> o <em>«¿Por qué adopté este Rw?»</em> con la justificación y la evidencia registradas, y lleva a la entrada, al tramo o al snapshot.</li>
+            <li><strong>Escenarios</strong>: hasta tres escenarios temporales que combinan métodos, parámetros y cutoffs por zona, calculados aparte sin tocar lo vigente. Muestran cuánto cambian el neto pay, la Sw y el volumen, y dónde cambia la clasificación en el perfil, con <em>Resaltar en el perfil</em>. <strong>Confirmar escenario</strong> guarda un snapshot previo, aplica todo en un solo <kbd>Ctrl</kbd> <kbd>Z</kbd> y abre la bitácora con los valores y el impacto para que escribas la justificación. También desde Preguntar: <em>«¿Qué pasa si uso Simandoux en la zona D?»</em> o <em>Comparar como escenario</em> después de simular un cutoff.</li>
+            <li><strong>Defensa</strong> («Preparar defensa»): elegí <em>Puntos críticos del pozo</em>, <em>Todo el pozo</em> o una zona. Cada zona trae preguntas de examen oral sobre su pay, sus cutoffs y de dónde salen, sus parámetros propios, su volumen y las decisiones que conviene revisar. <em>«¿Qué decisiones tengo que revisar?»</em> las lista desde Preguntar.</li>
+            <li><strong>Generar informe de defensa</strong>: abre el informe con las preguntas por zona, las figuras del perfil por zona, las decisiones marcadas con su estado y su antes y después, y las limitaciones.</li>
           </ul>
         </div>
-        <div class="two" style="margin-top:20px">
-          <figure tabindex="0" data-full="img/asistente-v2-consultas.webp" data-cap="Asistente v2 en modo Preguntar: comparativa multi-zona inline con fuente citada, acciones rápidas de zona e historial contextual.">
-            <div class="frame"><img src="img/asistente-v2-consultas.webp" width="1366" height="768" alt="Asistente v2 comparando zonas con tabla inline" loading="lazy"></div>
-            <figcaption><b>Consultas y simulación</b>Tablas interactivas, filtros al visor y simulación 1D/2D.</figcaption>
+        <div class="three" style="margin-top:20px">
+          <figure tabindex="0" data-full="img/asistente-bitacora.webp" data-cap="Preguntar: «¿Qué decidí en la zona D?» devuelve la decisión registrada con su justificación, evidencia y fuente.">
+            <div class="frame"><img src="img/asistente-bitacora.webp" width="1366" height="768" alt="Asistente respondiendo con una decisión de la bitácora" loading="lazy"></div>
+            <figcaption><b>Preguntar</b>Respuestas con fuente, también sobre la bitácora.</figcaption>
           </figure>
-          <figure tabindex="0" data-full="img/asistente-v2-defensa.webp" data-cap="Modo Preparar defensa del Asistente v2: auditoría automática de preguntas críticas para examen oral con evidencia real y acceso directo al visor y cutoffs.">
-            <div class="frame"><img src="img/asistente-v2-defensa.webp" width="1366" height="768" alt="Asistente v2 en modo Preparar defensa con tarjetas de examen oral" loading="lazy"></div>
-            <figcaption><b>Preparar defensa</b>Tarjetas priorizadas con evidencia real para defender la interpretación.</figcaption>
+          <figure tabindex="0" data-full="img/asistente-escenarios.webp" data-cap="Escenarios: Sw máxima 0,45 en D y Simandoux para todo el pozo; el impacto en la zona D y los tramos que pasan de pay a reservorio sin pay, resaltados en el visor.">
+            <div class="frame"><img src="img/asistente-escenarios.webp" width="1366" height="768" alt="Pestaña Escenarios con el impacto por zona" loading="lazy"></div>
+            <figcaption><b>Escenarios</b>Impacto antes de aplicar y dónde cambia la clasificación.</figcaption>
           </figure>
+          <figure tabindex="0" data-full="img/asistente-defensa-zona.webp" data-cap="Defensa de la zona D: cutoffs y su origen, la decisión que conviene revisar, pay y volumen.">
+            <div class="frame"><img src="img/asistente-defensa-zona.webp" width="1366" height="768" alt="Pestaña Defensa con preguntas de la zona D" loading="lazy"></div>
+            <figcaption><b>Defensa</b>Preguntas por zona y decisiones a revisar.</figcaption>
+          </figure>
+        </div>
+        <div class="split split--rev" style="margin-top:20px">
+          <figure tabindex="0" data-full="img/informe-defensa.webp" data-cap="Informe de defensa: la decisión marcada con su justificación, su estado y la comparación entre el momento de decidir y el informe."><div class="frame"><img src="img/informe-defensa.webp" width="1366" height="768" alt="Vista previa del informe de defensa" loading="lazy"></div></figure>
+          <div class="prose">
+            <h4>Del Asistente al informe</h4>
+            <p>En <strong>Defensa → Generar informe de defensa</strong> se abre <em>Exportar → Informe</em> con <strong>Preguntas de defensa por zona</strong> activado y figuras del perfil por zona. Cada decisión marcada lleva su estado (<em>Vigente</em> o <em>Conviene revisarla</em>), la tabla <em>Al decidir / Al generar el informe</em> y, si vino de un escenario, el antes y el después. Las decisiones desactualizadas se suman a <em>Advertencias y limitaciones</em>.</p>
+          </div>
         </div>
       </div>
 
@@ -1189,7 +1218,7 @@ dialog.lb button { position: absolute; top: 8px; right: 8px; width: 36px; height
           <div class="card"><h4><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="11" r="6"/><path d="M10 8v3M8 2h4"/></svg>Cronómetro</h4><p>Mide el recorrido completo desde la carga. Se reinicia desde la paleta.</p></div>
           <div class="card"><h4><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 17V7l7-4 7 4v10"/><path d="M7 17v-5h6v5"/></svg>Entrenador</h4><p>Genera un pozo sintético con porosidad y Sw conocidas (semilla opcional, ruido de medición). Interpretás y al <em>Corregir ejercicio</em> compara tu resultado con la verdad sembrada.</p></div>
           <div class="card"><h4><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 3h8v4a4 4 0 0 1-8 0zM10 11v4M7 17h6"/></svg>Torneo contra corona</h4><p>Combina métodos de Vsh, porosidad y Sw y los ordena por ajuste a la corona. Aplicar una combinación guarda un snapshot y se deshace.</p></div>
-          <div class="card"><h4><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 4h12v9H8l-4 3z"/></svg>Asistente sin modelo (v2)</h4><p>Preguntas deterministas multi-dominio, simulación exacta 1D/2D con Ctrl+Z, filtros booleanos al visor, consultas @ MD y modo «Preparar defensa», todo offline sin LLM.</p></div>
+          <div class="card"><h4><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 4h12v9H8l-4 3z"/></svg>Asistente sin modelo</h4><p>Preguntas con fuente, escenarios que se confirman con snapshot y bitácora, decisiones a revisar y defensa por zona, todo sin conexión ni LLM.</p></div>
           <div class="card"><h4><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="6" y="6" width="11" height="11" rx="2"/><path d="M3 13V3h10"/></svg>Copiar contexto para un chat</h4><p>Copia un resumen del pozo, zonas, métodos y resultados listo para pegar en un chat con una IA.</p></div>
           <div class="card"><h4><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 5h12M4 10h12M4 15h7"/></svg>Lectura automática</h4><p>Resume en texto qué tramos son candidatos a gas, petróleo, agua o dudosos, por qué y con qué confianza.</p></div>
           <div class="card"><h4><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 17h14M5 17V9M9 17V5M13 17v-6"/></svg>Distribuciones por zona</h4><p>Cajas o histogramas de una propiedad por zona, reservorio o pay, comparando la interpretación actual con la corona.</p></div>
@@ -1268,7 +1297,7 @@ dialog.lb button { position: absolute; top: 8px; right: 8px; width: 36px; height
             <div class="tbl-wrap"><table><tbody>
               <tr><td><strong>Datos del pozo</strong></td><td>LAS 2.0, CSV o Excel. Tramo, metros o pies, valor sin dato (−999,25 en LAS), curvas medidas y calculadas, alternativas y sumario por zona.</td></tr>
               <tr><td><strong>Figuras</strong></td><td>Visor, crossplots, histogramas y gráficos en imagen, con estilo independiente del tema.</td></tr>
-              <tr><td><strong>Informe</strong></td><td>Documento con referencias, relaciones adoptadas, parámetros y tabla opcional de <em>Coherencia cruzada</em>, separando registros históricos de la interpretación actual.</td></tr>
+              <tr><td><strong>Informe</strong></td><td>Documento con referencias, relaciones adoptadas, parámetros y tabla opcional de <em>Coherencia cruzada</em>, separando registros históricos de la interpretación actual. Incluye las decisiones marcadas en la bitácora con su estado y, con <em>Preguntas de defensa por zona</em>, la preparación de la defensa.</td></tr>
             </tbody></table></div>
           </div>
         </div>
@@ -1478,7 +1507,7 @@ dialog.lb button { position: absolute; top: 8px; right: 8px; width: 36px; height
   /* ---------- Atajos ---------- */
   const K = (s) => s.split(' ').map((x) => x === '·' || x === 'o' || x === '+' ? `<span>${x}</span>` : `<kbd>${x}</kbd>`).join('');
   const keys = [
-    ['General', [['Paleta, parámetros y factor de formación', 'Ctrl K'], ['Abrir el manual de uso en la app', 'Ctrl K → Manual'], ['Abrir Coherencia cruzada', 'Ctrl K → Coherencia'], ['Hoja de atajos', '?'], ['Cerrar o cancelar', 'Esc']]],
+    ['General', [['Paleta, parámetros y factor de formación', 'Ctrl K'], ['Abrir el manual de uso en la app', 'Ctrl K → Manual'], ['Abrir Coherencia cruzada', 'Ctrl K → Coherencia'], ['Registrar una decisión', 'Ctrl K → Registrar decisión'], ['Hoja de atajos', '?'], ['Cerrar o cancelar', 'Esc']]],
     ['Edición y proyecto', [['Deshacer (incluye mira 2D y SMLP)', 'Ctrl Z'], ['Rehacer', 'Ctrl Mayús Z o Ctrl Y'], ['Guardar el proyecto', 'Ctrl S'], ['Abrir un proyecto', 'Ctrl O'], ['Exportar datos y figuras', 'Ctrl E']]],
     ['Visor', [['Mover el cursor', '↑ ↓'], ['Desplazar una pantalla', 'RePág · AvPág'], ['Tope o base del pozo', 'Inicio · Fin'], ['Acercar o alejar', '+ · −'], ['Ver todo el pozo', '0'], ['Mover tope, plug o punto', '↑ ↓ · Mayús ×10'], ['Menú del perfil / ficha de intervalo', 'Mayús F10']]],
     ['Lupa', [['Abrir la lupa (1:200)', 'L'], ['Cambiar el aumento', 'Rueda'], ['Cerrar la lupa', 'Esc']]],
