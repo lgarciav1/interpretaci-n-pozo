@@ -43,6 +43,8 @@ import {
   type AssistantContext,
   type DefenseCard,
 } from './model';
+import { ScenariosPanel } from './scenarios/ScenariosPanel';
+import { openScenario, useScenarios } from './scenarios/store';
 import { useAssistantSession, type HistoryEntry, type ViewerScope } from './session';
 import './assistant.css';
 
@@ -135,6 +137,11 @@ function runAction(
     case 'snapshots':
       ui.set({ snapshotsOpen: true });
       return;
+    case 'scenario':
+      if (openScenario(wellId, { name: action.name, changes: action.changes, focusZoneId: action.zoneId }) === null && action.changes.length > 0) {
+        toast({ title: 'Ya hay tres escenarios abiertos', description: 'Descartá uno para comparar otro.', tone: 'info' });
+      }
+      return;
     case 'panel':
       ui.openPanel(action.panelId);
       return;
@@ -159,7 +166,14 @@ function QuestionBox({ well }: { well: Well }) {
   const visibleRange = useViewer((s) => s.visible);
   const { suggested } = useFlow();
 
-  const [mode, setMode] = useState<'ask' | 'defense'>('ask');
+  const [mode, setMode] = useState<'ask' | 'defense' | 'scenarios'>('ask');
+  const scenarioRequest = useScenarios((s) => s.openRequest);
+  const scenarioCount = useScenarios((s) => (s.wellId === wellId ? s.scenarios.length : 0));
+  const firstRequest = useRef(scenarioRequest);
+  useEffect(() => useScenarios.getState().reset(wellId), [wellId]);
+  useEffect(() => {
+    if (scenarioRequest !== firstRequest.current) setMode('scenarios');
+  }, [scenarioRequest]);
   const [draft, setDraft] = useState(active?.question ?? '');
   const [commands, setCommands] = useState(() => listCommands().filter(command => command.enabled?.() !== false));
   const [acOpen, setAcOpen] = useState(false);
@@ -311,18 +325,19 @@ function QuestionBox({ well }: { well: Well }) {
   return (
     <section className="assistant" aria-label="Asistente del pozo">
       <div className="assistant__header">
-        <SegmentedControl<'ask' | 'defense'>
+        <SegmentedControl<'ask' | 'defense' | 'scenarios'>
           size="sm"
           block
           aria-label="Modo del asistente"
           value={mode}
           onChange={setMode}
           options={[
-            { value: 'ask', label: 'Preguntar', icon: 'help' },
+            { value: 'ask', label: 'Preguntar' },
+            { value: 'scenarios', label: scenarioCount > 0 ? `Escenarios (${scenarioCount})` : 'Escenarios', title: 'Comparar escenarios de métodos, parámetros y cutoffs' },
             {
               value: 'defense',
-              label: defenseCards.length > 0 ? `Preparar defensa (${defenseCards.length})` : 'Preparar defensa',
-              icon: 'check-circle',
+              label: defenseCards.length > 0 ? `Defensa (${defenseCards.length})` : 'Defensa',
+              title: 'Preparar defensa',
             },
           ]}
         />
@@ -549,7 +564,7 @@ function QuestionBox({ well }: { well: Well }) {
                     <Button
                       key={`${action.kind}-${action.label}-${i}`}
                       size="sm"
-                      variant={action.kind === 'apply-cutoffs' || action.kind === 'apply-selection' ? 'primary' : 'secondary'}
+                      variant={action.kind === 'apply-cutoffs' || action.kind === 'apply-selection' || action.kind === 'scenario' ? 'primary' : 'secondary'}
                       disabled={presenting}
                       onClick={() => runAction(action, wellId, effWell, (q) => ask(q))}
                     >
@@ -569,6 +584,8 @@ function QuestionBox({ well }: { well: Well }) {
             </div>
           )}
         </>
+      ) : mode === 'scenarios' ? (
+        entry ? <ScenariosPanel entry={entry} /> : null
       ) : (
         <div className="assistant__defense" data-testid="assistant-defense">
           <div className="assistant__defense-bar">

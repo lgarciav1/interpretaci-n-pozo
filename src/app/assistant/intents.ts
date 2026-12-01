@@ -584,6 +584,15 @@ function parseNormalized(text: string): Intent | null {
     return { kind: 'graph-diag', focus: 'missing' };
   }
 
+  // 10 bis. Escenarios de método (0098): «¿qué pasa si uso Simandoux en la zona D?»
+  if (/^(?:abrir |abri |mostrame |ver )?(?:los )?escenarios$/.test(text)) return { kind: 'scenarios' };
+  const scenarioMethod = /^(?:que pasa|que cambia|como cambia(?: el pay)?|que pasaria)\s+si\s+(?:uso|usara|usamos|elijo|eligiera|cambio a|paso a|calculo con|calculara con)\s+(?:el\s+)?(?:metodo\s+(?:de\s+)?)?(.+)$/.exec(text)
+    ?? /^(?:escenario|simula(?:r|me)? un escenario|arma(?:r|me)? un escenario)\s+(?:con|usando)\s+(?:el\s+)?(?:metodo\s+(?:de\s+)?)?(.+)$/.exec(text);
+  if (scenarioMethod) {
+    const { body, zone } = parseZoneTail(scenarioMethod[1]!);
+    if (body) return { kind: 'scenario-method', query: body, ...(zone ? { zone } : {}) };
+  }
+
   // 11. Métodos / Ecuaciones — evaluar antes de dominios genéricos para que "¿Qué es Archie?" o "¿Qué es Thomeer?" vaya a Ecuaciones
   const method = /^(?:como funciona|que es|explicame|(?:ecuacion|ecuaciones) de)\s+(?:el |la |los |las )?(.+)$/.exec(text);
   if (method) return { kind: 'method', query: method[1]! };

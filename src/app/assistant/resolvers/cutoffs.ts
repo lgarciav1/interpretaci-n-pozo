@@ -207,6 +207,13 @@ function exactSimulationAnswer(
       updates,
       label: 'Aplicar estos cutoffs',
     },
+    {
+      kind: 'scenario',
+      name: `Cutoffs ${desc}${zone ? ` · zona ${zone.name}` : ''}`,
+      zoneId: zone?.id ?? null,
+      changes: updates.map((u) => ({ kind: 'param' as const, key: u.key, zoneId: zone?.id ?? null, value: u.value })),
+      label: 'Comparar como escenario',
+    },
     cutoffAction,
   ];
 

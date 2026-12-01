@@ -1130,3 +1130,11 @@ La bitácora se abre desde Proyecto o desde la paleta de comandos. El menú de a
 El Asistente puede consultar la bitácora activa por zona o tema y citar la entrada individual. Las acciones abren la ficha del diario, el tramo registrado o la cortina del snapshot de referencia cuando está disponible. El botón «Ver todas las decisiones» vuelve al diario.
 
 El alcance «Usar visor» se captura al enviar la pregunta y queda en su historial de sesión. Incluye una selección continua, una zona activa o un intervalo visible; también conserva el identificador del snapshot abierto en la cortina. «Todo el pozo» permite volver al alcance general. [Decisión 0097](decisiones/0097-asistente-memoria-evidencia.md)
+
+## Asistente: escenarios y acciones (F31)
+
+La pestaña Escenarios del Asistente arma hasta tres escenarios temporales por pozo, fuera del proyecto. Un escenario es una lista de `ScenarioChange` (`src/core/state/scenarios.ts`): método elegido para un puerto o valor de un parámetro, global o de zona. Los cutoffs son parámetros compartidos de zona.
+
+Cada escenario se calcula completo en el motor aislado de comparación (`snapshotRunner`) como un snapshot efímero fijado a la revisión de entradas vigente. `scenarioImpact` (`src/core/state/scenarioImpact.ts`) compara esa corrida con la vigente sin recalcular ecuaciones: sumario por zona, Sw media de la zona y tramos donde cambia la clase de cada muestra (pay, reservorio sin pay, no reservorio, sin dato).
+
+Confirmar ejecuta `applyScenarioRecipe` en un único `commit`: guarda el snapshot «Antes de …» y aplica los cambios, así que un `Ctrl+Z` revierte ambos. Después abre la bitácora con un borrador (`decisionJournal: { draft }`) que trae los cambios, el impacto y el snapshot; la justificación la escribe el intérprete. [Decisión 0098](decisiones/0098-escenarios-del-asistente.md)

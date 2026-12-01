@@ -40,7 +40,8 @@ export function DecisionJournalDialog() {
   const entry = useProject(selectActiveEntry);
   const snapshots = useProject(state => state.project.snapshots);
   if (!entry || !mode) return null;
-  const decisionId = typeof mode === 'object' ? mode.decisionId : undefined;
+  const decisionId = typeof mode === 'object' && 'decisionId' in mode ? mode.decisionId : undefined;
+  const draft = typeof mode === 'object' && 'draft' in mode ? mode.draft : undefined;
   return (
     <Journal
       key={JSON.stringify([entry.well.id, mode])}
@@ -48,14 +49,15 @@ export function DecisionJournalDialog() {
       snapshots={snapshots.filter(item => item.wellId === entry.well.id)}
       startNew={mode === 'new'}
       decisionId={decisionId}
+      preset={draft}
     />
   );
 }
 
-function Journal({ entry, snapshots, startNew, decisionId }: { entry: WellEntry; snapshots: Snapshot[]; startNew: boolean; decisionId?: string }) {
+function Journal({ entry, snapshots, startNew, decisionId, preset }: { entry: WellEntry; snapshots: Snapshot[]; startNew: boolean; decisionId?: string; preset?: DecisionEntry }) {
   const [filter, setFilter] = useState('');
   const [focusedId, setFocusedId] = useState(decisionId);
-  const [draft, setDraft] = useState<DecisionEntry | null>(() => startNew ? initialDraft(entry) : null);
+  const [draft, setDraft] = useState<DecisionEntry | null>(() => preset ? { ...preset } : startNew ? initialDraft(entry) : null);
   const [error, setError] = useState('');
   const journal = entry.interpretation.decisionJournal ?? emptyJournal;
   const zones = entry.interpretation.zones;
@@ -172,6 +174,7 @@ function DecisionForm({ decision, zones, snapshots, error, onSave }: {
   onSave(decision: DecisionEntry): void;
 }) {
   const id = useId();
+  const presetTitle = !!decision.title;
   const [values, setValues] = useState({
     title: decision.title, rationale: decision.rationale, zoneId: decision.zoneId ?? '',
     top: decision.top?.toString() ?? '', base: decision.base?.toString() ?? '',
@@ -205,10 +208,10 @@ function DecisionForm({ decision, zones, snapshots, error, onSave }: {
   return (
     <form className="decision-journal" id="journal-entry-form" onSubmit={submit} aria-label="Registrar decisión">
       <Field label="Decisión" htmlFor={`${id}-title`}>
-        <TextField id={`${id}-title`} autoFocus data-autofocus required value={values.title} onChange={set('title')} block />
+        <TextField id={`${id}-title`} autoFocus={!presetTitle} data-autofocus={presetTitle ? undefined : true} required value={values.title} onChange={set('title')} block />
       </Field>
-      <Field label="Justificación" htmlFor={`${id}-rationale`}>
-        <TextArea id={`${id}-rationale`} required rows={3} value={values.rationale} onChange={set('rationale')} block />
+      <Field label="Justificación" htmlFor={`${id}-rationale`} hint={presetTitle && !decision.rationale ? 'Completá por qué adoptás este cambio; los valores y el impacto ya están cargados.' : undefined}>
+        <TextArea id={`${id}-rationale`} autoFocus={presetTitle} data-autofocus={presetTitle ? true : undefined} required rows={3} value={values.rationale} onChange={set('rationale')} block />
       </Field>
       <div className="decision-journal__fields">
         <Field label="Zona" htmlFor={`${id}-zone`}>
