@@ -89,7 +89,7 @@ describe('Asistente con bitácora y alcance del visor', () => {
         { code: 'module-warning', level: 'warning', depth: start + 1, message: 'Derrumbe puntual.' },
         { code: 'module-warning', level: 'warning', depth: start - 1, message: 'Fuera del tramo.' },
         { code: 'module-warning', level: 'warning', message: 'Aviso general.' },
-        { code: 'zone-warning', level: 'warning', zoneId: b!.id, message: 'Aviso de toda la zona.' },
+        { code: 'module-warning', level: 'warning', zoneId: b!.id, message: 'Aviso de toda la zona.' },
       ],
     };
     const answer = answerQuestion('¿Qué está pasando acá?', { ...context, result });
