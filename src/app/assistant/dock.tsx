@@ -38,11 +38,10 @@ import {
   buildAutocomplete,
   buildDefensePrep,
   buildDynamicChips,
-  formatDefenseForCopy,
   type Action,
   type AssistantContext,
-  type DefenseCard,
 } from './model';
+import { DefenseView } from './DefenseView';
 import { ScenariosPanel } from './scenarios/ScenariosPanel';
 import { openScenario, useScenarios } from './scenarios/store';
 import { useAssistantSession, type HistoryEntry, type ViewerScope } from './session';
@@ -50,11 +49,6 @@ import './assistant.css';
 
 const EQUATIONS = buildEquationEntries(registry, EQUATION_EXTRAS);
 
-const SEV_BADGE: Readonly<Record<DefenseCard['severity'], { label: string; tone: 'error' | 'warn' | 'info' }>> = {
-  error: { label: 'Crítico', tone: 'error' },
-  warn: { label: 'Atención', tone: 'warn' },
-  info: { label: 'Revisar', tone: 'info' },
-};
 
 function runAction(
   action: Action,
@@ -257,6 +251,7 @@ function QuestionBox({ well }: { well: Well }) {
       clientResult: freshResult,
       snapshots: wellSnapshots,
       registry: activeReg,
+      inputRevisionId: entry?.inputRevisionId ?? null,
       ...(traceCurves ? { traceCurves } : {}),
     }),
     [zones, freshResult, next, effWell, entry, wellSnapshots, activeReg, traceCurves],
@@ -319,8 +314,6 @@ function QuestionBox({ well }: { well: Well }) {
     });
   }
 
-  const defErrors = defenseCards.filter((c) => c.severity === 'error').length;
-  const defWarns = defenseCards.filter((c) => c.severity === 'warn').length;
 
   return (
     <section className="assistant" aria-label="Asistente del pozo">
@@ -587,69 +580,14 @@ function QuestionBox({ well }: { well: Well }) {
       ) : mode === 'scenarios' ? (
         entry ? <ScenariosPanel entry={entry} /> : null
       ) : (
-        <div className="assistant__defense" data-testid="assistant-defense">
-          <div className="assistant__defense-bar">
-            <div className="assistant__defense-badges">
-              {defErrors > 0 && <Badge tone="error">{defErrors} crítico(s)</Badge>}
-              {defWarns > 0 && <Badge tone="warn">{defWarns} atención</Badge>}
-              {defenseCards.length > 0 && defErrors === 0 && defWarns === 0 && <Badge tone="ok">Sin alertas críticas</Badge>}
-            </div>
-            {defenseCards.length > 0 && (
-              <Button
-                size="sm"
-                variant="secondary"
-                icon="copy"
-                onClick={() => void handleCopy(formatDefenseForCopy(defenseCards, entry?.well.name), 'Guía de defensa copiada')}
-              >
-                Copiar guía
-              </Button>
-            )}
-          </div>
-
-          {defenseCards.length === 0 ? (
-            <EmptyState
-              size="sm"
-              icon="check-circle"
-              title="Sin puntos críticos detectados"
-              description="Calculá el pozo o cargá MDT, MICP o corona para generar preguntas específicas de defensa oral."
-            />
-          ) : (
-            <div className="assistant__defense-list">
-              {defenseCards.map((card, idx) => {
-                const badge = SEV_BADGE[card.severity];
-                return (
-                  <details key={card.id} className={`assistant__card is-${card.severity}`} open={idx === 0}>
-                    <summary className="assistant__card-sum">
-                      <Badge tone={badge.tone}>{badge.label}</Badge>
-                      <span className="assistant__card-topic">{card.topic}</span>
-                      <span className="assistant__card-q">{card.question}</span>
-                    </summary>
-                    <div className="assistant__card-body">
-                      <p className="assistant__card-ans">{card.summary}</p>
-                      {card.evidence.length > 0 && <p className="assistant__card-ev">{card.evidence.join(' · ')}</p>}
-                      <small className="assistant__card-src">Fuente · {card.sources.join(' · ')}</small>
-                      {card.actions.length > 0 && (
-                        <div className="assistant__actions">
-                          {card.actions.map((action, ai) => (
-                            <Button
-                              key={`${card.id}-act-${ai}`}
-                              size="sm"
-                              variant="secondary"
-                              disabled={presenting}
-                              onClick={() => runAction(action, wellId, effWell, (q) => ask(q))}
-                            >
-                              {action.label}
-                            </Button>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </details>
-                );
-              })}
-            </div>
-          )}
-        </div>
+        <DefenseView
+          context={coreContext}
+          criticalCards={defenseCards}
+          wellName={entry?.well.name}
+          presenting={presenting}
+          onAction={(action) => runAction(action, wellId, effWell, (q) => ask(q))}
+          onCopy={(text) => void handleCopy(text, 'Guía de defensa copiada')}
+        />
       )}
     </section>
   );

@@ -414,6 +414,9 @@ function parseJournal(text: string): Intent | null {
   const body = zoneMatch?.[1] ?? scoped;
   const scope = wholeWell ? { wholeWell: true } : zoneMatch ? { zone: zoneMatch[2]! } : {};
 
+  if (/^(?:(?:que|cuales) decisiones (?:tengo que|hay que|conviene|debo|deberia) revisar|decisiones (?:a|para|que conviene) revisar|(?:que|cuales) decisiones (?:quedaron|estan) desactualizadas|decisiones desactualizadas|revisar (?:las )?decisiones)$/.test(body)) {
+    return { kind: 'journal-review', ...scope };
+  }
   if (/^(?:que decidi|(?:que |cuales son las )?decisiones(?: registre)?|(?:(?:mostrame|abri|abrir|ver) )?(?:la )?bitacora(?: de decisiones)?)$/.test(body)) {
     return { kind: 'journal', ...scope };
   }

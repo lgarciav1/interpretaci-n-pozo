@@ -210,6 +210,8 @@ export interface UiStore {
   curtain: null | { snapshotId: string };
   /** Diálogo «Exportar» abierto. */
   exportOpen: boolean;
+  /** Al abrir Exportar, ir al informe con un preajuste (0099: informe de defensa). Lo consume el diálogo. */
+  reportPreset: 'defense' | null;
   qcReportOpen: boolean;
   /** Pantalla «Ecuaciones» abierta, con el módulo elegido al abrir (null = el primero). Ver app/ecuaciones/open.ts. */
   equations: null | { moduleId: string | null };
@@ -249,6 +251,7 @@ export const useUi = create<UiStore>()((set) => ({
   decisionJournal: null,
   curtain: null,
   exportOpen: false,
+  reportPreset: null,
   qcReportOpen: false,
   equations: null,
   manual: null,

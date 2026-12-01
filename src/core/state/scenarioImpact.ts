@@ -13,6 +13,7 @@
 import type { SourceRef } from '../interpretation';
 import { convertArray, type UnitId } from '../units';
 import { layoutZones, sampleThickness, type Zone } from '../well';
+import type { BasisMetrics, DecisionOutcomeRow } from './decisionReview';
 import { compareCell, compareSummaries, extractSummary, type CompareCell, type SummaryRun } from './snapshotCompare';
 
 export type SampleClass = 'pay' | 'res' | 'non' | 'nodata';
@@ -309,4 +310,25 @@ export function describeScenarioImpact(impact: ScenarioImpact, maxRuns = 6): str
   }
   if (impact.missing) lines.push(`Limitación: ${impact.missing}`);
   return lines.join('\n');
+}
+
+/** Antes y después por zona con cambios y total, para guardar con la decisión (0099). */
+export function scenarioOutcome(impact: ScenarioImpact): DecisionOutcomeRow[] {
+  const side = (z: ZoneImpact, k: 'a' | 'b'): BasisMetrics => {
+    const out: BasisMetrics = {};
+    const put = (id: keyof BasisMetrics, cell: CompareCell) => {
+      const v = cell[k];
+      if (v !== null && Number.isFinite(v)) out[id] = v;
+    };
+    put('netRes', z.netRes);
+    put('netPay', z.netPay);
+    put('swPay', z.swPay);
+    if (impact.hasOil) put('ooip', z.ooip);
+    if (impact.hasGas) put('ogip', z.ogip);
+    return out;
+  };
+  const moved = (z: ZoneImpact) => z.changed > 0 || [z.netRes, z.netPay, z.swPay, z.ooip, z.ogip].some((c) => c.sign === 1 || c.sign === -1);
+  const rows = impact.zones.filter(moved);
+  if (impact.total && rows.length) rows.push(impact.total);
+  return rows.map((z) => ({ key: z.key, name: z.total ? 'Total' : z.name, before: side(z, 'a'), after: side(z, 'b') }));
 }
