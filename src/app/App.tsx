@@ -20,6 +20,7 @@ import { QcReportDialog, SnapshotsDialog } from './shell/Dialogs';
 import { Dock } from './shell/Dock';
 import { FlowBar } from './shell/FlowBar';
 import { EquationsDialog } from './ecuaciones/EquationsDialog';
+import { DecisionJournalDialog } from './decisionJournal/DecisionJournalDialog';
 import { ManualDialog } from './manual/ManualDialog';
 import { ExportDialog } from './export/ExportDialog';
 import { Inspector } from './shell/Inspector';
@@ -219,6 +220,7 @@ export function App() {
 
       {loadDialog && <LoadWellDialog onClose={() => setUi({ loadDialog: null })} {...(loadDialog.source ? { initialSource: loadDialog.source } : {})} />}
       <SnapshotsDialog />
+      <DecisionJournalDialog />
       <ExportDialog />
       <QcReportDialog />
       <EquationsDialog />

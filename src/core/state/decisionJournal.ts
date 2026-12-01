@@ -1,0 +1,64 @@
+import { getWellEntry, updateInterpretation, type Project } from './project';
+
+export interface DecisionEntry {
+  id: string;
+  createdAt: string;
+  title: string;
+  rationale: string;
+  zoneId?: string;
+  zoneLabel?: string;
+  top?: number;
+  base?: number;
+  snapshotId?: string;
+  snapshotLabel?: string;
+  evidence?: string;
+  impact?: string;
+  includeInReport?: boolean;
+}
+
+const textFields = ['zoneId', 'zoneLabel', 'snapshotId', 'snapshotLabel', 'evidence', 'impact'] as const;
+const hasText = (value: unknown): value is string => typeof value === 'string' && !!value.trim();
+
+function validDecision(value: unknown): value is DecisionEntry {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  const entry = value as DecisionEntry;
+  return hasText(entry.id) && hasText(entry.createdAt) && Number.isFinite(Date.parse(entry.createdAt))
+    && hasText(entry.title) && hasText(entry.rationale)
+    && textFields.every(key => entry[key] === undefined || hasText(entry[key]))
+    && (entry.top === undefined || Number.isFinite(entry.top))
+    && (entry.base === undefined || (entry.top !== undefined && Number.isFinite(entry.base) && entry.base >= entry.top))
+    && (entry.includeInReport === undefined || typeof entry.includeInReport === 'boolean');
+}
+
+export function sanitizeDecisionJournal(raw: unknown, where: string, warn: (message: string) => void): DecisionEntry[] | undefined {
+  if (raw === undefined) return undefined;
+  if (!Array.isArray(raw)) {
+    warn(`${where}: la bitácora de decisiones no es una lista.`);
+    return undefined;
+  }
+  const ids = new Set<string>();
+  return raw.filter((entry: unknown): entry is DecisionEntry => {
+    if (!validDecision(entry) || ids.has(entry.id)) {
+      warn(`${where}: se descartó una decisión inválida o repetida.`);
+      return false;
+    }
+    ids.add(entry.id);
+    return true;
+  });
+}
+
+export function saveDecision(project: Project, wellId: string, entry: DecisionEntry): Project {
+  if (!validDecision(entry)) throw new Error('Ingresá una decisión, su justificación y profundidades válidas.');
+  const depth = getWellEntry(project, wellId).well.depth.values;
+  return updateInterpretation(project, wellId, interpretation => {
+    const journal = interpretation.decisionJournal ?? [];
+    const previous = journal.find(item => item.id === entry.id);
+    const moved = entry.top !== previous?.top || entry.base !== previous?.base;
+    if (moved && entry.top !== undefined && (entry.top < depth[0]! || (entry.base ?? entry.top) > depth[depth.length - 1]!)) {
+      throw new Error('El intervalo debe quedar dentro del pozo.');
+    }
+    if (previous && JSON.stringify(previous) === JSON.stringify(entry)) return interpretation;
+    const decision = { ...entry };
+    return { ...interpretation, decisionJournal: previous ? journal.map(item => item.id === entry.id ? decision : item) : [...journal, decision] };
+  });
+}

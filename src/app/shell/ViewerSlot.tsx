@@ -530,6 +530,12 @@ export function ViewerSlot() {
                   icon: 'eye-off',
                   onSelect: () => useSelectionActionsUi.getState().openExclude(),
                 },
+                {
+                  id: 'journal-selection',
+                  label: 'Registrar decisión…',
+                  icon: 'book',
+                  onSelect: () => setUi({ decisionJournal: 'new' }),
+                },
                 { type: 'separator', id: 's-sel' },
                 {
                   id: 'clear-sel',
@@ -545,7 +551,7 @@ export function ViewerSlot() {
                   variant="secondary"
                   icon="bookmark"
                   data-testid="viewer-selection-actions"
-                  title="Guardar como bandera o excluir tramos en Preparación"
+                  title="Acciones sobre la selección"
                 >
                   Acciones
                 </Button>

@@ -201,6 +201,7 @@ export interface UiStore {
   /** Asistente de carga abierto (con `tp` arranca leyendo los datos del TP). */
   loadDialog: null | { source?: 'tp' };
   snapshotsOpen: boolean;
+  decisionJournal: 'list' | 'new' | null;
   /**
    * Cortina antes/después en el visor (docs/decisiones/0026): snapshot que se dibuja del lado «antes». Estado de
    * interfaz: no entra en el proyecto, en deshacer/rehacer ni en el archivo.
@@ -244,6 +245,7 @@ export const useUi = create<UiStore>()((set) => ({
   toolStringOpen: false,
   loadDialog: null,
   snapshotsOpen: false,
+  decisionJournal: null,
   curtain: null,
   exportOpen: false,
   qcReportOpen: false,

@@ -231,6 +231,7 @@ export function TopBar() {
             </Button>
           )}
           items={[
+            { id: 'journal', label: 'Bitácora de decisiones', icon: 'book', disabled: !entry, onSelect: () => setUi({ decisionJournal: 'list' }) },
             { id: 'save', label: 'Guardar proyecto', description: 'Descarga un archivo .pozo.json', icon: 'download', onSelect: () => void saveProject() },
             { id: 'open', label: 'Abrir proyecto…', description: 'Desde un archivo guardado', icon: 'folder', onSelect: () => fileRef.current?.click() },
           ]}
