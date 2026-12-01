@@ -35,7 +35,8 @@ export function scenarioMethodAnswer(
   }
   const matches = all.filter((m) => {
     const hay = `${normalizeQuestion(m.name)} ${normalizeQuestion(m.moduleId.replace(/-/g, ' '))}`;
-    return query.length >= 3 && (hay.includes(query) || query.split(/\s+/).filter((w) => w.length >= 4).every((w) => hay.includes(w)));
+    const words = query.split(/\s+/).filter((w) => w.length >= 4);
+    return query.length >= 3 && (hay.includes(query) || (words.length > 0 && words.every((w) => hay.includes(w))));
   });
   const where = zone ? ` en la zona ${zone.name}` : '';
   const zoneNote = zone ? ' El método se elige para todo el pozo; la comparación destaca la zona pedida.' : '';

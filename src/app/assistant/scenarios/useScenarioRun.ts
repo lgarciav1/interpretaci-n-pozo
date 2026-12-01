@@ -41,27 +41,39 @@ export function scenarioInterpretation(base: Interpretation, scenario: Pick<Scen
 }
 
 export function useScenarioRun(entry: WellEntry, scenario: Scenario | null, project: Project): ScenarioRun | null {
+  const changes = scenario?.changes;
+  const scenarioId = scenario?.id;
   const candidate = useMemo(
-    () => (scenario && scenario.changes.length ? scenarioInterpretation(entry.interpretation, scenario) : null),
-    [entry.interpretation, scenario],
+    () => (changes?.length ? scenarioInterpretation(entry.interpretation, { changes }) : null),
+    [entry.interpretation, changes],
   );
+  // Mientras el motor principal calcula no se pide la corrida aislada: no compite con él durante un arrastre.
+  const busy = useResults((s) => s.busy);
   const snapshot = useMemo<Snapshot | null>(() => {
-    if (!scenario || !candidate || candidate instanceof Error) return null;
+    if (!scenarioId || !candidate || candidate instanceof Error || busy) return null;
     return {
-      id: `scenario:${scenario.id}`,
-      name: scenario.name,
+      id: `scenario:${scenarioId}`,
+      name: 'Escenario',
       wellId: entry.well.id,
       createdAt: '1970-01-01T00:00:00.000Z',
       interpretation: candidate,
       ...(entry.inputRevisionId ? { inputRevisionId: entry.inputRevisionId, inputBinding: 'pinned' as const } : {}),
     };
-  }, [scenario, candidate, entry.well.id, entry.inputRevisionId]);
+  }, [scenarioId, candidate, busy, entry.well.id, entry.inputRevisionId]);
   const run = useSnapshotRun(snapshot, entry.well, project);
-  if (!scenario || !scenario.changes.length) return null;
-  if (candidate instanceof Error) return { status: 'error', message: candidate.message };
-  if (!run || run.status === 'pending') return { status: 'pending' };
-  if (run.status === 'error') return { status: 'error', message: run.message };
-  return { status: 'ready', result: run.result, well: run.well, interpretation: candidate! };
+  // Objeto estable por resultado: el impacto se recalcula solo cuando llega otra corrida.
+  const readyResult = run?.status === 'ready' ? run.result : null;
+  const readyWell = run?.status === 'ready' ? run.well : null;
+  const errorMessage = run?.status === 'error' ? run.message : null;
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- el pozo efectivo se deriva del resultado
+  const ready = useMemo(() => (readyResult && readyWell && candidate && !(candidate instanceof Error) ? { status: 'ready' as const, result: readyResult, well: readyWell, interpretation: candidate } : null), [readyResult, candidate]);
+  return useMemo<ScenarioRun | null>(() => {
+    if (!changes?.length) return null;
+    if (candidate instanceof Error) return { status: 'error', message: candidate.message };
+    if (ready) return ready;
+    if (errorMessage !== null) return { status: 'error', message: errorMessage };
+    return { status: 'pending' };
+  }, [changes, candidate, ready, errorMessage]);
 }
 
 /** Corrida vigente: el resultado del motor principal, ya calculado (no se repite). */

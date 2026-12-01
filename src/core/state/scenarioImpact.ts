@@ -102,9 +102,9 @@ export function activeCurve(run: ImpactRun, port: string, n: number, wellCurves:
   }
 }
 
+/** Como el sumario: pay exige NET_RES = 1 y NET_PAY = 1. */
 export function sampleClass(netRes: number | undefined, netPay: number | undefined): SampleClass {
-  if (netPay === 1) return 'pay';
-  if (netRes === 1) return Number.isNaN(netPay as number) ? 'nodata' : 'res';
+  if (netRes === 1) return netPay === 1 ? 'pay' : netPay === 0 ? 'res' : 'nodata';
   if (netRes === 0) return 'non';
   return 'nodata';
 }
@@ -189,12 +189,15 @@ export function scenarioImpact(opts: {
     list.push({ start: s.start, end: s.end });
     ranges.set(s.zoneId, list);
   }
+  // El total, como el sumario, solo cuenta muestras dentro de alguna zona (sin zonas: todo el pozo).
+  const zoned = layout.spans.length > 0;
   const zoneSw = (sw: Float64Array | null, key: string): number | null => {
     if (!sw) return null;
-    if (key.startsWith('#')) return weightedMean(sw, h, 0, n);
+    if (key.startsWith('#') && !zoned) return weightedMean(sw, h, 0, n);
+    const keys = key.startsWith('#') ? [...ranges.keys()] : [key];
     let sum = 0;
     let w = 0;
-    for (const r of ranges.get(key) ?? []) {
+    for (const r of keys.flatMap((k) => ranges.get(k) ?? [])) {
       for (let i = r.start; i < r.end; i++) {
         const v = sw[i]!;
         if (!Number.isFinite(v)) continue;
@@ -209,7 +212,7 @@ export function scenarioImpact(opts: {
     let payLost = 0;
     let changed = 0;
     for (const r of changes.runs) {
-      if (key !== null && r.zoneId !== key) continue;
+      if (key !== null ? r.zoneId !== key : zoned && r.zoneId === null) continue;
       changed += r.thickness;
       if (r.to === 'pay') payGained += r.thickness;
       if (r.from === 'pay') payLost += r.thickness;

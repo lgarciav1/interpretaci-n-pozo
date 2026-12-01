@@ -6,6 +6,7 @@ import { answerQuestion, type AssistantContext } from '../src/app/assistant/mode
 import { computeOnce, toEngineWell } from '../src/core/engine/engine';
 import { emptyInterpretation } from '../src/core/interpretation';
 import { addWell, createProject, getWellEntry, setParam } from '../src/core/state/project';
+import { sanitizeDecisionJournal } from '../src/core/state/decisionJournal';
 import {
   classificationChanges,
   describeScenarioImpact,
@@ -115,6 +116,37 @@ describe('clasificación por muestra', () => {
     expect(sampleClass(1, NaN)).toBe('nodata');
     expect(sampleClass(0, 0)).toBe('non');
     expect(sampleClass(NaN, NaN)).toBe('nodata');
+    // Como el sumario: NET_PAY = 1 sin NET_RES = 1 no es pay.
+    expect(sampleClass(0, 1)).toBe('non');
+  });
+
+  it('el total solo cuenta lo que está dentro de alguna zona, como el sumario', () => {
+    const depth = Float64Array.from({ length: 8 }, (_, i) => 100 + i);
+    const z = [{ id: 'z1', name: 'Z1', top: 100, base: 103, color: '#000', kind: 'formation' as const }];
+    const flags = (netPay: number[]) => ({ netRes: new Float64Array(8).fill(1), netPay: Float64Array.from(netPay) });
+    const summary = (pay: number) => ({ key: 'zone-summary:ZONE_SUMMARY', moduleId: 'zone-summary', port: 'ZONE_SUMMARY', kind: 'table' as const, active: true, version: 1, label: '', value: { columns: [], rows: [{ zone: 'Z1', netRes: 4, netPay: pay }, { zone: 'Total', netRes: 4, netPay: pay }] } as never });
+    const run = (netPay: number[], sw: number[]) => ({
+      outputs: [
+        summary(netPay.slice(0, 4).reduce((a, b) => a + b, 0)),
+        { key: 'c:NET_RES', moduleId: 'c', port: 'NET_RES', kind: 'curve' as const, active: true, version: 1, label: '', value: flags(netPay).netRes },
+        { key: 'c:NET_PAY', moduleId: 'c', port: 'NET_PAY', kind: 'curve' as const, active: true, version: 1, label: '', value: flags(netPay).netPay },
+        { key: 's:SW', moduleId: 's', port: 'SW', kind: 'curve' as const, active: true, version: 1, label: '', unit: 'v/v' as const, value: Float64Array.from(sw) },
+      ],
+    });
+    // Cambia una muestra en Z1 (102) y dos fuera de zona (105, 106).
+    const impact = scenarioImpact({
+      depth, zones: z, wellCurves: [],
+      before: run([0, 0, 0, 0, 0, 0, 0, 0], [0.5, 0.5, 0.5, 0.5, 0.9, 0.9, 0.9, 0.9]),
+      after: run([0, 0, 1, 0, 0, 1, 1, 0], [0.5, 0.5, 0.3, 0.5, 0.1, 0.1, 0.1, 0.1]),
+    });
+    expect(impact.runs.map((r) => r.zoneId)).toEqual(['z1', null]);
+    const z1 = impact.zones.find((r) => r.key === 'z1')!;
+    expect(z1.payGained).toBe(1);
+    expect(z1.swZone.b).toBeCloseTo((0.5 + 0.5 + 0.3 + 0.5) / 4, 12);
+    // Total: los dos metros que cambian fuera de zona no entran, y el balance cierra con Δ neto pay del sumario.
+    expect(impact.total!.payGained - impact.total!.payLost).toBe(impact.total!.netPay.delta);
+    expect(impact.total!.changed).toBe(1);
+    expect(impact.total!.swZone.b).toBeCloseTo(z1.swZone.b!, 12);
   });
 
   it('agrupa tramos contiguos con el mismo cambio y los corta en los límites de zona', () => {
@@ -222,5 +254,17 @@ describe('Asistente: escenarios desde una pregunta', () => {
     const answer = answerQuestion(`¿Qué pasa si pongo Sw a 0,5 en la zona ${zB!.name}?`, context);
     const action = answer.actions.find((a) => a.kind === 'scenario');
     expect(action).toMatchObject({ kind: 'scenario', zoneId: zB!.id, changes: [{ kind: 'param', key: 'swCutoff', zoneId: zB!.id, value: 0.5 }] });
+  });
+});
+
+describe('cambios estructurados en la bitácora', () => {
+  const entry = { id: 'd1', createdAt: '2026-12-01T10:00:00.000Z', title: 'Aplicar escenario', rationale: 'Criterio.' };
+  it('acepta cambios válidos y descarta entradas con cambios mal formados', () => {
+    const warn: string[] = [];
+    const ok = { ...entry, changes: [{ kind: 'param', key: 'swCutoff', zoneId: 'z', value: 0.5 }, { kind: 'source', port: 'SW', source: { kind: 'module', moduleId: 'sw-simandoux' } }] };
+    const bad = { ...entry, id: 'd2', changes: [{ kind: 'param', key: 'swCutoff', zoneId: 'z', value: NaN }] };
+    const out = sanitizeDecisionJournal([ok, bad], 'v7', (m) => warn.push(m));
+    expect(out?.map((e) => e.id)).toEqual(['d1']);
+    expect(warn).toHaveLength(1);
   });
 });

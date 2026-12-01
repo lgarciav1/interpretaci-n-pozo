@@ -35,14 +35,20 @@ recalcular ecuaciones:
   contiguos con el mismo cambio, dentro de la misma zona, forman un intervalo con tope, base y espesor. El panel los
   lista, lleva el visor a cada uno y puede resaltarlos con la selección enlazada (`'assistant'`).
 
-Con cutoffs, el espesor que pasa a pay menos el que deja de serlo coincide con la diferencia de neto pay del sumario
-(test contra el motor).
+Como en el sumario, una muestra es pay solo con `NET_RES = 1` y `NET_PAY = 1`, y el total solo cuenta muestras
+dentro de alguna zona. Con cutoffs, el espesor que pasa a pay menos el que deja de serlo coincide con la diferencia
+de neto pay del sumario, por zona y en el total (tests contra el motor). La Sw del pay sigue la ponderación del
+sumario (h·φ); la Sw de la zona se pondera por espesor. Mientras el motor principal calcula, no se piden corridas
+aisladas.
 
 **Confirmar.** Una sola receta (`applyScenarioRecipe`) guarda el snapshot «Antes de «nombre»» y aplica los cambios.
 Va en un único `commit`, así que `Ctrl+Z` deshace las dos cosas. Si algún cambio ya no aplica (zona borrada, valor
 inválido), no se guarda nada. Después se abre la bitácora con un borrador: título, zona, snapshot previo, cambios con
-valor anterior y nuevo como evidencia, e impacto calculado. La justificación queda vacía y es obligatoria. La
-escribe el intérprete.
+valor anterior y nuevo como evidencia, e impacto calculado de todas las zonas y el total. La zona se asigna solo si
+todos los cambios son de esa zona: un método vale para todo el pozo aunque la comparación destaque una. La entrada
+guarda además los cambios estructurados en el campo opcional `DecisionEntry.changes`, que se valida al abrir el
+proyecto. La siguiente entrega lo usa para detectar decisiones que conviene revisar. La justificación queda vacía y
+es obligatoria. La escribe el intérprete.
 
 **Desde Preguntar.** Las simulaciones de cutoffs ofrecen «Comparar como escenario». La gramática reconoce «¿qué pasa
 si uso Simandoux en la zona D?» y «escenario con Indonesia»: busca el método entre los candidatos que el motor ofrece

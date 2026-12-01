@@ -23,6 +23,25 @@ export interface Scenario {
   changes: readonly ScenarioChange[];
 }
 
+const isText = (v: unknown): v is string => typeof v === 'string' && v.length > 0;
+
+/** Validación de forma (al leer un archivo): no consulta el registro ni la interpretación. */
+export function isScenarioChange(value: unknown): value is ScenarioChange {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  const c = value as Record<string, unknown>;
+  if (c.kind === 'param') {
+    const v = c.value;
+    return isText(c.key) && (c.zoneId === null || isText(c.zoneId))
+      && ((typeof v === 'number' && Number.isFinite(v)) || typeof v === 'string' || typeof v === 'boolean');
+  }
+  if (c.kind === 'source') {
+    const s = c.source as Record<string, unknown> | null;
+    return isText(c.port) && typeof s === 'object' && s !== null
+      && ((s.kind === 'curve' && isText(s.curveId)) || (s.kind === 'module' && isText(s.moduleId)));
+  }
+  return false;
+}
+
 /** Claves de almacenamiento de los cutoffs (parámetros compartidos de zona). */
 export const CUTOFF_PARAM_KEYS = ['vshCutoff', 'phiCutoff', 'swCutoff', 'permCutoffOn', 'permCutoff'] as const;
 

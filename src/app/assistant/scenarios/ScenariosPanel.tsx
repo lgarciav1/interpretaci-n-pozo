@@ -288,7 +288,7 @@ function volumeCell(z: ZoneImpact, impact: ScenarioImpact): { cell: CompareCell;
   return null;
 }
 
-function ImpactView({ entry, scenario, impact }: { entry: WellEntry; scenario: ScenarioDraft; impact: ScenarioImpact }) {
+function ImpactView({ depth, scenario, impact }: { depth: Float64Array; scenario: ScenarioDraft; impact: ScenarioImpact }) {
   const presenting = useUi((s) => s.presenting);
   const focus = scenario.focusZoneId;
   const zoneRows = focus ? impact.zones.filter((z) => z.key === focus) : impact.zones;
@@ -298,7 +298,6 @@ function ImpactView({ entry, scenario, impact }: { entry: WellEntry; scenario: S
   const volume = impact.hasOil || impact.hasGas;
 
   const highlight = () => {
-    const depth = entry.well.depth.values;
     const mask = new Uint8Array(impact.mask.length);
     for (const r of runs) mask.fill(1, r.start, r.end);
     const sel = makeSelection('assistant', depth, mask, { kind: 'filter', label: `Cambia la clasificación · ${scenario.name}` });
@@ -320,8 +319,8 @@ function ImpactView({ entry, scenario, impact }: { entry: WellEntry; scenario: S
             <tr>
               <th scope="col">Zona</th>
               <th scope="col" className="is-num">Neto pay (m)</th>
-              <th scope="col" className="is-num">Sw pay</th>
-              <th scope="col" className="is-num">Sw zona</th>
+              <th scope="col" className="is-num" title="Media del pay ponderada por volumen poral (h·φ), como el sumario">Sw pay</th>
+              <th scope="col" className="is-num" title="Media de toda la zona ponderada por espesor, sobre las muestras con dato">Sw zona</th>
               {volume && <th scope="col" className="is-num">{impact.hasOil ? 'Petróleo' : 'Gas'} in situ</th>}
               <th scope="col" className="is-num">Reclasif. (m)</th>
             </tr>
@@ -447,12 +446,15 @@ export function ScenariosPanel({ entry }: { entry: WellEntry }) {
 
   const confirm = () => {
     if (!scenario || !impact) return;
+    const name = scenario.name.trim() || 'Escenario sin nombre';
+    const applied = { ...scenario, name };
     const evidence = scenario.changes.map((c) => describeChange(c, ctx)).join('\n');
-    const impactText = describeScenarioImpact(focusZone ? { ...impact, zones: impact.zones.filter((z) => z.key === focusZone.id), runs: impact.runs.filter((r) => r.zoneId === focusZone.id) } : impact);
+    // Impacto completo (todas las zonas y el total): un método vale para todo el pozo aunque se destaque una zona.
+    const impactText = describeScenarioImpact(impact);
     const snapshotId = makeId('snap');
     const createdAt = new Date().toISOString();
     try {
-      useProject.getState().commit(`Aplicar escenario «${scenario.name}»`, (p) => applyScenarioRecipe(p, wellId, scenario, { registry, snapshotId, createdAt }).project);
+      useProject.getState().commit(`Aplicar escenario «${name}»`, (p) => applyScenarioRecipe(p, wellId, applied, { registry, snapshotId, createdAt }).project);
     } catch (err) {
       toast({ title: 'No se pudo aplicar el escenario', description: err instanceof Error ? err.message : String(err), tone: 'error' });
       return;
@@ -460,17 +462,19 @@ export function ScenariosPanel({ entry }: { entry: WellEntry }) {
     const snapshot = useProject.getState().project.snapshots.find((s) => s.id === snapshotId);
     if (!snapshot) return;
     const zoneIds = scenarioZoneIds(scenario.changes);
-    const zone = focusZone ?? (zoneIds?.length === 1 ? zones.find((z) => z.id === zoneIds[0]) : undefined);
+    // Solo se asigna zona si todos los cambios son de esa zona.
+    const zone = zoneIds?.length === 1 ? zones.find((z) => z.id === zoneIds[0]) : undefined;
     const draft: DecisionEntry = {
       id: makeId('decision'),
       createdAt,
-      title: `Aplicar escenario «${scenario.name}»`,
+      title: `Aplicar escenario «${name}»`,
       rationale: '',
       ...(zone ? { zoneId: zone.id, zoneLabel: zone.name.trim() || zone.id } : {}),
       snapshotId: snapshot.id,
       snapshotLabel: snapshot.name,
       evidence,
       impact: impactText,
+      changes: scenario.changes.map((c) => ({ ...c })),
     };
     useScenarios.getState().remove(scenario.id);
     useUi.getState().set({ decisionJournal: { draft } });
@@ -546,7 +550,7 @@ export function ScenariosPanel({ entry }: { entry: WellEntry }) {
               {problem || run?.status === 'error' || current.status === 'error' ? (
                 <Callout tone="warn" title="No se puede comparar">{problem ?? (run?.status === 'error' ? run.message : current.status === 'error' ? current.message : '')}</Callout>
               ) : impact ? (
-                <ImpactView entry={entry} scenario={scenario} impact={impact} />
+                <ImpactView depth={current.status === 'ready' ? current.well.depth.values : entry.well.depth.values} scenario={scenario} impact={impact} />
               ) : null}
             </section>
           )}
