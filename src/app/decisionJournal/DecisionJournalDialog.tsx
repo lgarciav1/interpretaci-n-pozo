@@ -40,11 +40,21 @@ export function DecisionJournalDialog() {
   const entry = useProject(selectActiveEntry);
   const snapshots = useProject(state => state.project.snapshots);
   if (!entry || !mode) return null;
-  return <Journal key={`${entry.well.id}:${mode}`} entry={entry} snapshots={snapshots.filter(item => item.wellId === entry.well.id)} startNew={mode === 'new'} />;
+  const decisionId = typeof mode === 'object' ? mode.decisionId : undefined;
+  return (
+    <Journal
+      key={JSON.stringify([entry.well.id, mode])}
+      entry={entry}
+      snapshots={snapshots.filter(item => item.wellId === entry.well.id)}
+      startNew={mode === 'new'}
+      decisionId={decisionId}
+    />
+  );
 }
 
-function Journal({ entry, snapshots, startNew }: { entry: WellEntry; snapshots: Snapshot[]; startNew: boolean }) {
+function Journal({ entry, snapshots, startNew, decisionId }: { entry: WellEntry; snapshots: Snapshot[]; startNew: boolean; decisionId?: string }) {
   const [filter, setFilter] = useState('');
+  const [focusedId, setFocusedId] = useState(decisionId);
   const [draft, setDraft] = useState<DecisionEntry | null>(() => startNew ? initialDraft(entry) : null);
   const [error, setError] = useState('');
   const journal = entry.interpretation.decisionJournal ?? emptyJournal;
@@ -60,7 +70,7 @@ function Journal({ entry, snapshots, startNew }: { entry: WellEntry; snapshots: 
     setError('');
     setDraft(decision);
   };
-  const entries = journal.filter(item => !filter || zoneFilterKey(item.zoneId) === filter)
+  const entries = journal.filter(item => focusedId ? item.id === focusedId : !filter || zoneFilterKey(item.zoneId) === filter)
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
   const depth = entry.well.depth.values;
   const isEditing = journal.some(item => item.id === draft?.id);
@@ -91,6 +101,7 @@ function Journal({ entry, snapshots, startNew }: { entry: WellEntry; snapshots: 
             try {
               update(decision, isEditing ? 'Editar decisión' : 'Registrar decisión');
               setFilter('');
+              if (!isEditing) setFocusedId(undefined);
               edit(null);
             } catch (cause) {
               setError(cause instanceof Error ? cause.message : String(cause));
@@ -99,14 +110,16 @@ function Journal({ entry, snapshots, startNew }: { entry: WellEntry; snapshots: 
         />
       ) : (
         <div className="decision-journal">
-          <Field label="Filtrar por zona" htmlFor="journal-zone-filter">
+          {focusedId ? (
+            <div><Button size="sm" autoFocus data-autofocus onClick={() => setFocusedId(undefined)}>Ver todas las decisiones</Button></div>
+          ) : <Field label="Filtrar por zona" htmlFor="journal-zone-filter">
             <Select id="journal-zone-filter" value={filter} onChange={setFilter} autoFocus data-autofocus options={[
               { value: '', label: 'Todas las zonas' },
               { value: zoneFilterKey(), label: 'Sin zona' },
               ...Array.from(zoneOptions, ([id, label]) => ({ value: zoneFilterKey(id), label })),
             ]} />
-          </Field>
-          {entries.length === 0 ? <p className="decision-journal__meta">{filter ? 'No hay decisiones para este filtro.' : 'Todavía no registraste decisiones para este pozo.'}</p> : (
+          </Field>}
+          {entries.length === 0 ? <p className="decision-journal__meta">{focusedId ? 'La decisión ya no está disponible.' : filter ? 'No hay decisiones para este filtro.' : 'Todavía no registraste decisiones para este pozo.'}</p> : (
             <ol className="decision-journal__timeline" aria-label="Decisiones registradas">
               {entries.map(item => {
                 const snapshot = snapshots.find(candidate => candidate.id === item.snapshotId);

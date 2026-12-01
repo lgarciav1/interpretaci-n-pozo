@@ -14,6 +14,8 @@ export function buildDynamicChips(context: AssistantContext): string[] {
   const secondZone = zones[1] ?? context.zones[1];
 
   const chips: string[] = [];
+  if (context.viewerScope?.interval || context.viewerScope?.zoneId) chips.push('¿Qué está pasando acá?');
+  if (context.interpretation?.decisionJournal?.length) chips.push('Mostrame la bitácora');
   if (firstZone) {
     chips.push(`¿Por qué la zona ${firstZone.name} tiene poco pay?`);
   }
@@ -81,6 +83,12 @@ export function buildAutocomplete(draft: string, context: AssistantContext): Aut
     { id: 't-layers', text: 'Capas de pay y punzados sugeridos', category: 'Punzados' },
     { id: 't-unc', text: 'Incertidumbre P90 P50 P10 y tornado', category: 'Incertidumbre' },
     { id: 't-core', text: 'Calibración con corona y ρmaa', category: 'Corona' },
+    { id: 't-journal', text: 'Mostrame la bitácora', category: 'Decisiones' },
+    ...(zones.length ? [{ id: 't-journal-zone', text: `¿Qué decidí en la zona ${firstZ}?`, category: 'Decisiones' }] : []),
+    { id: 't-journal-rw', text: '¿Por qué adopté este Rw?', category: 'Decisiones' },
+    ...(context.viewerScope?.interval || context.viewerScope?.zoneId
+      ? [{ id: 't-local', text: '¿Qué está pasando acá?', category: 'Visor', hint: 'qué hay en este tramo' }]
+      : []),
     { id: 't-diff', text: '¿Qué cambié en la interpretación?', category: 'Snapshots' },
     { id: 't-prep', text: '¿Qué excluí en Preparación?', category: 'Preparación' },
     { id: 't-miss', text: '¿Por qué no calcula Sxo?', category: 'Diagnóstico' },

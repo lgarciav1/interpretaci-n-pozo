@@ -16,6 +16,7 @@ import {
 } from './resolvers/common';
 import { cutoffAnswer, cutoffPairAnswer, cutoffStabilityAnswer } from './resolvers/cutoffs';
 import { depthAnswer, filterSelectAnswer } from './resolvers/depthAndFilter';
+import { decisionJournalAnswer, localReadingAnswer } from './resolvers/decisionJournal';
 import {
   cgrAnswer,
   coreAnswer,
@@ -46,6 +47,7 @@ export type {
   AssistantTable,
   AssistantTableCell,
   AssistantTableRow,
+  AssistantViewerScope,
   AutocompleteItem,
   ContextZone,
   CurveRole,
@@ -135,6 +137,11 @@ function mergeFollowup(
   }
 
   switch (prev.kind) {
+    case 'journal': {
+      if (followup.wholeWell) return { kind: 'journal', query: prev.query, wholeWell: true };
+      if (followup.zone) return { kind: 'journal', query: prev.query, zone: followup.zone };
+      return null;
+    }
     case 'profile':
       return followup.zone ? { ...prev, zone: followup.zone } : null;
     case 'pay':
@@ -181,7 +188,7 @@ const NEEDS_RESULT = new Set<Intent['kind']>([
 ]);
 
 function finalize(answer: Answer, intent?: Intent): Answer {
-  const copyText = formatAnswerForCopy(answer);
+  const copyText = answer.copyText ?? formatAnswerForCopy(answer);
   return {
     ...answer,
     copyText,
@@ -302,6 +309,12 @@ export function answerQuestion(question: string, context: AssistantContext): Ans
       break;
     case 'reading':
       ans = readingAnswer(context, intent, zone);
+      break;
+    case 'journal':
+      ans = decisionJournalAnswer(context, intent, zone);
+      break;
+    case 'local-reading':
+      ans = localReadingAnswer(context);
       break;
     case 'method':
       ans = methodAnswer(context, intent.query);

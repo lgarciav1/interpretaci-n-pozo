@@ -126,6 +126,8 @@ export type Intent =
   | { kind: 'snapshot-diff'; target?: string; vsDefaults?: boolean }
   | { kind: 'graph-diag'; focus: 'missing' | 'preparation'; target?: string }
   | { kind: 'reading'; phase?: 'hydrocarbon' | 'water'; zone?: string }
+  | { kind: 'journal'; zone?: string; query?: string; wholeWell?: boolean }
+  | { kind: 'local-reading' }
   | { kind: 'method'; query: string }
   | { kind: 'warnings'; zone?: string }
   | { kind: 'next' }
@@ -153,6 +155,7 @@ export type Action =
   | { kind: 'save-selection-flag'; mask: Uint8Array; detailLabel: string; defaultName: string; label: string }
   | { kind: 'curtain'; snapshotId: string; label: string }
   | { kind: 'snapshots'; label: string }
+  | { kind: 'journal'; decisionId?: string; label: string }
   | { kind: 'panel'; panelId: string; label: string }
   | { kind: 'ask'; question: string; label: string };
 
@@ -186,6 +189,12 @@ export interface Answer {
 export type ContextZone = Pick<WellZone, 'id' | 'name' | 'top' | 'base'> &
   Partial<Pick<WellZone, 'kind' | 'color'>>;
 
+export interface AssistantViewerScope {
+  zoneId?: string;
+  interval?: { top: number; base: number };
+  snapshotId?: string;
+}
+
 export interface AssistantContext {
   zones: readonly ContextZone[];
   result: Pick<EngineRunResult, 'outputs' | 'diagnostics' | 'sources'> | null;
@@ -199,6 +208,7 @@ export interface AssistantContext {
   snapshots?: readonly Snapshot[];
   registry?: Registry;
   previousIntent?: Intent | null;
+  viewerScope?: AssistantViewerScope;
   traceCurves?: readonly EngineCurve[];
 }
 
