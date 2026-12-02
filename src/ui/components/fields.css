@@ -1,8 +1,8 @@
 /* Campo con etiqueta */
-.ui-field { display: flex; flex-direction: column; gap: var(--space-1-5); min-width: 0; }
+.ui-field { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
 .ui-field.is-disabled { opacity: 0.55; }
-.ui-field__head { display: flex; align-items: center; gap: var(--space-1); min-height: calc(18px * var(--ui-scale)); }
-.ui-field__label { font-weight: var(--weight-medium); color: var(--color-text); }
+.ui-field__head { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-0-5) var(--space-1); min-height: calc(24px * var(--ui-scale)); }
+.ui-field__label { font-weight: var(--weight-medium); color: var(--color-text); min-width: 0; }
 .ui-field__help {
   display: grid;
   place-items: center;
@@ -17,7 +17,9 @@
 }
 .ui-field__help:hover { color: var(--color-text-muted); }
 .ui-field__help:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 1px; }
-.ui-field__aside { display: flex; align-items: center; gap: var(--space-1-5); margin-left: auto; }
+.ui-field__aside { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-1-5); margin-left: auto; }
+.param .ui-field__head { align-items: center; }
+.param__num { display: inline-flex; flex: none; }
 .ui-field__hint { font-size: var(--text-sm); color: var(--color-text-muted); }
 .ui-field__error { font-size: var(--text-sm); color: var(--color-error-text); }
 
@@ -129,14 +131,15 @@
   display: flex;
   align-items: center;
   flex: 1;
+  width: 100%;
   min-width: calc(80px * var(--ui-scale));
-  height: calc(22px * var(--ui-scale));
+  height: calc(24px * var(--ui-scale));
 }
 .ui-slider input[type='range'] {
   appearance: none;
   -webkit-appearance: none;
   width: 100%;
-  height: calc(22px * var(--ui-scale));
+  height: calc(24px * var(--ui-scale));
   margin: 0;
   background: transparent;
   cursor: pointer;

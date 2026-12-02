@@ -189,19 +189,19 @@ function ZoneSummaryPanel({ module, result, interpretation }: ModulePanelProps) 
     <div className="zsum">
       {total && (
         <div className="zsum-kpis">
-          <div className="zsum-kpi">
+          <div className="zsum-kpi" title={`Neto pay ${fmt(total.netPay, 1)} m de ${fmt(total.gross, 1)} m brutos`}>
             <div className="zsum-kpi__label">Neto pay</div>
             <div className="zsum-kpi__value num">
               {fmt(total.netPay, 1)} <span className="zsum-kpi__unit">m</span>
             </div>
             <div className="zsum-kpi__sub num">de {fmt(total.gross, 1)} m brutos</div>
           </div>
-          <div className="zsum-kpi">
+          <div className="zsum-kpi" title={`N/G pay ${fmt(total.ntgPay, 2)} · reservorio ${fmt(total.ntgRes, 2)}`}>
             <div className="zsum-kpi__label">N/G pay</div>
             <div className="zsum-kpi__value num">{fmt(total.ntgPay, 2)}</div>
             <div className="zsum-kpi__sub num">reservorio {fmt(total.ntgRes, 2)}</div>
           </div>
-          <div className="zsum-kpi">
+          <div className="zsum-kpi" title={`h·φ·Sh pay ${fmt(total.hphiShPay, 2)} m · φ ${fmt(total.phiPay, 3)} · Sw ${fmt(total.swPay, 3)}`}>
             <div className="zsum-kpi__label">h·φ·Sh pay</div>
             <div className="zsum-kpi__value num">
               {fmt(total.hphiShPay, 2)} <span className="zsum-kpi__unit">m</span>
