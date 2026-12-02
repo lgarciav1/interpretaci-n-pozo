@@ -1,3 +1,4 @@
+import { sanitizeCutoffFilters } from '../../cutoffFilters';
 import { sanitizeFormulas } from '../../formulas';
 import { readTrainerRecipe } from '../trainerRecipe';
 import type { TrainerRecipe } from '../../../petro/trainer';
@@ -57,7 +58,7 @@ function jsonData(value: unknown): void {
   for (const v of Object.values(requireObject(value, 'Datos JSON'))) jsonData(v);
 }
 function interpretation(raw: unknown): Interpretation {
-  const i = requireShape(raw, 'Interpretación', ['zones','params','sources','compare','disabled','trends','pointSets'], ['toolString','preparation','moduleState','notes','decisionJournal','userFlags','formulas']);
+  const i = requireShape(raw, 'Interpretación', ['zones','params','sources','compare','disabled','trends','pointSets'], ['toolString','preparation','moduleState','notes','decisionJournal','userFlags','formulas','cutoffFilters']);
   if (own(i, 'preparation')) validatePreparation(i.preparation);
   jsonData(i);
   requireArray(i.zones, 'Zonas');
@@ -80,6 +81,7 @@ function interpretation(raw: unknown): Interpretation {
   for (const key of ['compare','disabled']) { requireArray(i[key], key); for (const id of i[key]) requireText(id, key); }
   const warn = (m: string) => fail(m);
   if (own(i, 'formulas')) sanitizeFormulas(i.formulas, warn);
+  if (own(i, 'cutoffFilters')) sanitizeCutoffFilters(i.cutoffFilters, 'v7', warn, { strict: true });
   if (own(i, 'decisionJournal')) sanitizeDecisionJournal(i.decisionJournal, 'v7', warn);
   if (own(i, 'notes')) sanitizeNotes(i.notes, 'v7', warn);
   if (own(i, 'userFlags')) sanitizeUserFlags(i.userFlags, 'v7', warn, { strict: true });

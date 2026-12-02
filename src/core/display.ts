@@ -5,7 +5,7 @@
  * Es JSON puro (sin typed arrays) y vive fuera de `Interpretation`: cambiarla no recalcula el motor ni entra en
  * los snapshots. Las plantillas de fábrica están en `src/viewer/templates.ts` (el núcleo no importa del visor).
  */
-import { sanitizePlots, type WellPlots } from './plots';
+import { sanitizeFilters, sanitizePlots, type PlotFilterRule, type WellPlots } from './plots';
 import type { RoleId } from './roles';
 import type { DimensionId } from './units';
 
@@ -26,6 +26,8 @@ export interface CurveDisplayOverride {
   wrap?: boolean;
   /** Ocultar la curva en el visor. */
   hidden?: boolean;
+  /** Filtros por otra curva o bandera (las muestras que no cumplen quedan sin dibujar en el visor). */
+  filters?: PlotFilterRule[];
 }
 
 /** Qué curvas toma una entrada de pista. */
@@ -248,7 +250,7 @@ export function emptyDisplay(): DisplaySettings {
 
 /** true si el override no cambia nada (para borrarlo en vez de guardarlo vacío). */
 export function isEmptyOverride(o: CurveDisplayOverride | null | undefined): boolean {
-  return !o || Object.values(o).every((v) => v === undefined);
+  return !o || Object.values(o).every((v) => v === undefined || (Array.isArray(v) && v.length === 0));
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -275,6 +277,8 @@ export function sanitizeOverride(raw: unknown): CurveDisplayOverride | null {
   if (isNum(raw['width']) && raw['width'] > 0 && raw['width'] <= 8) o.width = raw['width'];
   if (typeof raw['wrap'] === 'boolean') o.wrap = raw['wrap'];
   if (typeof raw['hidden'] === 'boolean') o.hidden = raw['hidden'];
+  const filters = sanitizeFilters(raw['filters']);
+  if (filters?.length) o.filters = filters;
   return o;
 }
 

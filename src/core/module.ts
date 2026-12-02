@@ -24,6 +24,8 @@ import type { ZoneSpan } from './well';
 export interface CurveInputSpec {
   /** Fija una curva por id y conserva su unidad de origen (F06). */
   curveId?: string;
+  /** Si `curveId` está fijada, convierte igualmente a la unidad canónica del rol de origen. */
+  canonical?: boolean;
   kind: 'curve';
   role: RoleId;
   optional?: boolean;
@@ -321,6 +323,8 @@ export interface ComputeContext<I extends InputsSpec, P extends ParamsSpec> {
    * medida de un aviso puntual). El panel Avisos lo usa para navegar; el texto no cambia. Dos avisos con el mismo
    * texto y distinta zona son distintos.
    */
+  /** Reglas activas de filtro sobre cutoffs con sus series ya alineadas y en unidad canónica. */
+  cutoffFilters?: readonly import('./cutoffFilters').ResolvedCutoffFilter[];
   warn(message: string, where?: WarningWhere): void;
 }
 

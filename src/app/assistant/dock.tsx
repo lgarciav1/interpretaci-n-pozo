@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { sameContext } from '../../core/engine/context';
 import { toEngineWell } from '../../core/engine/engine';
-import { formulaRegistry } from '../../core/engine/formulas';
+import { interpretationRegistry } from '../../core/engine/cutoffFilters';
 import { projectedEngineCurves } from '../../core/preparation/plan';
 import type { Well } from '../../core/well';
 import { registry } from '../../modules';
@@ -230,9 +230,10 @@ function QuestionBox({ well }: { well: Well }) {
   }, [entry, freshResult]);
   const activeReg = useMemo(() => {
     if (!entry || !freshResult || !traceCurves) return registry;
-    const formulas = entry.interpretation.formulas;
-    if (!formulas?.length || !sameContext(freshResult.context, entryContext(entry))) return registry;
-    return formulaRegistry(registry, traceCurves, entry.interpretation, []).registry;
+    const hasCustom =
+      !!entry.interpretation.formulas?.length || !!entry.interpretation.cutoffFilters?.some((r) => r.enabled);
+    if (!hasCustom || !sameContext(freshResult.context, entryContext(entry))) return registry;
+    return interpretationRegistry(registry, traceCurves, entry.interpretation, []).registry;
   }, [entry, freshResult, traceCurves]);
 
   const zones = entry?.interpretation.zones;

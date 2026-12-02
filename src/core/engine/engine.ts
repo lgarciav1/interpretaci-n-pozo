@@ -7,6 +7,7 @@
  * sus salidas reciben una versión nueva, lo que cambia la firma de sus dependientes (y solo de ellos).
  */
 import type { CurveProvenance } from './context';
+import type { ResolvedCutoffFilter } from '../cutoffFilters';
 import type { Interpretation, SourceRef } from '../interpretation';
 import {
   describeInputGroup,
@@ -23,10 +24,12 @@ import {
   type TableValue,
 } from '../module';
 import type { ParamsSpec, ParamValue, ParamValues } from '../params';
+import { DEPTH_MD_KEY } from '../plots';
 import type { Registry } from '../registry';
 import type { RoleId } from '../roles';
 import { convertArray, getUnit, unitLabel, type UnitId } from '../units';
 import { layoutZones, sampleThickness, zoneGeometryKey, type ZoneLayout, type ZoneSpan } from '../well';
+import { CUTOFF_FILTER_MODULE_IDS } from './cutoffFilters';
 import { feedsOnlyOptional, planGraph, type Diagnostic, type NodeReason, type Plan } from './graph';
 
 /** Curva tal como la ve el motor (subconjunto de `Curve`). */
@@ -258,7 +261,7 @@ export class Engine {
     const well = this.well;
     if (!well) throw new Error('No hay pozo cargado en el motor.');
     const plan: Plan = planGraph(this.registry, well.curves, interp);
-    const { registry, expressions } = plan;
+    const { registry, expressions, cutoffFiltersKey, cutoffFilterBindings } = plan;
     for (const id of this.cache.keys()) if (!registry.get(id)) this.cache.delete(id);
     let executionOrder = plan.order;
     if (this.options.targetModuleIds) {
@@ -334,7 +337,7 @@ export class Engine {
         }
         if (src.kind === 'curve') {
           const curve = curvesById.get(src.curveId)!;
-          const target = spec.kind === 'curve' && spec.curveId === undefined ? registry.roles.unitOf(spec.role) : curve.unit;
+          const target = spec.kind === 'curve' && (spec.curveId === undefined || spec.canonical) ? registry.roles.unitOf(spec.role) : curve.unit;
           const unitProblem = checkUnits(curve, target);
           if (unitProblem?.fatal) {
             inputError = unitProblem.message;
@@ -377,7 +380,8 @@ export class Engine {
       const params = resolveParamsForModule(m, interp.params, zoneIds);
       for (const p of params.problems) diagnostics.push({ level: 'warning', code: 'params', moduleId: id, message: `'${m.name}': ${p}` });
       const formulaStamp = expressions.has(id) ? [expressions.get(id), registry.roles.get(m.name)?.unit] : null;
-      const stamp = JSON.stringify([formulaStamp, params.key, layout.spans.map((s) => [s.id, s.name, s.kind, s.start, s.end]), inputStamps]);
+      const cutoffStamp = CUTOFF_FILTER_MODULE_IDS.has(id) ? cutoffFiltersKey : null;
+      const stamp = JSON.stringify([formulaStamp, cutoffStamp, params.key, layout.spans.map((s) => [s.id, s.name, s.kind, s.start, s.end]), inputStamps]);
       const publish = () => {
         report.inputs = used;
         report.params = { global: params.global, byZone: Object.fromEntries(params.byZone) };
@@ -399,6 +403,19 @@ export class Engine {
         params: (s.zoneId ? params.byZone.get(s.zoneId) : params.global) as ParamValues<ParamsSpec>,
       }));
       const warnings: CachedWarning[] = [];
+      const cutoffFilters =
+        CUTOFF_FILTER_MODULE_IDS.has(id) && cutoffFilterBindings.length > 0
+          ? cutoffFilterBindings.map((b): ResolvedCutoffFilter => ({
+              rule: b.rule,
+              data:
+                b.rule.curve === DEPTH_MD_KEY
+                  ? well.depth
+                  : b.inputKey
+                    ? (inputs[b.inputKey] as ReadonlyCurve | undefined)
+                    : undefined,
+              label: b.label,
+            }))
+          : undefined;
       const ctx: ComputeContext<InputsSpec, ParamsSpec> = {
         n,
         depth: well.depth,
@@ -413,6 +430,7 @@ export class Engine {
           if (!values) throw new Error(`paramsFor: la zona '${zoneId}' no existe (o es inválida y se ignoró).`);
           return values as ParamValues<ParamsSpec>;
         },
+        ...(cutoffFilters ? { cutoffFilters } : {}),
         warn: (message, where) => {
           const zoneId = where?.zoneId;
           const depth = where?.depth !== undefined && Number.isFinite(where.depth) ? where.depth : undefined;

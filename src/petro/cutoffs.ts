@@ -28,6 +28,8 @@
  * arena neta → reservorio neto → pay neto, y el corte de permeabilidad); Worthington, P.F. y Cosentino, L. (2005), "The role of
  * cut-offs in integrated reservoir studies", SPE Reservoir Evaluation & Engineering 8(4).
  */
+import type { CutoffFilterStage, ResolvedCutoffFilter } from '../core/cutoffFilters';
+import { evalFilterRule3Val, type PlotFilterOp } from '../core/plots';
 
 /** Cortes de reservorio y pay (v/v). */
 export interface Cutoffs {
@@ -101,6 +103,89 @@ export function netPayFlag(netRes: number, sw: number, swMax: number): number {
   return sw <= swMax ? 1 : 0;
 }
 
+/** Regla adicional por curva o bandera aplicada a una etapa (`sand`, `res` o `pay`). */
+export interface ExtraCutoffRule {
+  data: ArrayLike<number> | undefined;
+  op: PlotFilterOp;
+  value: number;
+  max?: number;
+  stage: CutoffFilterStage;
+}
+
+/** Extrae las reglas activas aplicables a una zona (`zoneId = null` para global) en formato numérico puro. */
+export function toExtraCutoffRules(
+  filters: readonly ResolvedCutoffFilter[] | undefined,
+  zoneId: string | null,
+): ExtraCutoffRule[] | undefined {
+  if (!filters?.length) return undefined;
+  const out: ExtraCutoffRule[] = [];
+  for (const cf of filters) {
+    if (!cf.rule.enabled) continue;
+    if (cf.rule.zoneId !== undefined && cf.rule.zoneId !== zoneId) continue;
+    out.push({
+      data: cf.data,
+      op: cf.rule.op,
+      value: cf.rule.value,
+      ...(cf.rule.max !== undefined ? { max: cf.rule.max } : {}),
+      stage: cf.rule.stage,
+    });
+  }
+  return out.length > 0 ? out : undefined;
+}
+
+/**
+ * Evalúa las reglas adicionales de una etapa en la muestra `index` con lógica trivaluada:
+ * `0` si alguna regla conocida falla (descarte seguro), `NaN` si ninguna falla y alguna falta (`data` ausente
+ * o valor no finito), `1` si todas pasan o no hay reglas en la etapa.
+ */
+export function evalExtraStageAt(
+  rules: readonly ExtraCutoffRule[] | undefined,
+  stage: CutoffFilterStage,
+  index: number,
+): number {
+  if (!rules?.length) return 1;
+  let anyNaN = false;
+  for (let i = 0; i < rules.length; i++) {
+    const r = rules[i]!;
+    if (r.stage !== stage) continue;
+    const v = r.data ? r.data[index]! : NaN;
+    const res = evalFilterRule3Val(v, r);
+    if (res === 0) return 0;
+    if (Number.isNaN(res)) anyNaN = true;
+  }
+  return anyNaN ? NaN : 1;
+}
+
+/**
+ * Bandera de reservorio neto incorporando filtros adicionales de etapas `sand` y `res` con la misma
+ * semántica trivaluada de descarte seguro.
+ */
+export function netReservoirFlagExtra(
+  vsh: number,
+  phi: number,
+  perm: number,
+  cutoffs: Cutoffs,
+  extraRules: readonly ExtraCutoffRule[] | undefined,
+  index: number,
+): number {
+  const permMin = hasPermCutoff(cutoffs) ? cutoffs.permMin : NaN;
+  const kCut = Number.isFinite(permMin);
+  if (!extraRules?.length) {
+    return kCut
+      ? netReservoirFlagK(vsh, phi, perm, cutoffs.vshMax, cutoffs.phiMin, permMin)
+      : netReservoirFlag(vsh, phi, cutoffs.vshMax, cutoffs.phiMin);
+  }
+  const sandEx = evalExtraStageAt(extraRules, 'sand', index);
+  const resEx = evalExtraStageAt(extraRules, 'res', index);
+  if (vsh > cutoffs.vshMax || sandEx === 0 || phi < cutoffs.phiMin || (kCut && perm < permMin) || resEx === 0) {
+    return 0;
+  }
+  if (Number.isNaN(vsh) || Number.isNaN(sandEx) || Number.isNaN(phi) || (kCut && Number.isNaN(perm)) || Number.isNaN(resEx)) {
+    return NaN;
+  }
+  return 1;
+}
+
 /** Opciones adicionales de `netFlagsInto` (0054). */
 export interface NetFlagsExtra {
   /**
@@ -110,12 +195,13 @@ export interface NetFlagsExtra {
   perm?: ArrayLike<number>;
   /** Si se pasa, recibe la bandera de arena neta (mismo índice). */
   outSand?: Float64Array;
+  /** Filtros adicionales por curva o bandera asociados a etapas (`sand`, `res`, `pay`). */
+  extraRules?: readonly ExtraCutoffRule[];
 }
 
 /**
  * Banderas de reservorio y pay sobre el tramo [start, end), escritas en `outRes` y `outPay` (mismo índice); con
- * `extra.outSand`, también la de arena neta. Sin `cutoffs.permMin` el resultado de reservorio y pay es el mismo que
- * antes del corte de k.
+ * `extra.outSand`, también la de arena neta. Sin `cutoffs.permMin` ni `extraRules` el resultado es idéntico al clásico.
  */
 export function netFlagsInto(
   vsh: ArrayLike<number>,
@@ -129,14 +215,45 @@ export function netFlagsInto(
   extra: NetFlagsExtra = {},
 ): void {
   const { vshMax, phiMin, swMax } = cutoffs;
-  const { perm, outSand } = extra;
+  const { perm, outSand, extraRules } = extra;
   const permMin = hasPermCutoff(cutoffs) ? cutoffs.permMin : NaN;
   const kCut = Number.isFinite(permMin);
+  if (!extraRules?.length) {
+    for (let i = start; i < end; i++) {
+      const v = vsh[i]!;
+      const res = kCut ? netReservoirFlagK(v, phi[i]!, perm ? perm[i]! : NaN, vshMax, phiMin, permMin) : netReservoirFlag(v, phi[i]!, vshMax, phiMin);
+      outRes[i] = res;
+      outPay[i] = netPayFlag(res, sw[i]!, swMax);
+      if (outSand) outSand[i] = netSandFlag(v, vshMax);
+    }
+    return;
+  }
   for (let i = start; i < end; i++) {
     const v = vsh[i]!;
-    const res = kCut ? netReservoirFlagK(v, phi[i]!, perm ? perm[i]! : NaN, vshMax, phiMin, permMin) : netReservoirFlag(v, phi[i]!, vshMax, phiMin);
+    const p = phi[i]!;
+    const w = sw[i]!;
+    const permVal = kCut ? (perm ? perm[i]! : NaN) : 0;
+    const sandEx = evalExtraStageAt(extraRules, 'sand', i);
+    const resEx = evalExtraStageAt(extraRules, 'res', i);
+    const payEx = evalExtraStageAt(extraRules, 'pay', i);
+
+    const sand = v > vshMax || sandEx === 0 ? 0 : Number.isNaN(v) || Number.isNaN(sandEx) ? NaN : 1;
+    if (outSand) outSand[i] = sand;
+
+    const res =
+      sand === 0 || p < phiMin || (kCut && permVal < permMin) || resEx === 0
+        ? 0
+        : Number.isNaN(sand) || Number.isNaN(p) || (kCut && Number.isNaN(permVal)) || Number.isNaN(resEx)
+          ? NaN
+          : 1;
     outRes[i] = res;
-    outPay[i] = netPayFlag(res, sw[i]!, swMax);
-    if (outSand) outSand[i] = netSandFlag(v, vshMax);
+
+    let pay: number;
+    if (Number.isNaN(res)) pay = NaN;
+    else if (res !== 1) pay = 0;
+    else if (w > swMax || payEx === 0) pay = 0;
+    else if (Number.isNaN(w) || Number.isNaN(payEx)) pay = NaN;
+    else pay = 1;
+    outPay[i] = pay;
   }
 }

@@ -192,4 +192,69 @@ describe('saneamiento, codificación y traducción', () => {
     expect(translated?.[0]?.curve).toBe('m:gr_otro');
     expect(translated?.[1]?.curve).toBe('r:VSH');
   });
+
+  it('permite filtrar por profundidad medida (d:MD) y TVDSS (d:TVDSS) con formateo exacto', async () => {
+    const { DEPTH_MD_KEY, DEPTH_TVDSS_KEY } = await import('../../src/core/plots');
+    const depth = Float64Array.from([7800, 7810, 7825.5, 7840, 7850]);
+    const wellNoKb = createWell({
+      id: 'w-depth',
+      name: 'Pozo Prof',
+      depth,
+      curves: [
+        { id: 'gr', mnemonic: 'GR', unit: 'gAPI', role: 'GR', data: Float64Array.from([30, 40, 50, 60, 70]), origin: { kind: 'measured' } },
+      ],
+    });
+    const ctxNoKb: SeriesContext = { well: wellNoKb, interpretation: emptyInterpretation(), computed: [], catalog };
+    const optsNoKb = filterCurveOptions(ctxNoKb);
+    expect(optsNoKb.some((o) => o.value === DEPTH_MD_KEY && o.group === 'Profundidad')).toBe(true);
+    expect(optsNoKb.some((o) => o.value === DEPTH_TVDSS_KEY)).toBe(false);
+
+    // Sin elevación de referencia, una regla d:TVDSS queda en 'missing' sin vaciar el gráfico
+    const missingTvdss = evaluatePlotFilters(ctxNoKb, [{ id: 'ft', curve: DEPTH_TVDSS_KEY, op: 'ge', value: 7500, enabled: true }]);
+    expect(missingTvdss.skippedCount).toBe(1);
+    expect(missingTvdss.rules[0]!.status).toBe('missing');
+
+    // Con EKB = 250 m: TVDSS = [7550, 7560, 7575.5, 7590, 7600]
+    const wellKb = createWell({
+      id: 'w-depth-kb',
+      name: wellNoKb.name,
+      depth,
+      header: { EKB: { value: 250, unit: 'm' } },
+      curves: wellNoKb.curves,
+    });
+    const ctxKb: SeriesContext = { ...ctxNoKb, well: wellKb };
+    const optsKb = filterCurveOptions(ctxKb);
+    expect(optsKb.some((o) => o.value === DEPTH_TVDSS_KEY && o.group === 'Profundidad')).toBe(true);
+
+    const defMd = defaultFilterRule(ctxKb, DEPTH_MD_KEY, 'd1');
+    expect(defMd.op).toBe('between');
+    expect(defMd.value).toBeGreaterThanOrEqual(7800);
+    expect(defMd.max).toBeLessThanOrEqual(7850);
+
+    const mdEval = evaluatePlotFilters(ctxKb, [
+      { id: 'fmd', curve: DEPTH_MD_KEY, op: 'between', value: 7810, max: 7825.5, enabled: true },
+    ]);
+    expect(mdEval.passed).toBe(2); // 7810 y 7825.5
+    expect(mdEval.summary).toBe('MD 7810–7825,5 m');
+
+    const tvdssEval = evaluatePlotFilters(ctxKb, [
+      { id: 'ftv', curve: DEPTH_TVDSS_KEY, op: 'ge', value: 7575.5, enabled: true },
+    ]);
+    expect(tvdssEval.passed).toBe(3); // 7575.5, 7590, 7600
+    expect(tvdssEval.summary).toBe('TVDSS ≥ 7575,5 m');
+
+    // Saneamiento y traducción entre pozos
+    const rawDepth = [
+      { id: 'dm', curve: DEPTH_MD_KEY, op: 'between', value: 7850, max: 7800, enabled: true },
+      { id: 'dt', curve: DEPTH_TVDSS_KEY, op: 'le', value: 7600, enabled: true },
+    ];
+    expect(sanitizeHistogram({ filters: rawDepth }).filters).toEqual([
+      { id: 'dm', curve: DEPTH_MD_KEY, op: 'between', value: 7800, max: 7850, enabled: true },
+      { id: 'dt', curve: DEPTH_TVDSS_KEY, op: 'le', value: 7600, enabled: true },
+    ]);
+    expect(sanitizeCrossplot({ filters: rawDepth }).filters).toHaveLength(2);
+    expect(sanitizeDistribution({ filters: rawDepth }).filters).toHaveLength(2);
+    const translated = translatePlotFilters(ctxKb, [defMd, rawDepth[1] as PlotFilterRule], ctxNoKb);
+    expect(translated?.map((r) => r.curve)).toEqual([DEPTH_MD_KEY, DEPTH_TVDSS_KEY]);
+  });
 });

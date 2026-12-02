@@ -11,6 +11,7 @@
  * Estilo: override de curva → override de rol → plantilla → curveStyle() (paleta + catálogo de roles).
  */
 import type { CurveDisplayOverride, FillSpec, StackSpec, TrackSpec } from '../core/display';
+import { DEPTH_MD_KEY, DEPTH_TVDSS_KEY, isDepthFilterKey, matchesFilterRule, type PlotFilterOp, type PlotFilterRule } from '../core/plots';
 import type { RoleCatalog, RoleId } from '../core/roles';
 import { canonicalCurveData } from '../core/canonical';
 import { getUnit, unitLabel, type UnitId } from '../core/units';
@@ -20,6 +21,7 @@ import { isPreparedSource } from '../core/preparation/source';
 import { isUserFlagRole } from '../core/userFlags';
 import { ensureContrast } from '../ui/color';
 import { CLASSIC_MAX_LINE_WIDTH, curveStyle, dashPattern, FILL_PALETTE, type CurveStyle, type FillId, type PaletteVariant } from '../ui/curves';
+import { formatDepthNumber, formatNumber } from '../ui/format';
 import { THEMES, type ThemeName } from '../ui/tokens';
 import { DEPTH_TRACK_WIDTH_TVDSS } from './depthColumns';
 import { lookOf, type ViewerLookId } from './look';
@@ -88,6 +90,8 @@ export interface ResolvedCurve {
   title: string;
   /** Nombre corto para encabezados angostos (banderas: «Arcilla» en vez de «SHALE_FLAG»). */
   short: string;
+  /** Resumen legible si la curva tiene filtros por otra curva o bandera activos en el visor. */
+  filterSummary?: string;
 }
 
 export interface ResolvedFill {
@@ -205,6 +209,156 @@ const isFillId = (id: string | undefined): id is FillId => !!id && id in FILL_PA
 
 const toCanonical = (c: Curve, catalog: RoleCatalog): { data: Float64Array; unit: UnitId } => canonicalCurveData(c, catalog);
 
+// ── filtros por curva en el visor (caché por identidad del array base y de las curvas filtro) ───────────────────
+
+const FILTER_OP_SYMBOLS: Readonly<Record<PlotFilterOp, string>> = {
+  le: '≤',
+  lt: '<',
+  ge: '≥',
+  gt: '>',
+  between: 'entre',
+  eq: '=',
+  neq: '≠',
+};
+
+const FILTER_FLAG_NAMES: Readonly<Record<string, string>> = {
+  NET_PAY: 'Pay neto',
+  NET_RES: 'Reservorio neto',
+  IND_WASHOUT: 'Derrumbe',
+  IND_NMR_DEFICIT: 'Déficit RMN',
+};
+
+const fmtFilterNum = (v: number) => formatNumber(v, { significant: 3 });
+
+interface FilterSource {
+  data: Float64Array;
+  name: string;
+  unit: UnitId;
+  isFlag: boolean;
+  role: string | null;
+}
+
+function resolveFilterSource(
+  key: string,
+  src: ViewerSources,
+  measured: readonly Curve[],
+  computed: readonly ComputedCurve[],
+): FilterSource | null {
+  if (key === DEPTH_MD_KEY) {
+    return { data: src.depth, name: 'MD', unit: 'm', isFlag: false, role: null };
+  }
+  if (key === DEPTH_TVDSS_KEY) {
+    if (!src.tvdss || src.tvdss.length !== src.depth.length) return null;
+    return { data: src.tvdss, name: 'TVDSS', unit: 'm', isFlag: false, role: null };
+  }
+  const { catalog } = src;
+  if (key.startsWith('m:')) {
+    const c = measured.find((x) => x.id === key.slice(2));
+    if (!c) return null;
+    const { data, unit } = toCanonical(c, catalog);
+    const def = c.role ? catalog.get(c.role) : undefined;
+    return { data, name: c.mnemonic, unit, isFlag: !!c.role && def?.family === 'flag', role: c.role };
+  }
+  if (key.startsWith('r:')) {
+    const role = key.slice(2);
+    const def = catalog.get(role);
+    const isFlag = isUserFlagRole(role) || def?.family === 'flag';
+    const selected = src.sources?.[role];
+    if (selected?.kind === 'curve') {
+      const c = measured.find((x) => x.id === selected.curveId);
+      if (c) {
+        const { data, unit } = toCanonical(c.role === role ? c : { ...c, role }, catalog);
+        return { data, name: c.mnemonic, unit, isFlag, role };
+      }
+    }
+    const comp = computed.find((c) => c.active && c.port === role);
+    if (comp) {
+      const name = isUserFlagRole(role) ? (def?.label ?? comp.label) : role;
+      return { data: comp.data, name, unit: comp.unit ?? def?.unit ?? 'unitless', isFlag, role };
+    }
+    const m = measured.find((c) => c.role === role);
+    if (m) {
+      const { data, unit } = toCanonical(m, catalog);
+      return { data, name: m.mnemonic, unit, isFlag, role };
+    }
+  }
+  return null;
+}
+
+function formatViewerFilterRule(rule: PlotFilterRule, fsrc: FilterSource): string {
+  const name = fsrc.isFlag && fsrc.role && FILTER_FLAG_NAMES[fsrc.role] ? FILTER_FLAG_NAMES[fsrc.role]! : fsrc.name;
+  if (fsrc.isFlag && (rule.op === 'eq' || rule.op === 'neq')) {
+    const yes = (rule.op === 'eq' && rule.value === 1) || (rule.op === 'neq' && rule.value === 0);
+    return `${name} = ${yes ? 'Sí' : 'No'}`;
+  }
+  const unit = fsrc.unit && fsrc.unit !== 'unitless' ? ` ${unitLabel(fsrc.unit)}` : '';
+  const fmtVal = isDepthFilterKey(rule.curve) ? formatDepthNumber : fmtFilterNum;
+  if (rule.op === 'between') {
+    const hiVal = rule.max ?? rule.value;
+    const lo = Math.min(rule.value, hiVal);
+    const hi = Math.max(rule.value, hiVal);
+    return `${name} ${fmtVal(lo)}–${fmtVal(hi)}${unit}`;
+  }
+  return `${name} ${FILTER_OP_SYMBOLS[rule.op]} ${fmtVal(rule.value)}${unit}`;
+}
+
+interface FilterCacheEntry {
+  inputs: Float64Array[];
+  data: Float64Array;
+  summary: string;
+}
+
+const FILTER_CACHE_PER_ARRAY = 8;
+const filterCache = new WeakMap<Float64Array, Map<string, FilterCacheEntry>>();
+
+function applyCurveFilters(
+  baseData: Float64Array,
+  rules: readonly PlotFilterRule[] | undefined,
+  src: ViewerSources,
+  measured: readonly Curve[],
+  computed: readonly ComputedCurve[],
+): { data: Float64Array; filterSummary?: string } {
+  if (!rules?.length) return { data: baseData };
+  const active: { rule: PlotFilterRule; source: FilterSource }[] = [];
+  for (const rule of rules) {
+    if (!rule.enabled) continue;
+    const resolved = resolveFilterSource(rule.curve, src, measured, computed);
+    if (resolved && resolved.data.length === baseData.length) active.push({ rule, source: resolved });
+  }
+  if (!active.length) return { data: baseData };
+
+  const inputs = active.map((a) => a.source.data);
+  const cacheKey = JSON.stringify(
+    active.map((a) => [a.rule.curve, a.rule.op, a.rule.value, a.rule.max ?? null, a.source.name, a.source.unit, a.source.isFlag]),
+  );
+  let byKey = filterCache.get(baseData);
+  if (!byKey) filterCache.set(baseData, (byKey = new Map()));
+  const hit = byKey.get(cacheKey);
+  if (hit && hit.inputs.length === inputs.length && hit.inputs.every((arr, i) => arr === inputs[i])) {
+    byKey.delete(cacheKey);
+    byKey.set(cacheKey, hit);
+    return { data: hit.data, filterSummary: hit.summary };
+  }
+
+  const n = baseData.length;
+  const filtered = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    let ok = true;
+    for (let r = 0; r < active.length; r++) {
+      const a = active[r]!;
+      if (!matchesFilterRule(a.source.data[i]!, a.rule)) {
+        ok = false;
+        break;
+      }
+    }
+    filtered[i] = ok ? baseData[i]! : NaN;
+  }
+  const summary = active.map((a) => formatViewerFilterRule(a.rule, a.source)).join(' · ');
+  byKey.set(cacheKey, { inputs, data: filtered, summary });
+  while (byKey.size > FILTER_CACHE_PER_ARRAY) byKey.delete(byKey.keys().next().value!);
+  return { data: filtered, filterSummary: summary };
+}
+
 // ── estilo ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
 function merge(...layers: (CurveDisplayOverride | undefined)[]): CurveDisplayOverride {
@@ -214,13 +368,14 @@ function merge(...layers: (CurveDisplayOverride | undefined)[]): CurveDisplayOve
 }
 
 function makeCurve(
-  base: { key: string; name: string; role: RoleId | null; unit: UnitId; origin: 'measured' | 'prepared' | 'computed'; alternative: boolean; data: Float64Array; moduleId?: string; curveId?: string; title: string },
+  base: { key: string; name: string; role: RoleId | null; unit: UnitId; origin: 'measured' | 'prepared' | 'computed'; alternative: boolean; data: Float64Array; moduleId?: string; curveId?: string; title: string; filterSummary?: string },
   catalog: RoleCatalog,
   track: TrackSpec,
   layers: CurveDisplayOverride,
   variant: PaletteVariant = 'modern',
   /** Grosor elegido por el usuario (override de rol o de curva): gana al tope del perfil clásico. */
   userWidth?: number,
+  fallbackData?: Float64Array,
 ): ResolvedCurve | null {
   if (layers.hidden) return null;
   const light = curveStyle(base.role, 'light', catalog, base.name, variant);
@@ -232,8 +387,9 @@ function makeCurve(
   let kind = pick('kind', layers.scale) ?? 'linear';
   let min = pick('min', layers.min);
   let max = pick('max', layers.max);
+  const axisData = fallbackData ?? base.data;
   if (min === undefined || max === undefined) {
-    const r = dataRange(base.data);
+    const r = dataRange(axisData) ?? dataRange(base.data);
     min ??= r?.min ?? 0;
     max ??= r?.max ?? 1;
   }
@@ -242,16 +398,17 @@ function makeCurve(
     // Se conserva la escala log pedida: un mínimo ≤ 0 (GR 0–150 pasada a log, RT con min 0) se reemplaza por el
     // primero válido (rol → pista → década de los datos), nunca se cae a lineal sin avisar.
     const positive = (v: number | undefined) => (v !== undefined && v > 0 ? v : undefined);
-    if (!(max! > 0)) max = positive(fromRole.max) ?? positive(fromTrack.max) ?? dataRange(base.data)?.max ?? 1;
+    const rangeData = dataRange(axisData) ? axisData : base.data;
+    if (!(max! > 0)) max = positive(fromRole.max) ?? positive(fromTrack.max) ?? dataRange(rangeData)?.max ?? 1;
     if (!(min! > 0) || !(min! < max!)) {
       const cand = [positive(fromRole.min), positive(fromTrack.min)].find((v) => v !== undefined && v < max!);
-      min = cand ?? logFloor(base.data, max!);
+      min = cand ?? logFloor(rangeData, max!);
     }
   }
   let axis = validScale({ kind, min: min!, max: max!, reversed });
   if (!axis) {
     // Lineal con min ≥ max: se ensancha al rango de los datos.
-    const r = dataRange(base.data);
+    const r = dataRange(axisData) ?? dataRange(base.data);
     kind = 'linear';
     axis = validScale({ kind, min: Math.min(min!, r?.min ?? min!), max: Math.max(max!, r?.max ?? max! + 1), reversed }) ?? { kind: 'linear', min: 0, max: 1, reversed };
   }
@@ -316,13 +473,27 @@ export function resolveTracks(fullLayout: readonly TrackSpec[], src: ViewerSourc
       hide(track, { key, name: c.mnemonic, role, curveId: c.id, origin });
       return null;
     }
+    const rawTitle = (roleLabel ? `${c.mnemonic} — ${roleLabel}` : c.mnemonic) + (origin === 'prepared' ? ' · Preparada' : '');
+    const { data: filteredData, filterSummary } = applyCurveFilters(data, layers.filters, src, measured, computed);
     return makeCurve(
-      { key, name: c.mnemonic, role, unit, origin, alternative, data, curveId: c.id, title: (roleLabel ? `${c.mnemonic} — ${roleLabel}` : c.mnemonic) + (origin === 'prepared' ? ' · Preparada' : '') },
+      {
+        key,
+        name: c.mnemonic,
+        role,
+        unit,
+        origin,
+        alternative,
+        data: filteredData,
+        curveId: c.id,
+        title: filterSummary ? `${rawTitle} · Filtro: ${filterSummary}` : rawTitle,
+        ...(filterSummary ? { filterSummary } : {}),
+      },
       catalog,
       track,
       layers,
       variant,
       user.width,
+      data,
     );
   };
   const computedCurve = (c: ComputedCurve, track: TrackSpec, tpl?: CurveDisplayOverride, explicitModule = false) => {
@@ -339,20 +510,33 @@ export function resolveTracks(fullLayout: readonly TrackSpec[], src: ViewerSourc
       hide(track, { key, name, role: c.port, origin: 'computed' });
       return null;
     }
-    const title = userFlag
+    const rawTitle = userFlag
       ? `${def?.label ?? c.label} (bandera de usuario)`
       : explicitModule
         ? `${def?.label ?? c.label} · ${c.label}${c.active ? ' (alimenta la cadena)' : ' (para comparar)'}`
         : c.active
           ? `${def?.label ?? c.label} (calculada)`
           : `${def?.label ?? c.label} · alternativa (${c.label}): calculada para comparar, no alimenta la cadena`;
+    const { data: filteredData, filterSummary } = applyCurveFilters(c.data, layers.filters, src, measured, computed);
     return makeCurve(
-      { key, name, role: c.port, unit: c.unit ?? def?.unit ?? 'unitless', origin: 'computed', alternative, data: c.data, moduleId: c.moduleId, title },
+      {
+        key,
+        name,
+        role: c.port,
+        unit: c.unit ?? def?.unit ?? 'unitless',
+        origin: 'computed',
+        alternative,
+        data: filteredData,
+        moduleId: c.moduleId,
+        title: filterSummary ? `${rawTitle} · Filtro: ${filterSummary}` : rawTitle,
+        ...(filterSummary ? { filterSummary } : {}),
+      },
       catalog,
       track,
       layers,
       variant,
       userWidth,
+      c.data,
     );
   };
   /** Entrada de una pila: la calculada activa gana a la medida (en unidad canónica). */

@@ -1,3 +1,4 @@
+import { RESERVED_FORMULA_IDENTIFIERS } from '../../petro/formula';
 import { FORMULA_NAME, sanitizeFormulas, formulaModuleId, type CurveFormula } from '../formulas';
 import type { Interpretation } from '../interpretation';
 import type { Registry } from '../registry';
@@ -8,6 +9,7 @@ export function withCurveFormula(
 ): Interpretation {
   const { mnemonic } = formula;
   if (!FORMULA_NAME.test(mnemonic)) throw new Error('Usá de 1 a 32 caracteres para el mnemónico. Empezá con una letra y seguí con letras, números o guiones bajos.');
+  if (RESERVED_FORMULA_IDENTIFIERS.has(mnemonic)) throw new Error(`El nombre ${mnemonic} está reservado para una función u operador.`);
   const formulas = sanitizeFormulas(
     [...(current.formulas ?? []).filter(f => f.mnemonic !== mnemonic), formula],
     message => { throw new Error(message); },

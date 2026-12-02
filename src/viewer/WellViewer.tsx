@@ -1303,7 +1303,7 @@ export function WellViewer(props: WellViewerProps) {
         label: track && track.kind === 'curves' ? `Editar la pista «${track.title}»…` : 'Editar la pista…',
         icon: 'tracks',
         disabled: !curve || !p.onEditCurve,
-        ...(curve ? { description: `${curve.name}: escala, color y trazo` } : { description: 'Solo en las pistas de curvas' }),
+        ...(curve ? { description: `${curve.name}: escala, color, trazo y filtros` } : { description: 'Solo en las pistas de curvas' }),
         onSelect: () => {
           if (!curve || !track || !p.onEditCurve) return;
           const row = headsRef.current?.querySelector<HTMLElement>(`.wv-head[data-track-id="${CSS.escape(track.id)}"] [data-curve-key="${CSS.escape(curve.key)}"]`);
@@ -1479,6 +1479,7 @@ export function WellViewer(props: WellViewerProps) {
   const legend = (t: ResolvedTrack, c: ResolvedCurve, where: 'head' | 'pop', sharedScale = false) => {
     const k = `${t.id}|${c.key}${where === 'pop' ? '|pop' : ''}`;
     const classicRow = classic && c.kind === 'line';
+    const tag = c.alternative && c.filterSummary ? 'alt. · filtrada' : c.alternative ? 'alternativa' : c.filterSummary ? 'filtrada' : undefined;
     const body = (
       <CurveLegend
         role={c.role}
@@ -1488,7 +1489,7 @@ export function WellViewer(props: WellViewerProps) {
         curveStyle={c.styles[theme]}
         scale={c.kind === 'line' && !sharedScale}
         scaleTag={false}
-        {...(c.alternative ? { tag: 'alternativa' } : {})}
+        {...(tag ? { tag } : {})}
         title={c.wrap ? `${c.title} · con curva de respaldo` : c.title}
         value={<span ref={readoutRef(k)} />}
       />
@@ -1508,7 +1509,7 @@ export function WellViewer(props: WellViewerProps) {
         className="wv-legend"
         data-curve-key={c.key}
         aria-haspopup="dialog"
-        aria-label={`${c.name}${c.alternative ? ', alternativa' : ''}: editar escala y color${edit ? '. Alt y flechas la mueven' : ''}`}
+        aria-label={`${c.name}${c.alternative ? ', alternativa' : ''}${c.filterSummary ? `, filtrada (${c.filterSummary})` : ''}: editar escala y color${edit ? '. Alt y flechas la mueven' : ''}`}
         {...(edit ? { 'aria-keyshortcuts': 'Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight' } : {})}
         onPointerDown={edit ? (e) => edit.onCurvePointerDown(e, t, c) : undefined}
         onClick={(e) => open(e.currentTarget)}

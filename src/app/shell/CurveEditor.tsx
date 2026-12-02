@@ -5,15 +5,22 @@
  * se guarda al momento (el visor se redibuja en vivo); uno inválido queda en el campo con el motivo.
  * Lógica pura y validación: src/viewer/curveEdit.ts. docs/decisiones/0005-visor-multipista.md, D11.
  */
-import { useState, type RefObject } from 'react';
+import { useMemo, useState, type RefObject } from 'react';
 import type { CurveDisplayOverride, LineStyleId, ScaleKind } from '../../core/display';
 import { setCurveDisplay, setRoleDisplay } from '../../core/state/project';
 import { isUserFlagRole } from '../../core/userFlags';
 import { registry } from '../../modules';
-import { Button, Callout, ColorPicker, Field, IconButton, NumberField, Popover, SegmentedControl, Select, Switch, useResolvedTheme } from '../../ui';
+import { PlotFilterControls } from '../../plots/FilterControls';
+import { evaluatePlotFilters } from '../../plots/filters';
+import { withUserFlagCatalog } from '../../plots/userFlags';
+import { Button, Callout, ColorPicker, Field, IconButton, NumberField, Popover, SegmentedControl, Select, Switch, formatNumber, useResolvedTheme } from '../../ui';
 import { defaultScope, patchOverride, scopeOptions, scaleEditStep, shadowedFields, validateScale, validateWidth, WIDTH_RANGE, type EditScope, type ScaleDraft } from '../../viewer/curveEdit';
 import { logFloor, type ResolvedCurve } from '../../viewer/resolve';
-import { useProject } from '../store/project';
+import { computedCurves, computedRoleCatalog } from '../computed';
+import { plotContextOf } from '../plots/context';
+import { effectiveWell } from '../preparation/data';
+import { selectActiveEntry, useProject } from '../store/project';
+import { useResults } from '../store/results';
 import './curve-editor.css';
 
 const LINES: { value: LineStyleId; label: string }[] = [
@@ -32,7 +39,10 @@ const FIELD_NAMES: Partial<Record<keyof CurveDisplayOverride, string>> = {
   line: 'trazo',
   width: 'grosor',
   wrap: 'respaldo',
+  filters: 'filtros',
 };
+
+const fmtFilterNum = (v: number) => formatNumber(v, { significant: 3 });
 
 export interface CurveEditorProps {
   wellId: string;
@@ -44,6 +54,8 @@ export interface CurveEditorProps {
 export function CurveEditor({ wellId, curve, anchorRef, onClose }: CurveEditorProps) {
   const theme = useResolvedTheme();
   const display = useProject((s) => s.project.display);
+  const entry = useProject(selectActiveEntry);
+  const result = useResults((s) => s.result);
   const commit = useProject((s) => s.commit);
   const [scope, setScope] = useState<EditScope>(() => defaultScope(curve));
   const [draft, setDraft] = useState<ScaleDraft | null>(null);
@@ -58,11 +70,31 @@ export function CurveEditor({ wellId, curve, anchorRef, onClose }: CurveEditorPr
   const style = curve.styles[theme];
   const subjectFor = (sc: EditScope) => (sc === 'curve' ? curve.name : userFlag ? `la bandera «${curve.name}»` : `las ${curve.role}`);
 
-  const write = (patch: Partial<Record<keyof CurveDisplayOverride, unknown>>, what: 'escala' | 'sentido' | 'color' | 'trazo' | 'grosor' | 'respaldo' | 'ocultar') => {
+  const plotCtx = useMemo(() => {
+    if (!entry || entry.well.id !== wellId) return null;
+    const well = effectiveWell(entry.well, result);
+    const computed = computedCurves(result, well);
+    const baseCtx = plotContextOf(well, entry.interpretation, computed);
+    return {
+      ...baseCtx,
+      catalog: withUserFlagCatalog(computedRoleCatalog(computed), entry.interpretation.userFlags),
+    };
+  }, [entry, wellId, result]);
+
+  const evaluatedFilters = useMemo(
+    () => (plotCtx ? evaluatePlotFilters(plotCtx, current?.filters, undefined, fmtFilterNum) : null),
+    [plotCtx, current?.filters],
+  );
+
+  const write = (
+    patch: Partial<Record<keyof CurveDisplayOverride, unknown>>,
+    what: 'escala' | 'sentido' | 'color' | 'trazo' | 'grosor' | 'respaldo' | 'ocultar' | 'filtro',
+    customLabel?: string,
+  ) => {
     const next = patchOverride(current, patch);
     // Se lee en «Deshacer: Cambiar escala de GR» / «Se deshizo: Ocultar las RT».
     const subject = subjectFor(scope);
-    const label = what === 'ocultar' ? `Ocultar ${subject}` : `Cambiar ${what} de ${subject}`;
+    const label = customLabel ? `${customLabel} (${subject})` : what === 'ocultar' ? `Ocultar ${subject}` : `Cambiar ${what} de ${subject}`;
     commit(label, (p) => (scope === 'curve' && curve.curveId ? setCurveDisplay(p, wellId, curve.curveId, next) : curve.role ? setRoleDisplay(p, curve.role, next) : p));
   };
 
@@ -99,7 +131,7 @@ export function CurveEditor({ wellId, curve, anchorRef, onClose }: CurveEditorPr
   const widthError = widthDraft !== null ? validateWidth(widthDraft) : null;
 
   return (
-    <Popover open anchorRef={anchorRef} onClose={onClose} label={`Escala y color de ${curve.name}`} width={320} className="ce">
+    <Popover open anchorRef={anchorRef} onClose={onClose} label={`Escala, color y filtros de ${curve.name}`} width={360} className="ce">
       <div className="ce__head">
         <div className="ce__titles">
           <span className="ce__name" style={{ color: style.color }}>
@@ -109,6 +141,7 @@ export function CurveEditor({ wellId, curve, anchorRef, onClose }: CurveEditorPr
             {userFlag ? '' : curve.alternative ? 'Alternativa · ' : curve.origin === 'computed' ? 'Calculada · ' : curve.origin === 'prepared' ? 'Preparada · ' : ''}
             {roleLabel ?? 'sin rol'}
             {unit ? ` · ${unit}` : ''}
+            {curve.filterSummary ? ' · Filtrada' : ''}
           </span>
         </div>
         <IconButton icon="x" size="sm" label="Cerrar" onClick={onClose} />
@@ -213,6 +246,18 @@ export function CurveEditor({ wellId, curve, anchorRef, onClose }: CurveEditorPr
           label="Curva de respaldo"
           description={effective.scale === 'log' ? 'Solo en escala lineal.' : 'Lo que pasa del máximo vuelve a entrar corrido un ancho de escala.'}
         />
+
+        {plotCtx && evaluatedFilters && (
+          <div className="ce__filters" data-testid="curve-editor-filters">
+            <PlotFilterControls
+              ctx={plotCtx}
+              rules={current?.filters}
+              evaluated={evaluatedFilters}
+              title="Filtrar por otra curva"
+              onChange={(next, label) => write({ filters: next }, 'filtro', label)}
+            />
+          </div>
+        )}
 
         {shadowed.length > 0 && (
           <Callout

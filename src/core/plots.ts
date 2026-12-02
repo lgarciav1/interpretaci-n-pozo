@@ -9,8 +9,32 @@
  * fuente activa de ese rol: sigue al método elegido).
  */
 
-/** Clave de curva de un gráfico: `m:<curva>` (medida) o `r:<ROL>` (fuente activa del rol). */
+/** Clave de curva o serie especial de un gráfico: `m:<curva>`, `r:<ROL>` o clave de profundidad (`d:MD`, `d:TVDSS`). */
 export type PlotCurveKey = string;
+
+export const DEPTH_MD_KEY = 'd:MD' as const;
+export const DEPTH_TVDSS_KEY = 'd:TVDSS' as const;
+export type DepthFilterKey = typeof DEPTH_MD_KEY | typeof DEPTH_TVDSS_KEY;
+export const isDepthFilterKey = (v: unknown): v is DepthFilterKey => v === DEPTH_MD_KEY || v === DEPTH_TVDSS_KEY;
+
+/** Sugiere un intervalo interior limpio (25 %–75 %) sobre un vector de profundidades. */
+export function defaultDepthSpan(values: ArrayLike<number>): { lo: number; hi: number } | null {
+  let min = Infinity;
+  let max = -Infinity;
+  for (let i = 0; i < values.length; i++) {
+    const v = values[i]!;
+    if (!Number.isFinite(v)) continue;
+    if (v < min) min = v;
+    if (v > max) max = v;
+  }
+  if (!(max > min)) return Number.isFinite(min) ? { lo: min, hi: min } : null;
+  const span = max - min;
+  const step = span >= 10 ? 0.5 : 0.1;
+  const snap = (x: number) => Math.round(Math.max(min, Math.min(max, Math.round(x / step) * step)) * 100) / 100;
+  const lo = snap(min + span * 0.25);
+  const hi = snap(min + span * 0.75);
+  return { lo: Math.min(lo, hi), hi: Math.max(lo, hi) };
+}
 
 /** Escala de un eje: automática (según el rol: log para resistividades y permeabilidad), o forzada. */
 export type AxisScaleChoice = 'auto' | 'linear' | 'log';
@@ -39,6 +63,38 @@ export interface PlotFilterRule {
   /** Extremo superior solo cuando `op === 'between'`. */
   max?: number;
   enabled: boolean;
+}
+
+/**
+ * Evalúa una regla de filtro en lógica 3-valuada: `1` si pasa, `0` si no pasa, `NaN` si el valor no es finito.
+ */
+export function evalFilterRule3Val(v: number, rule: Pick<PlotFilterRule, 'op' | 'value' | 'max'>): number {
+  if (!Number.isFinite(v)) return NaN;
+  switch (rule.op) {
+    case 'le':
+      return v <= rule.value ? 1 : 0;
+    case 'lt':
+      return v < rule.value ? 1 : 0;
+    case 'ge':
+      return v >= rule.value ? 1 : 0;
+    case 'gt':
+      return v > rule.value ? 1 : 0;
+    case 'between': {
+      const hiVal = rule.max ?? rule.value;
+      const lo = Math.min(rule.value, hiVal);
+      const hi = Math.max(rule.value, hiVal);
+      return v >= lo && v <= hi ? 1 : 0;
+    }
+    case 'eq':
+      return Math.abs(v - rule.value) <= 1e-9 ? 1 : 0;
+    case 'neq':
+      return Math.abs(v - rule.value) > 1e-9 ? 1 : 0;
+  }
+}
+
+/** Evalúa si un valor numérico cumple una regla de filtro. Los `NaN` / no finitos no pasan nunca. */
+export function matchesFilterRule(v: number, rule: Pick<PlotFilterRule, 'op' | 'value' | 'max'>): boolean {
+  return evalFilterRule3Val(v, rule) === 1;
 }
 
 export interface HistogramConfig {
@@ -164,6 +220,7 @@ export const HISTOGRAM_BINS = { min: 3, max: 200 } as const;
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const isKey = (v: unknown): v is string => typeof v === 'string' && /^(m|r):.+/.test(v);
+const isFilterKey = (v: unknown): v is PlotCurveKey => isKey(v) || isDepthFilterKey(v);
 const scaleOf = (v: unknown): AxisScaleChoice => (v === 'linear' || v === 'log' ? v : 'auto');
 const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((s): s is string => typeof s === 'string' && s.length > 0) : []);
 const bool = (v: unknown, d: boolean) => (typeof v === 'boolean' ? v : d);
@@ -179,7 +236,7 @@ function sanitizeRange(v: unknown): [number, number] | undefined {
   return Array.isArray(v) && v.length === 2 && isNum(v[0]) && isNum(v[1]) && v[1] > v[0] ? [v[0], v[1]] : undefined;
 }
 
-function sanitizeFilters(v: unknown): PlotFilterRule[] | undefined {
+export function sanitizeFilters(v: unknown): PlotFilterRule[] | undefined {
   if (!Array.isArray(v)) return undefined;
   const out: PlotFilterRule[] = [];
   const seen = new Set<string>();
@@ -190,7 +247,7 @@ function sanitizeFilters(v: unknown): PlotFilterRule[] | undefined {
     const op = item['op'];
     const value = item['value'];
     if (typeof id !== 'string' || id.length === 0 || seen.has(id)) continue;
-    if (!isKey(curve) || !PLOT_FILTER_OPS.includes(op as PlotFilterOp) || !isNum(value)) continue;
+    if (!isFilterKey(curve) || !PLOT_FILTER_OPS.includes(op as PlotFilterOp) || !isNum(value)) continue;
     const enabled = bool(item['enabled'], true);
     if (op === 'between') {
       const max = item['max'];

@@ -3,7 +3,8 @@
 .ce__titles { display: flex; flex-direction: column; flex: 1; min-width: 0; gap: 1px; }
 .ce__name { overflow: hidden; font-size: var(--text-lg); font-weight: var(--weight-semibold); letter-spacing: var(--tracking-tight); text-overflow: ellipsis; white-space: nowrap; }
 .ce__sub { color: var(--color-text-muted); font-size: var(--text-xs); }
-.ce__body { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3) var(--space-4); }
+.ce__body { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3) var(--space-4); max-height: min(68vh, 540px); overflow-y: auto; }
+.ce__filters { padding-top: var(--space-2); border-top: 1px solid var(--color-border-subtle); }
 .ce__note { margin: calc(var(--space-2) * -1) 0 0; color: var(--color-text-subtle); font-size: var(--text-xs); }
 .ce__row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .ce__grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2-5); align-items: start; }

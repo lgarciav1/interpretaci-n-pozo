@@ -8,10 +8,13 @@ import type { ClientResult } from '../../core/engine/client';
 import type { Interpretation } from '../../core/interpretation';
 import { resolveParamsForModule } from '../../core/module';
 import { paramScope, paramStorageKey, type NumberParamSpec } from '../../core/params';
+import { DEPTH_MD_KEY } from '../../core/plots';
+import { selectDataCurves } from '../../core/preparation/projection';
 import { setParam, type Project } from '../../core/state/project';
 import { convert, convertArray, sameDimension, type UnitId } from '../../core/units';
 import { layoutZones, sampleThickness, type Well, type ZoneSpan } from '../../core/well';
-import { hasPermCutoff, netReservoirFlagK, type Cutoffs } from '../../petro/cutoffs';
+import { hasPermCutoff, netReservoirFlagExtra, type Cutoffs, type ExtraCutoffRule } from '../../petro/cutoffs';
+import { registry } from '..';
 import {
   CUTOFF_STABILITY_HALF,
   SURFACE_PAIRS,
@@ -194,6 +197,78 @@ function toResolvedParams(raw: Record<string, string | number | boolean>): Resol
   };
 }
 
+function resolveExtraCutoffRules(
+  well: Readonly<Well>,
+  interpretation: Readonly<Interpretation>,
+  result: ClientResult | null,
+  zoneId: string | null,
+): ExtraCutoffRule[] | undefined {
+  const rules = interpretation.cutoffFilters;
+  if (!rules?.length) return undefined;
+  const active = rules.filter((r) => r.enabled && (r.zoneId === undefined || r.zoneId === zoneId));
+  if (active.length === 0) return undefined;
+
+  const n = well.depth.values.length;
+  const eligible = selectDataCurves(well.curves, interpretation, registry.tools).eligible;
+  const eligibleById = new Map(eligible.map((c) => [c.id, c]));
+  const current = result?.wellId === well.id ? result : null;
+  const formulaUnits = new Map((interpretation.formulas ?? []).map((f) => [f.mnemonic, f.unit]));
+  const canonicalUnitOf = (role: string): UnitId | undefined =>
+    registry.roles.has(role) ? registry.roles.unitOf(role) : formulaUnits.get(role);
+
+  const cache = new Map<string, Float64Array | undefined>();
+  const resolveFilterCurve = (key: string): Float64Array | undefined => {
+    if (key === DEPTH_MD_KEY) return well.depth.values;
+    if (cache.has(key)) return cache.get(key);
+    let data: Float64Array | undefined;
+    if (key.startsWith('m:')) {
+      const c = eligibleById.get(key.slice(2));
+      if (c && c.data.length === n) {
+        const target = c.role ? canonicalUnitOf(c.role) : undefined;
+        data = target ? convertSafe(c.data, c.unit, target) : c.data;
+      }
+    } else {
+      const role = key.slice(2);
+      const target = canonicalUnitOf(role);
+      const src = current?.sources[role];
+      if (src?.kind === 'module') {
+        const out =
+          current!.outputs.find((o) => o.kind === 'curve' && o.port === role && o.moduleId === src.moduleId) ??
+          current!.outputs.find((o) => o.kind === 'curve' && o.port === role && o.active);
+        if (out && out.value instanceof Float64Array && out.value.length === n) {
+          data = target ? convertSafe(out.value, out.unit, target) : out.value;
+        }
+      } else if (src?.kind === 'curve') {
+        const c = eligibleById.get(src.curveId);
+        if (c && c.data.length === n) {
+          data = target ? convertSafe(c.data, c.unit, target) : c.data;
+        }
+      }
+      if (!data) {
+        const activeOut = current?.outputs.find((o) => o.kind === 'curve' && o.active && o.port === role);
+        if (activeOut && activeOut.value instanceof Float64Array && activeOut.value.length === n) {
+          data = target ? convertSafe(activeOut.value, activeOut.unit, target) : activeOut.value;
+        } else {
+          const measured = eligible.find((c) => c.role === role && c.data.length === n);
+          if (measured) {
+            data = target ? convertSafe(measured.data, measured.unit, target) : measured.data;
+          }
+        }
+      }
+    }
+    cache.set(key, data);
+    return data;
+  };
+
+  return active.map((r) => ({
+    data: resolveFilterCurve(r.curve),
+    op: r.op,
+    value: r.value,
+    ...(r.max !== undefined ? { max: r.max } : {}),
+    stage: r.stage,
+  }));
+}
+
 function isClassifiedInRange(
   vsh: ArrayLike<number>,
   phi: ArrayLike<number>,
@@ -201,12 +276,11 @@ function isClassifiedInRange(
   c: Cutoffs,
   start: number,
   end: number,
+  extraRules?: readonly ExtraCutoffRule[],
 ): boolean {
-  const kCut = hasPermCutoff(c);
-  const permMin = kCut ? c.permMin : NaN;
   for (let i = start; i < end; i++) {
     const kv = perm ? perm[i]! : NaN;
-    if (!Number.isNaN(netReservoirFlagK(vsh[i]!, phi[i]!, kv, c.vshMax, c.phiMin, permMin))) return true;
+    if (!Number.isNaN(netReservoirFlagExtra(vsh[i]!, phi[i]!, kv, c, extraRules, i))) return true;
   }
   return false;
 }
@@ -307,7 +381,8 @@ export function buildCutoffSurfaceView(opts: BuildSurfaceOptions): CutoffSurface
   const clampAxis = (val: number, range: { min: number; max: number }) => (val < range.min ? range.min : val > range.max ? range.max : val);
 
   if (spans.length === 0) {
-    const surf: Surface2D = cutoffSurface2D(vsh, phi, sw, thickness, globalParams.cutoffs, pair.id, xGrid, yGrid, [{ start: 0, end: n }], perm);
+    const extra = resolveExtraCutoffRules(well, interpretation, result, null);
+    const surf: Surface2D = cutoffSurface2D(vsh, phi, sw, thickness, globalParams.cutoffs, pair.id, xGrid, yGrid, [{ start: 0, end: n }], perm, extra);
     const nanGrid = new Float64Array(size).fill(NaN);
     raw = {
       netRes: surf.netRes,
@@ -323,13 +398,14 @@ export function buildCutoffSurfaceView(opts: BuildSurfaceOptions): CutoffSurface
       if (m === 'ooip' || m === 'ogip') return NaN;
       const xVal = clampAxis(xCurrent + dx, xRange);
       const yVal = clampAxis(yCurrent + dy, yRange);
-      return evalCutoffPairPoint(vsh, phi, sw, thickness, globalParams.cutoffs, pair.id, xVal, yVal, [{ start: 0, end: n }], perm)[m];
+      return evalCutoffPairPoint(vsh, phi, sw, thickness, globalParams.cutoffs, pair.id, xVal, yVal, [{ start: 0, end: n }], perm, extra)[m];
     };
   } else if (activeZone) {
     const zp = zoneParams.get(activeZone.id)!;
     const seal = activeZone.kind === 'seal';
-    const ok = isClassifiedInRange(vsh, phi, perm, zp.cutoffs, activeZone.start, activeZone.end);
-    const surf = cutoffSurface2D(vsh, phi, sw, thickness, zp.cutoffs, pair.id, xGrid, yGrid, [{ start: activeZone.start, end: activeZone.end }], perm);
+    const extra = resolveExtraCutoffRules(well, interpretation, result, activeZone.id);
+    const ok = isClassifiedInRange(vsh, phi, perm, zp.cutoffs, activeZone.start, activeZone.end, extra);
+    const surf = cutoffSurface2D(vsh, phi, sw, thickness, zp.cutoffs, pair.id, xGrid, yGrid, [{ start: activeZone.start, end: activeZone.end }], perm, extra);
     const netRes = new Float64Array(size);
     const netPay = new Float64Array(size);
     const hphiShPay = new Float64Array(size);
@@ -365,7 +441,7 @@ export function buildCutoffSurfaceView(opts: BuildSurfaceOptions): CutoffSurface
       }
       const xVal = clampAxis(xCurrent + dx, xRange);
       const yVal = clampAxis(yCurrent + dy, yRange);
-      const pt = evalCutoffPairPoint(vsh, phi, sw, thickness, zp.cutoffs, pair.id, xVal, yVal, [{ start: activeZone.start, end: activeZone.end }], perm);
+      const pt = evalCutoffPairPoint(vsh, phi, sw, thickness, zp.cutoffs, pair.id, xVal, yVal, [{ start: activeZone.start, end: activeZone.end }], perm, extra);
       if (m === 'netPay' || m === 'hphiShPay') return pt[m];
       const vol = zoneVolumeScalar(activeZone, zp, ok, pt.hphiShPay);
       return m === 'ooip' ? vol.ooip : vol.ogip;
@@ -374,9 +450,10 @@ export function buildCutoffSurfaceView(opts: BuildSurfaceOptions): CutoffSurface
     // Vista Total: suma zonas exactamente con la lógica `Acc` de `cutoff-sensitivity/index.ts`.
     const zoneSurfs = spans.map((z) => {
       const zp = zoneParams.get(z.id)!;
-      const ok = isClassifiedInRange(vsh, phi, perm, zp.cutoffs, z.start, z.end);
-      const surf = cutoffSurface2D(vsh, phi, sw, thickness, zp.cutoffs, pair.id, xGrid, yGrid, [{ start: z.start, end: z.end }], perm);
-      return { z, zp, ok, surf };
+      const extra = resolveExtraCutoffRules(well, interpretation, result, z.id);
+      const ok = isClassifiedInRange(vsh, phi, perm, zp.cutoffs, z.start, z.end, extra);
+      const surf = cutoffSurface2D(vsh, phi, sw, thickness, zp.cutoffs, pair.id, xGrid, yGrid, [{ start: z.start, end: z.end }], perm, extra);
+      return { z, zp, ok, surf, extra };
     });
 
     const netRes = new Float64Array(size);
@@ -453,11 +530,11 @@ export function buildCutoffSurfaceView(opts: BuildSurfaceOptions): CutoffSurface
       let anyUnknown = false;
       let anyKnown = false;
 
-      for (const { z, zp, ok } of zoneSurfs) {
+      for (const { z, zp, ok, extra } of zoneSurfs) {
         const xZone = clampAxis(readCut(zp.cutoffs, pair.xVar) + dx, xRange);
         const yZone = clampAxis(readCut(zp.cutoffs, pair.yVar) + dy, yRange);
         const pt = ok
-          ? evalCutoffPairPoint(vsh, phi, sw, thickness, zp.cutoffs, pair.id, xZone, yZone, [{ start: z.start, end: z.end }], perm)
+          ? evalCutoffPairPoint(vsh, phi, sw, thickness, zp.cutoffs, pair.id, xZone, yZone, [{ start: z.start, end: z.end }], perm, extra)
           : { netRes: NaN, netPay: NaN, hphiShPay: NaN, noDataPay: NaN };
         const vol = zoneVolumeScalar(z, zp, ok, pt.hphiShPay);
         if (Number.isFinite(vol.ooip)) { accOoip += vol.ooip; ooipN++; }
@@ -664,10 +741,11 @@ export function evaluateCutoffScenario(opts: {
     ...(changes.sw !== undefined && (!zId || !hasZoneOverride(zId, 'swCutoff')) ? { swMax: changes.sw } : {}),
   });
 
-  const evalForCutoffs = (span: Pick<ZoneSpan, 'start' | 'end'>, c: Cutoffs) => {
-    const ok = isClassifiedInRange(vsh, phi, perm, c, span.start, span.end);
+  const evalForCutoffs = (span: Pick<ZoneSpan, 'start' | 'end'>, c: Cutoffs, targetZoneId: string | null) => {
+    const extra = resolveExtraCutoffRules(well, interpretation, result, targetZoneId);
+    const ok = isClassifiedInRange(vsh, phi, perm, c, span.start, span.end, extra);
     if (!ok) return { ok: false, netRes: NaN, netPay: NaN, hphiShPay: NaN, noDataPay: NaN };
-    const pt = evalCutoffPairPoint(vsh, phi, sw, thickness, c, 'phi-sw', c.phiMin, c.swMax, [span], perm);
+    const pt = evalCutoffPairPoint(vsh, phi, sw, thickness, c, 'phi-sw', c.phiMin, c.swMax, [span], perm, extra);
     return { ok: true, ...pt };
   };
 
@@ -690,8 +768,8 @@ export function evaluateCutoffScenario(opts: {
   const proposedRefCutoffs = applyChangesFor(null, refCutoffs);
 
   if (spans.length === 0) {
-    const b = evalForCutoffs({ start: 0, end: n }, refCutoffs);
-    const p = evalForCutoffs({ start: 0, end: n }, proposedRefCutoffs);
+    const b = evalForCutoffs({ start: 0, end: n }, refCutoffs, null);
+    const p = evalForCutoffs({ start: 0, end: n }, proposedRefCutoffs, null);
     baseNetRes = b.netRes;
     baseNetPay = b.netPay;
     baseHphi = b.hphiShPay;
@@ -702,8 +780,8 @@ export function evaluateCutoffScenario(opts: {
     propNoData = p.noDataPay;
   } else if (activeZone) {
     const zp = toResolvedParams(resolved.byZone.get(activeZone.id) ?? resolved.global);
-    const b = evalForCutoffs(activeZone, zp.cutoffs);
-    const p = evalForCutoffs(activeZone, proposedRefCutoffs);
+    const b = evalForCutoffs(activeZone, zp.cutoffs, activeZone.id);
+    const p = evalForCutoffs(activeZone, proposedRefCutoffs, activeZone.id);
     baseNetRes = b.netRes;
     baseNetPay = b.netPay;
     baseHphi = b.hphiShPay;
@@ -736,7 +814,7 @@ export function evaluateCutoffScenario(opts: {
       for (const z of spans) {
         const zp = toResolvedParams(resolved.byZone.get(z.id) ?? resolved.global);
         const c = useProposed ? applyChangesFor(z.id, zp.cutoffs) : zp.cutoffs;
-        const r = evalForCutoffs(z, c);
+        const r = evalForCutoffs(z, c, z.id);
         const vol = zoneVolumeScalar(z, zp, r.ok, r.hphiShPay);
         if (Number.isFinite(vol.ooip)) { accOoip += vol.ooip; ooipN++; }
         if (Number.isFinite(vol.ogip)) { accOgip += vol.ogip; ogipN++; }
@@ -806,7 +884,7 @@ export function evaluateCutoffScenario(opts: {
       if (sPair.yVar === 'vsh') cCorner.vshMax = yVal;
       else if (sPair.yVar === 'phi') cCorner.phiMin = yVal;
       else cCorner.swMax = yVal;
-      return evalForCutoffs(z, cCorner);
+      return evalForCutoffs(z, cCorner, z.id || null);
     };
     if (spans.length === 0) return evalZone({ id: '', name: 'Pozo', kind: 'reservoir', top: depth[0]!, base: depth[n - 1]!, start: 0, end: n }, globalParams.cutoffs, null).netPay;
     if (activeZone) {

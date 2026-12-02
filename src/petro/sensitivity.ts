@@ -26,7 +26,7 @@
  * Referencias: Worthington, P.F. y Cosentino, L. (2005), "The role of cut-offs in integrated reservoir studies",
  * SPE Reservoir Evaluation & Engineering 8(4); Asquith y Krygowski (2004).
  */
-import { hasPermCutoff, type Cutoffs } from './cutoffs';
+import { evalExtraStageAt, hasPermCutoff, type Cutoffs, type ExtraCutoffRule } from './cutoffs';
 
 export type SweepVariable = 'vsh' | 'phi' | 'sw';
 
@@ -113,6 +113,7 @@ export function cutoffSweep(
   grid: SweepGrid,
   ranges: readonly { start: number; end: number }[],
   perm?: ArrayLike<number>,
+  extraRules?: readonly ExtraCutoffRule[],
 ): SweepCurves {
   const t = sweepThresholds(grid);
   const steps = t.length;
@@ -120,6 +121,7 @@ export function cutoffSweep(
   const { vshMax, phiMin, swMax } = cutoffs;
   const permMin = hasPermCutoff(cutoffs) ? cutoffs.permMin : NaN;
   const kCut = Number.isFinite(permMin);
+  const hasExtra = (extraRules?.length ?? 0) > 0;
 
   // Bins: índice del primer (≤) o último (φ ≥) umbral en que la muestra pasa.
   const binRes = new Float64Array(steps);
@@ -127,15 +129,39 @@ export function cutoffSweep(
   const binHphi = new Float64Array(steps);
   const binUnk = new Float64Array(steps); // reservorio sin Sw (m)
   const binResN = new Float64Array(steps); // muestras de reservorio
-  const binKnownN = new Float64Array(steps); // de ellas, con Sw
+  const binKnownN = new Float64Array(steps); // de ellas, con dato de pay
   // Para 'sw' el reservorio no depende del umbral.
   let constRes = 0;
   let constUnk = 0;
   let constResN = 0;
   let constKnownN = 0;
 
+  const accumFixedSwPay = (j: number, h: number, hphiSh: number, w: number, payEx: number) => {
+    if (payEx === 0) {
+      binKnownN[j]!++;
+      return;
+    }
+    if (Number.isNaN(w)) {
+      binUnk[j]! += h;
+      return;
+    }
+    if (Number.isNaN(payEx)) {
+      if (w > swMax) binKnownN[j]!++;
+      else binUnk[j]! += h;
+      return;
+    }
+    binKnownN[j]!++;
+    if (w <= swMax) {
+      binPay[j]! += h;
+      binHphi[j]! += hphiSh;
+    }
+  };
+
   for (const { start, end } of ranges) {
     for (let i = start; i < end; i++) {
+      if (hasExtra && (evalExtraStageAt(extraRules, 'sand', i) !== 1 || evalExtraStageAt(extraRules, 'res', i) !== 1)) {
+        continue;
+      }
       const v = vsh[i]!;
       const p = phi[i]!;
       const w = sw[i]!;
@@ -143,17 +169,29 @@ export function cutoffSweep(
       if (kCut && !((perm ? perm[i]! : NaN) >= permMin)) continue; // k bajo (0) o sin k (NaN): nunca reservorio
       const h = thickness[i]!;
       const hphiSh = h * p * (1 - w);
+      const payEx = hasExtra ? evalExtraStageAt(extraRules, 'pay', i) : 1;
 
       if (variable === 'sw') {
         if (!(v <= vshMax && p >= phiMin)) continue;
         constRes += h;
         constResN++;
+        if (payEx === 0) {
+          constKnownN++;
+          continue;
+        }
         if (Number.isNaN(w)) {
           constUnk += h; // NET_PAY = NaN
           continue;
         }
         constKnownN++;
         const j = firstAtLeast(t, w, grid.min, dx); // pay desde j (Sw ≤ t_j)
+        if (Number.isNaN(payEx)) {
+          if (j < steps) {
+            binKnownN[j]! -= 1;
+            binUnk[j]! += h;
+          }
+          continue;
+        }
         if (j < steps) {
           binPay[j]! += h;
           binHphi[j]! += hphiSh;
@@ -164,28 +202,14 @@ export function cutoffSweep(
         if (j >= steps) continue;
         binRes[j]! += h;
         binResN[j]!++;
-        if (Number.isNaN(w)) binUnk[j]! += h;
-        else {
-          binKnownN[j]!++;
-          if (w <= swMax) {
-            binPay[j]! += h;
-            binHphi[j]! += hphiSh;
-          }
-        }
+        accumFixedSwPay(j, h, hphiSh, w, payEx);
       } else {
         if (!(v <= vshMax)) continue;
         const j = lastAtMost(t, p, grid.min, dx); // reservorio hasta j (φ ≥ t_j)
         if (j < 0) continue;
         binRes[j]! += h;
         binResN[j]!++;
-        if (Number.isNaN(w)) binUnk[j]! += h;
-        else {
-          binKnownN[j]!++;
-          if (w <= swMax) {
-            binPay[j]! += h;
-            binHphi[j]! += hphiSh;
-          }
-        }
+        accumFixedSwPay(j, h, hphiSh, w, payEx);
       }
     }
   }
@@ -210,12 +234,12 @@ export function cutoffSweep(
     rn += binResN[j]!;
     kn += binKnownN[j]!;
     const resN = variable === 'sw' ? constResN : rn;
-    const knownN = variable === 'sw' ? constKnownN : kn;
+    const knownN = variable === 'sw' ? constKnownN + kn : kn;
     const unknown = resN > 0 && knownN === 0;
     netRes[j] = variable === 'sw' ? constRes : r;
     netPay[j] = unknown ? NaN : pa;
     hphiShPay[j] = unknown ? NaN : hp;
-    noDataPay[j] = variable === 'sw' ? constUnk : un;
+    noDataPay[j] = variable === 'sw' ? constUnk + un : un;
   }
   return { thresholds: t, netRes, netPay, hphiShPay, noDataPay };
 }
@@ -324,6 +348,7 @@ export function cutoffSurface2D(
   yGrid: SweepGrid,
   ranges: readonly { start: number; end: number }[],
   perm?: ArrayLike<number>,
+  extraRules?: readonly ExtraCutoffRule[],
 ): Surface2D {
   const pair = SURFACE_PAIRS.find((p) => p.id === pairId)!;
   const xThresholds = sweepThresholds(xGrid);
@@ -343,6 +368,7 @@ export function cutoffSurface2D(
   const yMode: 'le' | 'ge' = pair.yVar === 'phi' ? 'ge' : 'le';
   const permMin = hasPermCutoff(cutoffs) ? cutoffs.permMin : NaN;
   const kCut = Number.isFinite(permMin);
+  const hasExtra = (extraRules?.length ?? 0) > 0;
 
   const valOf = (variable: SweepVariable, v: number, p: number, s: number) =>
     variable === 'vsh' ? v : variable === 'phi' ? p : s;
@@ -354,6 +380,9 @@ export function cutoffSurface2D(
       if (kCut) {
         const kv = perm ? perm[i]! : NaN;
         if (Number.isNaN(kv) || kv < permMin) continue;
+      }
+      if (hasExtra && (evalExtraStageAt(extraRules, 'sand', i) !== 1 || evalExtraStageAt(extraRules, 'res', i) !== 1)) {
+        continue;
       }
       const v = vsh[i]!;
       const p = phi[i]!;
@@ -383,24 +412,37 @@ export function cutoffSurface2D(
       netRes[resIdx] = netRes[resIdx]! + h;
       resN[resIdx] = resN[resIdx]! + 1;
 
+      const payEx = hasExtra ? evalExtraStageAt(extraRules, 'pay', i) : 1;
+      if (payEx === 0) {
+        knownN[resIdx] = knownN[resIdx]! + 1;
+        continue;
+      }
       if (Number.isNaN(s)) {
         noDataPay[resIdx] = noDataPay[resIdx]! + h;
         continue;
       }
-      knownN[resIdx] = knownN[resIdx]! + 1;
 
-      let ixPay = ixRes;
-      if (pair.xVar === 'sw') {
-        ixPay = thresholdIndex(xThresholds, s, 'le');
-        if (ixPay >= nx) continue;
-      }
-      let jyPay = jyRes;
-      if (pair.yVar === 'sw') {
-        jyPay = thresholdIndex(yThresholds, s, 'le');
-        if (jyPay >= ny) continue;
-      } else if (pair.fixedVar === 'sw' && s > cutoffs.swMax) {
+      const ixPay = pair.xVar === 'sw' ? thresholdIndex(xThresholds, s, 'le') : ixRes;
+      const jyPay = pair.yVar === 'sw' ? thresholdIndex(yThresholds, s, 'le') : jyRes;
+
+      if (Number.isNaN(payEx)) {
+        if (pair.fixedVar === 'sw') {
+          if (s > cutoffs.swMax) knownN[resIdx] = knownN[resIdx]! + 1;
+          else noDataPay[resIdx] = noDataPay[resIdx]! + h;
+        } else {
+          knownN[resIdx] = knownN[resIdx]! + 1;
+          if (ixPay < nx && jyPay < ny) {
+            const payIdx = jyPay * nx + ixPay;
+            knownN[payIdx] = knownN[payIdx]! - 1;
+            noDataPay[payIdx] = noDataPay[payIdx]! + h;
+          }
+        }
         continue;
       }
+
+      knownN[resIdx] = knownN[resIdx]! + 1;
+      if (ixPay >= nx || jyPay >= ny) continue;
+      if (pair.fixedVar === 'sw' && s > cutoffs.swMax) continue;
 
       const payIdx = jyPay * nx + ixPay;
       netPay[payIdx] = netPay[payIdx]! + h;
@@ -766,6 +808,7 @@ export function evalCutoffPairPoint(
   yVal: number,
   ranges: readonly { start: number; end: number }[],
   perm?: ArrayLike<number>,
+  extraRules?: readonly ExtraCutoffRule[],
 ): Record<SurfaceMetricKey, number> {
   const pair = SURFACE_PAIRS.find((p) => p.id === pairId)!;
   const c: Cutoffs = { ...cutoffs };
@@ -779,6 +822,7 @@ export function evalCutoffPairPoint(
 
   const permMin = hasPermCutoff(c) ? c.permMin : NaN;
   const kCut = Number.isFinite(permMin);
+  const hasExtra = (extraRules?.length ?? 0) > 0;
   let netRes = 0;
   let netPay = 0;
   let hphiShPay = 0;
@@ -794,14 +838,27 @@ export function evalCutoffPairPoint(
         const kv = perm ? perm[i]! : NaN;
         if (Number.isNaN(kv) || kv < permMin) continue;
       }
+      if (hasExtra && (evalExtraStageAt(extraRules, 'sand', i) !== 1 || evalExtraStageAt(extraRules, 'res', i) !== 1)) {
+        continue;
+      }
       const v = vsh[i]!;
       const p = phi[i]!;
       if (Number.isNaN(v) || v > c.vshMax || Number.isNaN(p) || p < c.phiMin) continue;
       netRes += h;
       resN++;
+      const payEx = hasExtra ? evalExtraStageAt(extraRules, 'pay', i) : 1;
+      if (payEx === 0) {
+        knownN++;
+        continue;
+      }
       const s = sw[i]!;
       if (Number.isNaN(s)) {
         noDataPay += h;
+        continue;
+      }
+      if (Number.isNaN(payEx)) {
+        if (s > c.swMax) knownN++;
+        else noDataPay += h;
         continue;
       }
       knownN++;
@@ -835,6 +892,7 @@ export function assessStability2D(
   yRange: { min: number; max: number },
   metric: SurfaceMetricKey = 'netPay',
   perm?: ArrayLike<number>,
+  extraRules?: readonly ExtraCutoffRule[],
 ): StabilityAssessment {
   const pair = SURFACE_PAIRS.find((p) => p.id === pairId)!;
   const readCut = (v: SweepVariable) => (v === 'vsh' ? cutoffs.vshMax : v === 'phi' ? cutoffs.phiMin : cutoffs.swMax);
@@ -842,12 +900,12 @@ export function assessStability2D(
   const y0 = clampNum(readCut(pair.yVar), yRange.min, yRange.max);
   const box = stabilityBox2D(pair, x0, y0, xRange, yRange);
 
-  const center = evalCutoffPairPoint(vsh, phi, sw, thickness, cutoffs, pairId, x0, y0, ranges, perm)[metric];
+  const center = evalCutoffPairPoint(vsh, phi, sw, thickness, cutoffs, pairId, x0, y0, ranges, perm, extraRules)[metric];
   const corners = [
-    evalCutoffPairPoint(vsh, phi, sw, thickness, cutoffs, pairId, box.xLow, box.yLow, ranges, perm)[metric],
-    evalCutoffPairPoint(vsh, phi, sw, thickness, cutoffs, pairId, box.xHigh, box.yLow, ranges, perm)[metric],
-    evalCutoffPairPoint(vsh, phi, sw, thickness, cutoffs, pairId, box.xLow, box.yHigh, ranges, perm)[metric],
-    evalCutoffPairPoint(vsh, phi, sw, thickness, cutoffs, pairId, box.xHigh, box.yHigh, ranges, perm)[metric],
+    evalCutoffPairPoint(vsh, phi, sw, thickness, cutoffs, pairId, box.xLow, box.yLow, ranges, perm, extraRules)[metric],
+    evalCutoffPairPoint(vsh, phi, sw, thickness, cutoffs, pairId, box.xHigh, box.yLow, ranges, perm, extraRules)[metric],
+    evalCutoffPairPoint(vsh, phi, sw, thickness, cutoffs, pairId, box.xLow, box.yHigh, ranges, perm, extraRules)[metric],
+    evalCutoffPairPoint(vsh, phi, sw, thickness, cutoffs, pairId, box.xHigh, box.yHigh, ranges, perm, extraRules)[metric],
   ];
   return classifyStability2D(center, corners, box);
 }

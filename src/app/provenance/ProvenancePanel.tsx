@@ -1,4 +1,4 @@
-import { formulaRegistry } from '../../core/engine/formulas';
+import { interpretationRegistry } from '../../core/engine/cutoffFilters';
 import { sameContext } from '../../core/engine/context';
 import { entryContext } from '../preparation/data';
 /**
@@ -234,10 +234,12 @@ export function ProvenancePanel() {
 
   const outcome = useMemo<TraceOutcome | null>(() => {
     if (!fresh || !selection || measured || selection.outputKey.startsWith('m:')) return null;
-    const formulas = entry?.interpretation.formulas;
-    const activeRegistry = formulas?.length && sameContext(result!.context, entryContext(entry))
-      ? formulaRegistry(registry, curves, entry.interpretation, []).registry
-      : registry;
+    const hasCustomRegistry =
+      !!entry?.interpretation.formulas?.length || !!entry?.interpretation.cutoffFilters?.some((r) => r.enabled);
+    const activeRegistry =
+      hasCustomRegistry && sameContext(result!.context, entryContext(entry))
+        ? interpretationRegistry(registry, curves, entry.interpretation, []).registry
+        : registry;
     return traceSample(result!, activeRegistry, curves, index, selection.outputKey);
   }, [fresh, result, curves, index, selection, measured, entry]);
 
