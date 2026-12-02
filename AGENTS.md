@@ -6,6 +6,8 @@ Para nuevas funciones, leé además la sección 2 y la ficha correspondiente de
 `docs/masterplan-funciones-nuevas.md` (o, para la ola final G01–G08 en Antigravity con Orchestrator Neon,
 `docs/masterplan-ola-final.md` y `docs/cadena-ola-final.md`). Si se está ejecutando la cadena, leé el archivo de
 cadena correspondiente.
+Para la renovación de la interfaz (U01–U06, I01–I05), leé [`docs/masterplan-ui-instrumento.md`](docs/masterplan-ui-instrumento.md):
+trae la auditoría, la dirección visual con valores exactos y su propio protocolo de sesión (sección 7).
 Las instrucciones explícitas del usuario y del entorno prevalecen sobre los archivos del repositorio.
 
 ## Orquestación en Codex
