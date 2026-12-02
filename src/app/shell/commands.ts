@@ -21,6 +21,7 @@ import { useViewer } from '../store/viewer';
 import { DOCK_PANELS } from './dockPanels';
 import { IS_MAC, REDO_SHORTCUT, redoChange, undoChange } from './historyActions';
 import { pickProjectFile, saveProject } from './projectActions';
+import { TASK_SPACES } from './taskSpaces';
 
 const hasWell = () => !!activeWellEntry(useProject.getState().project);
 
@@ -258,12 +259,26 @@ function viewCommands(): Command[] {
   const theme = getThemePreference();
   const scale = getUiScale();
   const workspace = useUi.getState().workspace;
+  const taskSpace = useUi.getState().taskSpace;
   const themes = [
     { id: 'system', label: 'del sistema', keywords: ['automatico', 'sistema'] },
     { id: 'light', label: 'claro', keywords: ['dia', 'blanco'] },
     { id: 'dark', label: 'oscuro', keywords: ['noche', 'negro'] },
   ] as const;
   return [
+    ...TASK_SPACES.map(
+      (sp): Command => ({
+        id: `space:${sp.id}`,
+        title: `Disposición: ${sp.label}`,
+        group: 'Vista',
+        keywords: ['espacio', 'tarea', 'disposicion', 'layout', sp.id, sp.label.toLowerCase(), sp.short.toLowerCase()],
+        icon: sp.icon,
+        shortcut: { key: sp.digit, alt: true },
+        ...(taskSpace === sp.id ? { detail: 'activa' } : {}),
+        enabled: () => !useUi.getState().presenting,
+        run: () => useUi.getState().setTaskSpace(sp.id),
+      }),
+    ),
     ...themes.map(
       (t): Command => ({
         id: `theme:${t.id}`,

@@ -105,7 +105,7 @@ Tamaño: **C** chico, **M** mediano, **G** grande. Rol según la tabla de `CLAUD
 | 5 | I01 | Biblioteca de herramientas (reemplaza «Más») | B2 | M | desarrollador-ui | sí | hecha ([ADR 0101](decisiones/0101-biblioteca-de-herramientas.md)) |
 | — | — | **Línea de corte para la entrega** | — | — | — | — | — |
 | 6 | U05 | Densidad profesional | A5, C3 | M | arquitecto | no | hecha |
-| 7 | I02 | Espacios por tarea (layouts) | B1 | G | arquitecto | sí | pendiente |
+| 7 | I02 | Espacios por tarea (layouts) | B1 | G | arquitecto | sí | hecha ([ADR 0102](decisiones/0102-espacios-por-tarea.md)) |
 | 8 | I03 | Gráficos al centro | B1 | M | arquitecto | no | pendiente |
 | 9 | I04 | Acciones del visor a la vista | B4 | M | desarrollador-ui | no | pendiente |
 | 10 | U06 | Pulido de carga y QC | C1, C2 | C | desarrollador-ui | no | pendiente |

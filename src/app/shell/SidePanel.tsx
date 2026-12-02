@@ -7,9 +7,10 @@
  * solo dibujan a la vista (`panelVisible`).
  */
 import { useRef, type ReactNode } from 'react';
-import { Icon, IconButton, Tooltip, type IconName } from '../../ui';
+import { Button, Icon, IconButton, Tooltip, type IconName } from '../../ui';
 import { selectActiveEntry, useProject } from '../store/project';
 import { useUi } from '../store/ui';
+import { toggleDefense } from '../views/actions';
 import { DOCK_PANELS } from './dockPanels';
 import { Inspector } from './Inspector';
 import { currentPanelId, ExpandableFrame, ExpandButton, PanelBodies, usePanelBadges } from './PanelHost';
@@ -139,6 +140,8 @@ function Rail({ items, value, collapsed, onSelect }: { items: readonly (RailItem
 export function SidePanel() {
   const view = useUi((s) => s.sideView);
   const tab = useUi((s) => s.dockTab);
+  const taskSpace = useUi((s) => s.taskSpace);
+  const presenting = useUi((s) => s.presenting);
   const collapsed = useUi((s) => s.readingMode || s.layout.rightCollapsed);
   const wellId = useProject((s) => selectActiveEntry(s)?.well.id ?? null);
   const toolVersion = useToolLibrary((s) => s.version);
@@ -171,10 +174,37 @@ export function SidePanel() {
     if (collapsed) ui.setLayout({ rightCollapsed: false });
   };
 
+  const openDefendTab = (id: 'glance' | 'assistant' | 'views') => {
+    recordRecent(wellId, id);
+    const cur = useUi.getState();
+    cur.set({
+      dockTab: id,
+      sideView: 'panels',
+      ...(id === 'assistant' ? { assistantModeRequest: { mode: 'defense', seq: (cur.assistantModeRequest?.seq ?? 0) + 1 } } : {}),
+    });
+  };
+
   return (
     <aside className={`shell-side shell-side--right shell-side--panels${collapsed ? ' is-collapsed' : ''}`} aria-label="Paso del flujo y paneles" data-testid="side-panel">
       {!collapsed && (
         <div className="side-views">
+          {taskSpace === 'defend' && !presenting && (
+            <div className="side-defend-strip" data-testid="defend-strip" role="group" aria-label="Accesos de defensa">
+              <Button size="sm" variant={view === 'panels' && current === 'glance' ? 'secondary' : 'ghost'} icon="sigma" onClick={() => openDefendTab('glance')}>
+                Resumen
+              </Button>
+              <Button size="sm" variant={view === 'panels' && current === 'assistant' ? 'secondary' : 'ghost'} icon="help" onClick={() => openDefendTab('assistant')}>
+                Defensa
+              </Button>
+              <Button size="sm" variant={view === 'panels' && current === 'views' ? 'secondary' : 'ghost'} icon="views" onClick={() => openDefendTab('views')}>
+                Vistas
+              </Button>
+              <span className="shell-spacer" />
+              <Button size="sm" variant="primary" icon="present" disabled={!wellId} onClick={toggleDefense}>
+                Presentar
+              </Button>
+            </div>
+          )}
           <div className="side-view" role="tabpanel" id={`${ID_BASE}-panel-${STEP_TAB}`} aria-labelledby={`${ID_BASE}-tab-${STEP_TAB}`} hidden={view !== 'step'}>
             <div className="shell-side__scroll">
               <Inspector />

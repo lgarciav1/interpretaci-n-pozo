@@ -126,7 +126,7 @@
   text-align: center;
 }
 .shell-topbar__divider { flex: none; width: 1px; height: calc(20px * var(--ui-scale)); background: var(--color-border); }
-.shell-workspace, .shell-engine, .shell-history, .shell-actions { flex: none; }
+.shell-workspace, .shell-taskspace, .shell-engine, .shell-history, .shell-actions { flex: none; }
 .shell-prefs { display: flex; align-items: center; flex: none; gap: var(--space-1); }
 .shell-prefs-pop { display: flex; flex-direction: column; gap: var(--space-2-5); padding: var(--space-3); }
 .shell-prefs-pop__row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
@@ -135,12 +135,12 @@
 
 /*
  * Barra angosta (ventana chica o tamaño de interfaz grande): se compacta por etapas. Los umbrales van en em del texto
- * de la barra, así siguen al tamaño de interfaz (1 em = 13 px en Compacto). Medido en Compacto: todo con la marca
- * ~1750 px (135 em); sin la marca y con el nombre del pozo recortado a ~110 px, ~1350 px (104 em); con las acciones en
- * ícono, ~1110 px (86 em). Los rótulos se ocultan solo a la vista: los botones conservan su nombre accesible y `title`.
+ * de la barra, así siguen al tamaño de interfaz (1 em = 13 px en Compacto). Medido en Compacto: con el selector de
+ * disposición por tarea (~260 px) oculta primero las acciones secundarias, luego el texto de Petrofísica/Geología y
+ * finalmente las etiquetas del selector de disposición debajo de 82 em. Los botones conservan su nombre accesible.
  */
 @container topbar (max-width: 135em) { .shell-brand__name { display: none; } .shell-brand__home { display: inline; } }
-@container topbar (max-width: 104em) {
+@container topbar (max-width: 112em) {
   .shell-actions .ui-btn:not(.ui-btn--primary) { position: relative; --btn-px: var(--space-2); }
   .shell-actions .ui-btn:not(.ui-btn--primary) .ui-btn__label,
   .shell-engine__label,
@@ -148,11 +148,15 @@
   .shell-engine { position: relative; padding-inline: var(--space-2); }
   .shell-autosave { position: relative; padding-inline: var(--space-2) 0; }
 }
-@container topbar (max-width: 86em) {
+@container topbar (max-width: 96em) {
   .shell-workspace .ui-seg__item > span,
   .shell-actions .ui-btn--primary .ui-btn__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .shell-workspace .ui-seg__item,
   .shell-actions .ui-btn--primary { position: relative; --btn-px: var(--space-2); }
+}
+@container topbar (max-width: 82em) {
+  .shell-taskspace .ui-seg__item > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .shell-taskspace .ui-seg__item { position: relative; --btn-px: var(--space-2); }
 }
 
 /* Flujo guiado */
@@ -216,7 +220,34 @@
 .shell-clock__time { min-width: 4ch; font-weight: 500; letter-spacing: 0.01em; }
 
 /* Tres zonas */
-.shell-main { display: flex; min-width: 0; min-height: 0; }
+.shell-main { --shell-analyze-viewer: calc(340px * var(--ui-scale, 1)); display: flex; min-width: 0; min-height: 0; }
+.shell-main[data-task-space='analyze'] .shell-center {
+  flex: none;
+  width: min(var(--shell-analyze-viewer), 42vw);
+  padding-right: var(--space-2);
+}
+.shell-main[data-task-space='analyze'] .shell-side--panels:not(.is-collapsed) {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+}
+.shell-main[data-task-space='analyze']:has(> .shell-side--panels.is-collapsed) .shell-center {
+  flex: 1;
+  width: auto;
+}
+.shell-main[data-task-space='analyze'] .shell-side--panels:not(.is-collapsed) .side-panels__inner {
+  min-width: 0;
+}
+.side-defend-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  flex: none;
+  padding: var(--space-1-5) var(--space-2-5);
+  border-bottom: 1px solid var(--color-border-subtle);
+  background: var(--color-surface-subtle);
+}
 .shell-side { position: relative; display: flex; flex-direction: column; flex: none; min-height: 0; background: var(--color-surface); }
 .shell-side--left { width: var(--shell-left, var(--size-sidebar-left)); }
 .shell-side--right { width: var(--shell-right, var(--size-sidebar-right)); }

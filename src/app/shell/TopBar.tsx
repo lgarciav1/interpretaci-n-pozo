@@ -18,6 +18,7 @@ import { openManual } from '../manual/open';
 import { openHome } from '../home/actions';
 import { formatAgo, formatClock, useAutosave } from '../autosave';
 import { toggleDefense } from '../views/actions';
+import { TASK_SPACES, type TaskSpaceId } from './taskSpaces';
 
 const WORKSPACE_ICON: Record<WorkspaceId, 'sliders' | 'mountain'> = { petrophysics: 'sliders', geology: 'mountain' };
 
@@ -172,6 +173,7 @@ function Preferences() {
 
 export function TopBar() {
   const workspace = useUi((s) => s.workspace);
+  const taskSpace = useUi((s) => s.taskSpace);
   const readingMode = useUi((s) => s.readingMode);
   const editingLayout = useUi((s) => s.trackBuilder || s.toolStringOpen);
   const viewerDragging = useViewer((s) => s.dragging);
@@ -204,6 +206,20 @@ export function TopBar() {
           value={workspace}
           onChange={(w) => setUi({ workspace: w, activeModuleId: null, activeStepId: null })}
           options={WORKSPACES.map((w) => ({ value: w.id, label: w.label, icon: WORKSPACE_ICON[w.id] }))}
+        />
+      </div>
+      <div className="shell-taskspace" data-testid="task-space-switcher">
+        <SegmentedControl<TaskSpaceId>
+          size="sm"
+          aria-label="Disposición por tarea"
+          value={taskSpace}
+          onChange={(space) => useUi.getState().setTaskSpace(space)}
+          options={TASK_SPACES.map((sp) => ({
+            value: sp.id,
+            label: sp.short,
+            icon: sp.icon,
+            title: `${sp.label} (Alt+${sp.digit}): ${sp.description}`,
+          }))}
         />
       </div>
       <span className="shell-spacer" />

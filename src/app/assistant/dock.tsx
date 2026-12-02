@@ -162,12 +162,20 @@ function QuestionBox({ well }: { well: Well }) {
 
   const [mode, setMode] = useState<'ask' | 'defense' | 'scenarios'>('ask');
   const scenarioRequest = useScenarios((s) => s.openRequest);
+  const assistantModeRequest = useUi((s) => s.assistantModeRequest);
   const scenarioCount = useScenarios((s) => (s.wellId === wellId ? s.scenarios.length : 0));
   const firstRequest = useRef(scenarioRequest);
+  const firstModeReq = useRef(assistantModeRequest?.seq ?? 0);
   useEffect(() => useScenarios.getState().reset(wellId), [wellId]);
   useEffect(() => {
     if (scenarioRequest !== firstRequest.current) setMode('scenarios');
   }, [scenarioRequest]);
+  useEffect(() => {
+    if (assistantModeRequest && assistantModeRequest.seq !== firstModeReq.current) {
+      firstModeReq.current = assistantModeRequest.seq;
+      setMode(assistantModeRequest.mode);
+    }
+  }, [assistantModeRequest]);
   const [draft, setDraft] = useState(active?.question ?? '');
   const [commands, setCommands] = useState(() => listCommands().filter(command => command.enabled?.() !== false));
   const [acOpen, setAcOpen] = useState(false);

@@ -8,6 +8,7 @@ import { registry } from '../../modules';
 import { selectActiveEntry, useProject } from '../store/project';
 import { useResults } from '../store/results';
 import { useUi } from '../store/ui';
+import { stepTaskSpace } from '../shell/taskSpaces';
 import { evaluateFlow, FLOWS, suggestedStep, type FlowModule, type StepState } from './flow';
 import { lowerInitial } from './portLabels';
 
@@ -104,5 +105,15 @@ export function markStep(stepId: string, mark: StepMark | null): void {
 export function openStep(state: StepState): void {
   const ui = useUi.getState();
   const keep = ui.activeModuleId && state.modules.includes(ui.activeModuleId);
-  ui.set({ activeStepId: state.def.id, ...(state.modules.length > 0 && !keep ? { activeModuleId: state.modules[0]! } : {}) });
+  if (state.def.id === 'qc' && ui.taskSpace !== 'load') {
+    ui.setTaskSpace('load', { keepStep: true });
+  } else if (state.def.id === 'summary' && ui.taskSpace !== 'defend') {
+    ui.setTaskSpace('defend', { keepStep: true });
+  } else if (ui.taskSpace === 'analyze') {
+    ui.setTaskSpace(stepTaskSpace(state.def.id) ?? 'interpret', { keepStep: true });
+  }
+  useUi.getState().set({
+    activeStepId: state.def.id,
+    ...(state.modules.length > 0 && !keep ? { activeModuleId: state.modules[0]! } : {}),
+  });
 }

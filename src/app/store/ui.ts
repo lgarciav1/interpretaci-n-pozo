@@ -5,6 +5,17 @@
 import { create } from 'zustand';
 import type { WorkspaceId } from '../../core/workspaces';
 import { BASE_TOKENS } from '../../ui/tokens';
+import {
+  ANALYZE_VIEWER_LIMITS,
+  clampAnalyzeViewerWidth,
+  defaultMemoryFor,
+  loadTaskSpaceMap,
+  pickAnalyzePanel,
+  saveTaskSpaceMap,
+  type TaskSpaceId,
+  type TaskSpaceMap,
+  type TaskSpaceMemory,
+} from '../shell/taskSpaces';
 
 /**
  * Medidas del armazón en px del nivel Compacto: se muestran × el factor del tamaño de interfaz
@@ -225,17 +236,42 @@ export interface UiStore {
    * el modo no se escribe en localStorage.
    */
   presenting: boolean;
+  /** Disposición por tarea (I02, ADR 0102): ortogonal al espacio de dominio. */
+  taskSpace: TaskSpaceId;
+  /** Ancho del visor de referencia (px de Compacto) cuando `taskSpace === 'analyze'`. */
+  analyzeViewerWidth: number;
+  /** Pedido de pestaña inicial al Asistente (p. ej. al pasar a «Defender»). */
+  assistantModeRequest: { mode: 'ask' | 'defense' | 'scenarios'; seq: number } | null;
   layout: ShellLayout;
-  set(patch: Partial<Omit<UiStore, 'set' | 'setLayout' | 'toggleReadingMode' | 'layout' | 'openPanel' | 'placePanels'>>): void;
+  set(patch: Partial<Omit<UiStore, 'set' | 'setLayout' | 'toggleReadingMode' | 'layout' | 'openPanel' | 'openLibrary' | 'placePanels' | 'setTaskSpace' | 'setAnalyzeViewerWidth'>>): void;
   /** Muestra la pestaña `id` (despliega su contenedor y sale de la lectura amplia). */
   openPanel(id: string): void;
   /** Abre la biblioteca de herramientas en el panel lateral. */
   openLibrary(): void;
   /** Mueve los paneles al costado o abajo (se recuerda) y los deja a la vista. */
   placePanels(where: PanelPlacement): void;
+  /** Cambia de disposición por tarea recordando las medidas de la saliente. */
+  setTaskSpace(space: TaskSpaceId, opts?: { panelId?: string; keepStep?: boolean }): void;
+  setAnalyzeViewerWidth(width: number): void;
   setLayout(patch: Partial<ShellLayout>): void;
   toggleReadingMode(): void;
 }
+
+function snapshotSpaceMemory(s: Pick<UiStore, 'taskSpace' | 'layout' | 'analyzeViewerWidth' | 'dockTab'>): TaskSpaceMemory {
+  return {
+    leftWidth: s.layout.leftWidth,
+    rightWidth: s.layout.rightWidth,
+    leftAuto: s.layout.leftAuto,
+    rightAuto: s.layout.rightAuto,
+    leftCollapsed: s.layout.leftCollapsed,
+    rightCollapsed: s.layout.rightCollapsed,
+    ...(s.taskSpace === 'analyze' ? { analyzeViewerWidth: s.analyzeViewerWidth, dockTab: s.dockTab } : {}),
+    ...(s.taskSpace === 'defend' ? { dockTab: s.dockTab } : {}),
+  };
+}
+
+const initialTaskSpaces = loadTaskSpaceMap();
+const initialAnalyzeWidth = clampAnalyzeViewerWidth(initialTaskSpaces.analyze?.analyzeViewerWidth ?? ANALYZE_VIEWER_LIMITS.default);
 
 export const useUi = create<UiStore>()((set) => ({
   workspace: 'petrophysics',
@@ -259,6 +295,9 @@ export const useUi = create<UiStore>()((set) => ({
   manual: null,
   readingMode: false,
   presenting: false,
+  taskSpace: 'interpret',
+  analyzeViewerWidth: initialAnalyzeWidth,
+  assistantModeRequest: null,
   layout: loadLayout(),
   set: (patch) => set((s) => ({
     ...patch,
@@ -269,7 +308,107 @@ export const useUi = create<UiStore>()((set) => ({
     ...navigationPatch(s, patch),
   })),
   // Una acción explícita de panel/tamaño sale de lectura y aplica el cambio a la disposición original.
-  setLayout: (patch) => set((s) => ({ readingMode: false, layout: { ...s.layout, ...patch } })),
+  setLayout: (patch) => set((s) => {
+    const nextLayout = { ...s.layout, ...patch };
+    if (!s.presenting) {
+      const prevMap = loadTaskSpaceMap();
+      saveTaskSpaceMap({
+        ...prevMap,
+        [s.taskSpace]: { ...prevMap[s.taskSpace], ...snapshotSpaceMemory({ ...s, layout: nextLayout }) },
+      });
+    }
+    return { readingMode: false, layout: nextLayout };
+  }),
+  setAnalyzeViewerWidth: (width) => set((s) => {
+    const clamped = clampAnalyzeViewerWidth(width);
+    if (!s.presenting) {
+      const prevMap = loadTaskSpaceMap();
+      saveTaskSpaceMap({
+        ...prevMap,
+        analyze: { ...prevMap.analyze, analyzeViewerWidth: clamped },
+      });
+    }
+    return { readingMode: false, analyzeViewerWidth: clamped };
+  }),
+  setTaskSpace: (space, opts) => set((s) => {
+    const prevMap = loadTaskSpaceMap();
+    const nextMap: TaskSpaceMap = {
+      ...prevMap,
+      [s.taskSpace]: { ...prevMap[s.taskSpace], ...snapshotSpaceMemory(s) },
+    };
+    if (!s.presenting) saveTaskSpaceMap(nextMap);
+
+    const baseMem = defaultMemoryFor(space);
+    const storedMem = nextMap[space];
+    const mem: TaskSpaceMemory = { ...baseMem, ...storedMem };
+    const nextLayout: ShellLayout = {
+      ...s.layout,
+      ...(typeof mem.leftWidth === 'number' ? { leftWidth: mem.leftWidth } : {}),
+      ...(typeof mem.rightWidth === 'number' ? { rightWidth: mem.rightWidth } : {}),
+      ...(typeof mem.leftAuto === 'boolean' ? { leftAuto: mem.leftAuto } : {}),
+      ...(typeof mem.rightAuto === 'boolean' ? { rightAuto: mem.rightAuto } : {}),
+      ...(typeof mem.leftCollapsed === 'boolean' ? { leftCollapsed: mem.leftCollapsed } : {}),
+      ...(typeof mem.rightCollapsed === 'boolean' ? { rightCollapsed: mem.rightCollapsed } : {}),
+    };
+
+    if (space === 'load') {
+      nextLayout.leftCollapsed = false;
+      nextLayout.rightCollapsed = false;
+      return {
+        taskSpace: space,
+        readingMode: false,
+        panelExpanded: false,
+        layout: nextLayout,
+        ...(opts?.keepStep ? {} : { sideView: 'step' as const, activeStepId: 'qc' }),
+      };
+    }
+
+    if (space === 'interpret') {
+      nextLayout.leftCollapsed = typeof storedMem?.leftCollapsed === 'boolean' ? storedMem.leftCollapsed : true;
+      nextLayout.rightCollapsed = typeof storedMem?.rightCollapsed === 'boolean' ? storedMem.rightCollapsed : false;
+      return {
+        taskSpace: space,
+        readingMode: false,
+        panelExpanded: false,
+        layout: nextLayout,
+        ...(opts?.keepStep ? {} : { sideView: 'step' as const }),
+      };
+    }
+
+    if (space === 'analyze') {
+      nextLayout.panels = 'side';
+      nextLayout.leftCollapsed = true;
+      nextLayout.rightCollapsed = false;
+      const nextTab = opts?.panelId ?? pickAnalyzePanel(s.dockTab, storedMem?.dockTab);
+      const nextAnalyzeW = clampAnalyzeViewerWidth(storedMem?.analyzeViewerWidth ?? s.analyzeViewerWidth);
+      return {
+        taskSpace: space,
+        readingMode: false,
+        panelExpanded: false,
+        layout: nextLayout,
+        analyzeViewerWidth: nextAnalyzeW,
+        sideView: opts?.keepStep ? ('step' as const) : ('panels' as const),
+        dockTab: nextTab,
+      };
+    }
+
+    // defend
+    nextLayout.panels = 'side';
+    nextLayout.leftCollapsed = true;
+    nextLayout.rightCollapsed = false;
+    const defendAllowed = storedMem?.dockTab && (storedMem.dockTab === 'assistant' || storedMem.dockTab === 'glance' || storedMem.dockTab === 'views' || storedMem.dockTab === 'results');
+    const nextTab = opts?.panelId ?? (defendAllowed ? storedMem.dockTab! : 'assistant');
+    return {
+      taskSpace: space,
+      readingMode: false,
+      panelExpanded: false,
+      layout: nextLayout,
+      ...(opts?.keepStep ? {} : { sideView: 'panels' as const, dockTab: nextTab }),
+      ...(!opts?.keepStep && nextTab === 'assistant'
+        ? { assistantModeRequest: { mode: 'defense' as const, seq: (s.assistantModeRequest?.seq ?? 0) + 1 } }
+        : {}),
+    };
+  }),
   toggleReadingMode: () => set((s) => s.trackBuilder || s.toolStringOpen || s.presenting ? s : { readingMode: !s.readingMode, panelExpanded: false }),
   openPanel: (id) => set((s) => {
     const side = s.layout.panels === 'side';
