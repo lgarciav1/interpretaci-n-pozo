@@ -180,4 +180,12 @@ describe('estado revisado (0073)', () => {
     expect(byId(loaded({ sources: { VSH: { kind: 'curve', curveId: 'x' } } }))['shale']!.reviewed).toBe(true);
     expect(byId(loaded({ sources: {} }))['shale']!.reviewed).toBe(false);
   });
+
+  it('marca hasWarnings solo en los pasos de módulos con avisos', () => {
+    const by = byId(loaded({ warningModules: new Set(['sw-archie', 'qc-ignored']) }));
+    expect(by['saturation']!.hasWarnings).toBe(true);
+    expect(by['shale']!.hasWarnings).toBe(false);
+    expect(by['qc']!.hasWarnings).toBe(false);
+    expect(by['load']!.hasWarnings).toBe(false);
+  });
 });

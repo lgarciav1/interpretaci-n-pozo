@@ -38,6 +38,12 @@ export interface FlowView {
 /** Estado de todos los pasos del espacio de trabajo y el que está abierto (puro respecto de sus argumentos). */
 export function computeFlow(workspace: WorkspaceId, activeStepId: string | null, entry: ReturnType<typeof selectActiveEntry>, result: ClientResult | null): FlowView {
   const modules = workspaceModules(workspace).map(toFlowModule);
+  const warningModules = new Set<string>();
+  if (result && entry && result.wellId === entry.well.id) {
+    for (const d of result.diagnostics) {
+      if ((d.level === 'warning' || d.level === 'error') && d.moduleId) warningModules.add(d.moduleId);
+    }
+  }
   const states = evaluateFlow(FLOWS[workspace], {
     hasWell: !!entry,
     zoneCount: entry?.interpretation.zones.length ?? 0,
@@ -45,6 +51,7 @@ export function computeFlow(workspace: WorkspaceId, activeStepId: string | null,
     producedPorts: producedPorts(result),
     okModules: new Set(result?.nodes.filter((n) => n.status === 'ok').map((n) => n.moduleId) ?? []),
     marks: entry?.progress.marks ?? {},
+    warningModules,
     ...(entry ? { params: entry.interpretation.params, sources: entry.interpretation.sources, zoneIds: entry.interpretation.zones.map((z) => z.id) } : {}),
   });
   const suggested = suggestedStep(states);

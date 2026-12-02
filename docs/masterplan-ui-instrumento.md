@@ -99,7 +99,7 @@ Tamaño: **C** chico, **M** mediano, **G** grande. Rol según la tabla de `CLAUD
 | Orden | ID | Función | Resuelve | Tam. | Rol autor | ADR | Estado |
 |---|---|---|---|---|---|---|---|
 | 1 | U01 | Tokens «Instrumento» y `--radius-pill` | A3 | M | arquitecto | sí | hecha ([ADR 0100](decisiones/0100-instrumento-tokens-ui.md)) |
-| 2 | U02 | Barra de flujo sobria | A4 | M | desarrollador-ui | no | pendiente |
+| 2 | U02 | Barra de flujo sobria | A4 | M | desarrollador-ui | no | hecha |
 | 3 | U03 | Inicio sobrio y entrada directa | A1, A2 | M | desarrollador-ui | no | pendiente |
 | 4 | U04 | Nombres coherentes y sin jerga | B3, B5 | C | desarrollador-ui | no | pendiente |
 | 5 | I01 | Biblioteca de herramientas (reemplaza «Más») | B2 | M | desarrollador-ui | sí | pendiente |

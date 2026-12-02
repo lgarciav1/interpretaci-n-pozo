@@ -118,6 +118,8 @@ export interface FlowContext {
   sources?: Readonly<Record<string, unknown>>;
   /** Ids de las zonas actuales: un override de una zona borrada no cuenta. Sin esto, cuentan todas. */
   zoneIds?: readonly string[];
+  /** Módulos con al menos una advertencia o error en el último cálculo. */
+  warningModules?: ReadonlySet<string>;
 }
 
 export interface StepState {
@@ -138,6 +140,8 @@ export interface StepState {
   reviewed: boolean;
   /** Por qué cuenta como revisado (null si no lo está). */
   reviewReason: string | null;
+  /** true si algún módulo del paso tiene advertencias o errores en el cálculo vigente. */
+  hasWarnings: boolean;
 }
 
 export function stepModules(def: FlowStepDef, modules: readonly FlowModule[]): FlowModule[] {
@@ -152,7 +156,7 @@ export function stepsOfModule(steps: readonly FlowStepDef[], module: FlowModule)
 
 const list = (ports: readonly string[]) => ports.join(', ');
 
-type StatusState = Omit<StepState, 'reviewed' | 'reviewReason'>;
+type StatusState = Omit<StepState, 'reviewed' | 'reviewReason' | 'hasWarnings'>;
 
 function evaluateStatus(def: FlowStepDef, index: number, ctx: FlowContext): StatusState {
   const mods = stepModules(def, ctx.modules);
@@ -257,9 +261,11 @@ function reviewOf(def: FlowStepDef, status: StepStatus, mark: StepMark | null, m
 }
 
 export function evaluateStep(def: FlowStepDef, index: number, ctx: FlowContext): StepState {
+  const mods = stepModules(def, ctx.modules);
   const state = evaluateStatus(def, index, ctx);
-  const reviewReason = reviewOf(def, state.status, state.mark, stepModules(def, ctx.modules), ctx);
-  return { ...state, reviewed: reviewReason !== null, reviewReason };
+  const reviewReason = reviewOf(def, state.status, state.mark, mods, ctx);
+  const hasWarnings = def.kind === 'modules' && mods.some((m) => ctx.warningModules?.has(m.id));
+  return { ...state, reviewed: reviewReason !== null, reviewReason, hasWarnings };
 }
 
 export function evaluateFlow(steps: readonly FlowStepDef[], ctx: FlowContext): StepState[] {
