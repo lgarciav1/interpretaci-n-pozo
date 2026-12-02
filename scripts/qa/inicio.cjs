@@ -79,7 +79,9 @@ const canvases = (page) => page.evaluate(() => document.querySelectorAll('canvas
 const chips = (page) => page.locator('.home__chip').allInnerTexts();
 async function loadDemo(page) {
   await page.getByTestId('home-demo').click();
+  await page.waitForSelector('[data-testid=home]', { state: 'detached' });
   await page.waitForFunction(() => document.querySelector('[data-testid=engine-status]')?.textContent?.includes('Listo'), null, { timeout: 60000 });
+  await page.getByTestId('open-home').click();
   await page.waitForSelector('[data-testid=home-enter]');
   // SwiftShader comparte la CPU con el motor recién terminado: unos segundos para que la escena vuelva a su ritmo.
   await page.waitForTimeout(4000);
@@ -98,18 +100,18 @@ async function rafRate(page, ms = 1500) {
   for (const theme of ['light', 'dark']) {
     const { ctx, page } = await open(browser, { theme });
     const t = await page.getByTestId('home').innerText();
-    check(`sin pozo (${theme}): acciones y composición rotulada`, (await page.getByTestId('home-load').isVisible()) && t.includes('Abrir proyecto') && t.includes('Ver demostración') && t.includes('Sarta triple combo') && !t.includes('Entrar al pozo'));
+    check(`sin pozo (${theme}): acciones y composición rotulada`, (await page.getByTestId('home-load').isVisible()) && (await page.getByTestId('home-tp').isVisible()) && t.includes('Abrir proyecto') && t.includes('Ver demostración') && t.includes('Sarta triple combo') && !t.includes('Volver al pozo'));
     check(`sin pozo (${theme}): escena 3D montada`, (await canvases(page)) === 1);
     await shot(page, `inicio-sin-pozo-${theme === 'light' ? 'claro' : 'oscuro'}`);
     await ctx.close();
   }
 
-  // ── 2. Con pozo: demo por el flujo existente, selección sin tocar el proyecto, arrastre, configurador ─────────
+  // ── 2. Con pozo: demo entra directo, volver a Inicio, selección, arrastre, configurador ───────────────────────
   {
     const { ctx, page } = await open(browser);
     await loadDemo(page);
     const t = await page.getByTestId('home').innerText();
-    check('con pozo: «Entrar al pozo» y secundarias', t.includes('Entrar al pozo') && t.includes('Cargar otro pozo') && t.includes('Abrir proyecto') && t.includes('Explorar sarta'));
+    check('con pozo: «Volver al pozo» y secundarias', t.includes('Volver al pozo') && t.includes('Cargar otro pozo') && t.includes('Abrir proyecto') && t.includes('Explorar sarta'));
     check('con pozo: la sarta es la del pozo (no la de demostración)', t.includes('Sarta de Pozo sintético') && !t.includes('Sarta triple combo'));
     check('con pozo: el espacio de trabajo está inerte debajo', await page.evaluate(() => document.querySelector('.shell')?.hasAttribute('inert')));
     const idle = await rafRate(page);
@@ -161,42 +163,24 @@ async function rafRate(page, ms = 1500) {
     await ctx.close();
   }
 
-  // ── 3. Entrada al pozo cuadro a cuadro (reloj manual), claro y oscuro ─────────────────────────────────────────
+  // ── 3. Entrada directa al espacio de trabajo, claro y oscuro ──────────────────────────────────────────────────
   for (const theme of ['light', 'dark']) {
-    const { ctx, page } = await open(browser, { theme, clock: true });
-    await loadDemo(page);
-    await page.clock.pauseAt(Date.now() + 1000);
-    await page.waitForTimeout(400);
-    await page.getByTestId('home-enter').click();
-    const steps = [350, 800, 1150, 1600, 2190];
-    let prev = 0;
+    const { ctx, page } = await open(browser, { theme });
+    await page.getByTestId('home-demo').click();
+    await page.waitForFunction(() => !document.querySelector('[data-testid=home]'), null, { timeout: 8000 });
     const tag = theme === 'light' ? 'claro' : 'oscuro';
-    for (let i = 0; i < steps.length; i++) {
-      await page.clock.runFor(steps[i] - prev);
-      prev = steps[i];
-      await page.waitForTimeout(350);
-      if (i === 0) check(`entrada (${theme}): «Saltar animación» visible`, await page.getByTestId('home-skip').isVisible());
-      // Secuencia completa en claro; en oscuro, el corte final (las capturas pesan).
-      if (theme === 'light' || i === steps.length - 1) await shot(page, `entrada-${tag}-${i + 1}`);
-    }
-    await page.clock.resume();
-    await page.waitForFunction(() => !document.querySelector('[data-testid=home]'), null, { timeout: 8000 }).catch(() => {});
-    await page.waitForTimeout(600);
-    check(`entrada (${theme}): termina en el espacio de trabajo`, (await phase(page)) === 'closed');
-    check(`entrada (${theme}): sin lienzo de Inicio ni capa inerte`, (await canvases(page)) === 0 && !(await page.evaluate(() => document.querySelector('.shell')?.hasAttribute('inert'))));
-    await shot(page, `entrada-${tag}-6-visor`);
+    check(`entrada directa (${theme}): termina en el espacio de trabajo`, (await phase(page)) === 'closed');
+    check(`entrada directa (${theme}): sin lienzo de Inicio ni capa inerte`, (await canvases(page)) === 0 && !(await page.evaluate(() => document.querySelector('.shell')?.hasAttribute('inert'))));
+    await shot(page, `entrada-${tag}-visor`);
     await ctx.close();
   }
 
-  // ── 4. Saltar, Escape, segunda entrada breve, volver a Inicio sin perder el visor ─────────────────────────────
+  // ── 4. Escape, volver a Inicio sin perder el visor ────────────────────────────────────────────────────────────
   {
     const { ctx, page } = await open(browser);
     await loadDemo(page);
-    await page.getByTestId('home-enter').click();
-    check('primera entrada: completa', (await page.getByTestId('home').getAttribute('data-entry')) === 'full');
-    await page.waitForTimeout(300);
-    const tSkip = await timedClose(page, () => page.evaluate(() => document.querySelector('[data-testid=home-skip]').click()));
-    check('saltar: entra al espacio de trabajo en el acto', tSkip < 1000, `${tSkip} ms desde el clic`);
+    const tDirect = await timedClose(page, () => page.evaluate(() => document.querySelector('[data-testid=home-enter]').click()));
+    check('volver al pozo: entra al espacio de trabajo en el acto', tDirect < 1000, `${tDirect} ms desde el clic`);
     // El visor sigue usable: zoom.
     await page.getByRole('button', { name: 'Acercar' }).click();
     await page.getByRole('button', { name: 'Acercar' }).click();
@@ -205,17 +189,9 @@ async function rafRate(page, ms = 1500) {
     const undo0 = await undoLabel(page);
     await page.getByTestId('open-home').click();
     await page.waitForTimeout(900);
-    check('volver a Inicio: aparece con la sarta del pozo', (await phase(page)) === 'open' && (await page.getByTestId('home').innerText()).includes('Entrar al pozo'));
-    // Segunda entrada: breve.
-    // La entrada elegida queda en `data-entry` (con SwiftShader los tiempos de reloj no distinguen 0,7 de 2,2 s).
-    await page.evaluate(() => {
-      window.__entry = null;
-      const el = document.querySelector('[data-testid=home]');
-      new MutationObserver(() => (window.__entry ??= el.getAttribute('data-entry'))).observe(el, { attributes: true, attributeFilter: ['data-entry'] });
-    });
+    check('volver a Inicio: aparece con la sarta del pozo', (await phase(page)) === 'open' && (await page.getByTestId('home').innerText()).includes('Volver al pozo'));
     const dt = await timedClose(page, () => page.evaluate(() => document.querySelector('[data-testid=home-enter]').click()));
-    const kind = await page.evaluate(() => window.__entry);
-    check('segunda entrada: breve', kind === 'short', `entrada «${kind}», ${dt} ms hasta el cierre (0,94 s nominales)`);
+    check('segunda vuelta: entra al instante', dt < 1000, `${dt} ms hasta el cierre`);
     check('volver: el visor conserva zoom y escala', (await page.locator('.wv-toolbar__scale').innerText()) === scale, scale);
     check('volver: el proyecto no cambió', (await undoLabel(page)) === undo0);
     // Escape en Inicio (en reposo, sin ficha) entra directo.
@@ -223,15 +199,7 @@ async function rafRate(page, ms = 1500) {
     await page.waitForTimeout(700);
     const tEsc = await timedClose(page, () => page.keyboard.press('Escape'));
     check('Escape: entra directo al espacio de trabajo', tEsc < 1000, `${tEsc} ms`);
-    // Escape durante la entrada.
-    await page.getByTestId('open-home').click();
-    await page.waitForTimeout(700);
-    await page.getByTestId('home-enter').click();
-    await page.waitForTimeout(150);
-    await page.keyboard.press('Escape');
-    await page.waitForFunction(() => !document.querySelector('[data-testid=home]'), null, { timeout: 3000 });
-    check('Escape durante la entrada: la salta', true);
-    // Doble clic: una sola entrada.
+    // Doble clic: una sola transición.
     await page.getByTestId('open-home').click();
     await page.waitForTimeout(700);
     await page.getByTestId('home-enter').dblclick({ force: true }).catch(() => {});
@@ -264,7 +232,7 @@ async function rafRate(page, ms = 1500) {
     await shot(page, 'inicio-sin-webgl-con-pozo');
     await page.getByTestId('home-enter').click();
     await page.waitForFunction(() => !document.querySelector('[data-testid=home]'), null, { timeout: 3000 });
-    check('sin WebGL: «Entrar al pozo» funciona', (await phase(page)) === 'closed');
+    check('sin WebGL: «Volver al pozo» funciona', (await phase(page)) === 'closed');
     await ctx.close();
   }
   {
@@ -275,7 +243,7 @@ async function rafRate(page, ms = 1500) {
     check('contexto perdido: pasa al esquema y libera el lienzo', (await page.locator('.home-sil').count()) === 1 && (await canvases(page)) === 0);
     await page.getByTestId('home-enter').click();
     await page.waitForFunction(() => !document.querySelector('[data-testid=home]'), null, { timeout: 3000 });
-    check('contexto perdido: «Entrar al pozo» funciona', (await phase(page)) === 'closed');
+    check('contexto perdido: «Volver al pozo» funciona', (await phase(page)) === 'closed');
     await ctx.close();
   }
 

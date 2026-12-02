@@ -13,7 +13,7 @@ const assert = require('assert/strict');
  await page.getByRole('button',{name:'Cargar datos del TP'}).press('Enter');
  await page.getByRole('button',{name:/Siguiente: control de calidad/}).press('Enter');
  await page.getByRole('button',{name:'Cargar',exact:true}).press('Enter');
- await page.getByTestId('home-enter').press('Enter'); await page.keyboard.press('Escape'); await page.waitForTimeout(1500);
+ await page.waitForSelector('[data-testid=home]',{state:'detached'}); await page.waitForTimeout(1500);
  const viewer=page.locator('.shell-viewer .wv-body');
  const open=async()=>{await viewer.focus(); await page.keyboard.press('Shift+F10');await page.getByRole('menuitem',{name:'Notas de profundidad…'}).press('Enter');};
  console.log("Abrir notas"); await open();
@@ -45,7 +45,7 @@ const assert = require('assert/strict');
  await page.locator('.depth-notes__row').filter({hasText:'nota revisada'}).getByRole('button',{name:'Borrar'}).press('Enter');
  await page.getByRole('button',{name:'Cerrar',exact:true}).last().press('Enter'); await viewer.focus();await page.keyboard.press('Control+z');
  console.log("Recargar"); await page.waitForTimeout(4000);if(process.env.QA_URL) await context.setOffline(false);await page.reload();await context.setOffline(true);await page.waitForTimeout(1000);
- console.log("Recuperar"); const resume=page.getByRole('button',{name:/Seguir donde quedaste/});await resume.press('Enter');await page.getByTestId('home-enter').press('Enter');await page.keyboard.press('Escape');await page.waitForTimeout(1500);
+ console.log("Recuperar"); const resume=page.getByRole('button',{name:/Seguir donde quedaste/});await resume.press('Enter');await page.waitForSelector('[data-testid=home]',{state:'detached'});await page.waitForTimeout(1500);
  console.log("Abrir notas"); await open();assert.equal(await page.locator('.depth-notes__row').count(),2);assert.ok(await page.getByText('Arena limpia — nota revisada',{exact:true}).count());await page.getByRole('button',{name:'Cerrar',exact:true}).last().press('Enter');
  fs.mkdirSync('docs/capturas/notas',{recursive:true});
  for(const theme of ['light','dark']) { await page.keyboard.press('Control+k');await page.locator('.ui-cmd input[role=combobox]').fill(theme === 'light' ? 'Usar el tema claro' : 'Usar el tema oscuro');await page.locator(`[data-testid="cmd-theme:${theme}"]`).press('Enter');await page.waitForTimeout(300);await page.screenshot({path:`docs/capturas/notas/${theme}.png`}); }

@@ -165,7 +165,7 @@ async function main() {
     await page.getByRole('button', { name: 'Cargar datos del TP', exact: true }).click();
     await page.getByRole('button', { name: /Siguiente: control de calidad/ }).click();
     await page.getByRole('button', { name: 'Cargar', exact: true }).click();
-    await page.getByTestId('home-enter').click();
+    await page.waitForSelector('[data-testid=home]', { state: 'detached' });
     await page.locator('canvas.wv-canvas').first().waitFor();
     // Abrir los mismos perfiles con la receta comprobada en tests/tp-replica.test.ts.
     await openProject(page, seed);

@@ -165,23 +165,7 @@ function HomeScreen() {
     if (selectedId && !entries.some((e) => e.tool.id === selectedId)) setTs({ selectedId: null });
   }, [selectedId, entries, setTs]);
 
-  // Sombra de apoyo del fondo, debajo del centro de la caja de la sarta (sigue al diseño: escritorio o angosto).
-  useEffect(() => {
-    const frame = frameRef.current;
-    const root = frame?.closest<HTMLElement>('.home');
-    if (!frame || !root) return;
-    const place = () => {
-      const r = root.getBoundingClientRect();
-      const f = frame.getBoundingClientRect();
-      root.style.setProperty('--floor-x', `${f.left - r.left + f.width / 2}px`);
-      root.style.setProperty('--floor-y', `${f.top - r.top + f.height * 0.66}px`);
-      root.style.setProperty('--floor-w', `${f.width * 0.42}px`);
-    };
-    place();
-    const ro = new ResizeObserver(place);
-    ro.observe(frame);
-    return () => ro.disconnect();
-  }, []);
+  // El escenario se encuadra mediante ResizeObserver sobre frameRef (sin sombras decorativas de piso).
 
   // ── Renderizador: uno por montaje, liberado al cerrar o si se pierde el contexto ─────────────────────────────
   useEffect(() => {
@@ -316,8 +300,7 @@ function HomeScreen() {
     setLoadingDefense(true);
     try {
       const { loadTpDefenseWell } = await import('../demo/loadTpDefense');
-      const ok = await loadTpDefenseWell();
-      if (ok) void enter();
+      await loadTpDefenseWell();
     } catch (err) {
       toast({
         title: 'No se pudo abrir el modo defensa',
@@ -327,7 +310,7 @@ function HomeScreen() {
     } finally {
       setLoadingDefense(false);
     }
-  }, [enter, loadingDefense]);
+  }, [loadingDefense]);
 
   // Teclado en captura, antes que los atajos del espacio de trabajo (que escuchan en `window` aunque esté inerte):
   // Escape es de Inicio (salta la entrada; en reposo cierra la ficha o entra directo) y deshacer/rehacer no corren a
@@ -384,11 +367,11 @@ function HomeScreen() {
   // Solo sin pozo (al arrancar): con un pozo cargado, recuperar pisaría el trabajo actual.
   const resume: SessionMeta | undefined = entry ? undefined : sessions[0];
   const others = entry ? [] : sessions.slice(1, 3);
-  // Recuperar deja Inicio a la vista con el pozo ya cargado: «Entrar al pozo» toma el foco y la entrada es la de siempre.
+  // Recuperar sesión entra directo al espacio de trabajo sin pantalla intermedia.
   const restore = useCallback(async (id: string) => {
     try {
       const ok = await autosave()?.restore(id);
-      if (ok) requestAnimationFrame(() => primaryRef.current?.focus({ preventScroll: true }));
+      if (ok) closeHome();
     } catch (err) {
       // `restore` avisa sus propios errores; esto es la red de seguridad (nada queda como rechazo sin atrapar).
       console.warn('Inicio: no se pudo recuperar la sesión', err);
@@ -439,7 +422,6 @@ function HomeScreen() {
     >
       <div className="home__backdrop" aria-hidden="true" />
       <div className="home__grid" aria-hidden="true" />
-      <div className="home__floor" aria-hidden="true" />
       {gl === 'ok' ? (
         <div ref={hostRef} className={`home__scene${tip ? ' is-hovering' : ''}`} aria-hidden="true" data-testid="home-scene">
           {tip && (
@@ -452,23 +434,22 @@ function HomeScreen() {
 
       <div className="home__layout" onScroll={() => rendererRef.current?.reframe()}>
         <header className="home__top">
-          <p className="home__eyebrow">
-            <span className="home__eyebrow-dot" aria-hidden="true" />
-            <span className="home__eyebrow-long">Interpretación de perfiles · </span>FIUBA
-          </p>
+          <div className="home__lockup">
+            <span className="home__emblem" aria-hidden="true">
+              <BrandMark size={38} />
+            </span>
+            <div className="home__brand-text">
+              <h1 id="home-title" className="home__title" aria-label={PRODUCT_NAME}>
+                <BrandName />
+              </h1>
+              <p className="home__subtitle ui-overline">Interpretación petrofísica · FIUBA</p>
+            </div>
+          </div>
           <ThemeToggle />
         </header>
 
         <section className="home__copy" aria-labelledby="home-title">
-          <div className="home__lockup">
-            <span className="home__emblem" aria-hidden="true">
-              <BrandMark size={84} animate />
-            </span>
-            <h1 id="home-title" className="home__title" aria-label={PRODUCT_NAME}>
-              <BrandName />
-            </h1>
-          </div>
-          <p className="home__lead">Del perfil medido a la interpretación petrofísica: visor multipista, zonas, cutoffs y sumario, en el navegador y sin conexión.</p>
+          <p className="home__lead">Del perfil medido al sumario petrofísico y la volumetría, sin conexión en el navegador.</p>
 
           {entry ? (
             <dl className="home__well" aria-label="Pozo activo">
@@ -496,32 +477,41 @@ function HomeScreen() {
           ) : (
             <p className="home__empty">
               {sessions.length
-                ? 'Tu trabajo quedó guardado en este navegador. Seguí donde quedaste, o empezá con otro pozo, un proyecto guardado o la demostración.'
-                : 'Todavía no hay un pozo cargado. Podés traer un Excel, LAS o CSV, abrir un proyecto guardado o probar con el pozo de demostración.'}
+                ? 'Hay una sesión autoguardada en este navegador. Retomala o abrí otro pozo para empezar a interpretar.'
+                : 'Cargá un pozo (Excel, LAS o CSV), usá los datos del TP o abrí un proyecto guardado.'}
             </p>
           )}
 
           <div className="home__actions">
             {entry ? (
-              <Button ref={primaryRef} variant="primary" size="lg" icon="arrow-right" onClick={() => void enter()} disabled={busy} data-testid="home-enter">
-                Entrar al pozo
+              <Button ref={primaryRef} variant="primary" size="md" icon="arrow-right" onClick={() => void enter('skip')} disabled={busy} data-testid="home-enter">
+                Volver al pozo
               </Button>
             ) : resume ? (
               <>
-                <Button ref={primaryRef} variant="primary" size="lg" icon="history" onClick={() => void restore(resume.id)} loading={restoring} disabled={busy} data-testid="home-resume">
+                <Button ref={primaryRef} variant="primary" size="md" icon="history" onClick={() => void restore(resume.id)} loading={restoring} disabled={busy} data-testid="home-resume">
                   Seguir donde quedaste
                 </Button>
                 <ResumeDetail session={resume} disabled={busy || restoring} />
               </>
             ) : (
-              <Button ref={primaryRef} variant="primary" size="lg" icon="upload" onClick={() => useUi.getState().set({ loadDialog: {} })} disabled={busy} data-testid="home-load">
+              <Button ref={primaryRef} variant="primary" size="md" icon="upload" onClick={() => useUi.getState().set({ loadDialog: {} })} disabled={busy} data-testid="home-load">
                 Cargar pozo
               </Button>
             )}
             <div className="home__secondary">
+              {(entry || resume) && (
+                <Button variant="secondary" size="sm" icon="upload" onClick={() => useUi.getState().set({ loadDialog: {} })} disabled={busy} data-testid="home-load">
+                  {entry ? 'Cargar otro pozo' : 'Cargar pozo'}
+                </Button>
+              )}
+              <Button variant="secondary" size="sm" icon="table" onClick={() => useUi.getState().set({ loadDialog: { source: 'tp' } })} disabled={busy} data-testid="home-tp">
+                Datos del TP
+              </Button>
               {entry?.well.id !== TP_DEFENSE_WELL_ID && (
                 <Button
-                  variant="ghost"
+                  variant="secondary"
+                  size="sm"
                   icon="present"
                   loading={loadingDefense}
                   onClick={() => void openDefense()}
@@ -532,30 +522,22 @@ function HomeScreen() {
                   Modo defensa
                 </Button>
               )}
-              <TrainerStart disabled={busy} />
-              {entry && (
-                <Button variant="ghost" icon="upload" onClick={() => useUi.getState().set({ loadDialog: {} })} disabled={busy}>
-                  Cargar otro pozo
-                </Button>
-              )}
-              {!entry && resume && (
-                <Button variant="ghost" icon="upload" onClick={() => useUi.getState().set({ loadDialog: {} })} disabled={busy}>
-                  Cargar pozo
-                </Button>
-              )}
-              <Button variant="ghost" icon="folder" onClick={pickProjectFile} disabled={busy}>
+              <Button variant="secondary" size="sm" icon="folder" onClick={pickProjectFile} disabled={busy}>
                 Abrir proyecto
               </Button>
               {entry ? (
-                <Button variant="ghost" icon="tool-string" onClick={exploreToolString} disabled={busy} data-testid="home-explore">
+                <Button variant="secondary" size="sm" icon="tool-string" onClick={exploreToolString} disabled={busy} data-testid="home-explore">
                   Explorar sarta
                 </Button>
               ) : (
-                <Button variant="ghost" icon="play" onClick={loadDemoWell} disabled={busy} data-testid="home-demo">
+                <Button variant="secondary" size="sm" icon="play" onClick={loadDemoWell} disabled={busy} data-testid="home-demo">
                   Ver demostración
                 </Button>
               )}
-              <Button variant="ghost" icon="book" onClick={() => openManual()} disabled={busy} data-testid="home-manual">
+            </div>
+            <div className="home__aux">
+              <TrainerStart disabled={busy} />
+              <Button variant="ghost" size="sm" icon="book" onClick={() => openManual()} disabled={busy} data-testid="home-manual">
                 Manual de uso
               </Button>
             </div>
@@ -585,6 +567,12 @@ function HomeScreen() {
         </section>
 
         <section className="home__stage" ref={stageRef} aria-label="Sarta de perfilaje" data-testid="home-stage">
+          <div className="home__stage-head">
+            <span className="ui-overline">Referencia de sarta</span>
+            <Button variant="ghost" size="sm" icon="tool-string" onClick={exploreToolString} disabled={busy}>
+              Explorar sarta
+            </Button>
+          </div>
           <div
             ref={frameRef}
             className="home__frame"
@@ -662,7 +650,7 @@ function HomeScreen() {
               </>
             ) : (
               <>
-                <Icon name="info" size={12} /> Arrastrá para girar · clic en una herramienta para ver qué mide
+                <Icon name="info" size={12} /> Arrastrá sobre la sarta para girar · clic en una herramienta para ver qué mide
               </>
             )}
           </span>

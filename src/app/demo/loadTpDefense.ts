@@ -8,6 +8,7 @@ import { toast } from '../../ui';
 import { computeQc, setWellQc } from '../store/qc';
 import { useProject } from '../store/project';
 import { useUi } from '../store/ui';
+import { closeHome } from '../home/actions';
 import { applyTpDefenseToProject, TP_DEFENSE_WELL_ID } from './tpDefense';
 
 export { TP_DEFENSE_WELL_ID };
@@ -20,6 +21,7 @@ export async function loadTpDefenseWell(): Promise<boolean> {
       useProject.getState().commit('Cambiar de pozo', (p) => setActiveWell(p, TP_DEFENSE_WELL_ID));
     }
     useUi.getState().set({ workspace: 'petrophysics', activeStepId: null, activeModuleId: null, editingZoneId: null });
+    closeHome();
     return true;
   }
 
@@ -38,6 +40,7 @@ export async function loadTpDefenseWell(): Promise<boolean> {
     setWellQc(loadedWell, computeQc(loadedWell));
   }
   useUi.getState().set({ workspace: 'petrophysics', activeStepId: null, activeModuleId: null, editingZoneId: null });
+  closeHome();
 
   if (!alreadyLoaded) {
     toast({

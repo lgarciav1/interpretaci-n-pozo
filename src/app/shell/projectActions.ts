@@ -5,6 +5,7 @@ import { notifyOpenedFromFile, notifySavedToFile } from '../autosave';
 import { toast } from '../../ui';
 import { useProject } from '../store/project';
 import { useUi } from '../store/ui';
+import { closeHome } from '../home/actions';
 
 export async function saveProject(): Promise<void> {
   const project = useProject.getState().project;
@@ -36,6 +37,7 @@ export async function openProjectFile(file: File): Promise<void> {
     notifyOpenedFromFile(project);
     useProject.getState().replace(project);
     useUi.getState().set({ activeStepId: null, activeModuleId: null, editingZoneId: null });
+    if (project.activeWellId) closeHome();
     toast({ title: 'Proyecto abierto', description: file.name, tone: 'ok' });
     if (warnings.length) {
       console.warn(warnings.join('\n'));

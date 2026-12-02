@@ -38,7 +38,7 @@ async function main() {
     await page.getByRole('button', { name: 'Cargar datos del TP' }).press('Enter');
     await page.getByRole('button', { name: /Siguiente: control de calidad/ }).press('Enter');
     await page.getByRole('button', { name: 'Cargar', exact: true }).press('Enter');
-    await page.getByTestId('home-enter').press('Enter');
+    await page.waitForSelector('[data-testid=home]', { state: 'detached' });
     await page.getByRole('button', { name: 'Mostrar datos del pozo' }).click();
     const before = await zoneNames();
     await page.getByTestId('zones-paste-tops').click();

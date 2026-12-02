@@ -90,9 +90,7 @@ const zoneButton = (page, z) => page.getByRole('button', { name: `Ver la zona ${
 const rowNames = (page) => page.$$eval('[data-testid=views-panel] .views-row__name', (els) => els.map((e) => e.textContent));
 const templateLabel = (page) => page.locator('.tb-template-btn__label').innerText().catch(() => '');
 
-async function enterWell(page) {
-  await page.getByTestId('home-enter').click();
-  await page.keyboard.press('Escape');
+async function waitClosed(page) {
   await page.waitForSelector('[data-testid=home]', { state: 'detached' });
   await page.waitForTimeout(1200);
 }
@@ -112,8 +110,7 @@ async function enterWell(page) {
     await page.getByRole('button', { name: 'Cargar datos del TP' }).click();
     await page.getByRole('button', { name: /Siguiente: control de calidad/ }).click();
     await page.getByRole('button', { name: 'Cargar', exact: true }).click();
-    await page.waitForSelector('[data-testid=home-enter]');
-    await enterWell(page);
+    await waitClosed(page);
 
     // 1 · Pozo entero, de fábrica, sin panel.
     await palette(page, 'Plegar el panel lateral', 'layout:right');
@@ -190,8 +187,7 @@ async function enterWell(page) {
     // La lista de sesiones se lee de IndexedDB después de montar Inicio: esperar el botón con el localizador (reintenta).
     await page.getByTestId('home-resume').waitFor({ state: 'visible', timeout: 30000 });
     await page.getByTestId('home-resume').click();
-    await page.waitForSelector('[data-testid=home-enter]', { timeout: 15000 });
-    await enterWell(page);
+    await waitClosed(page);
     await palette(page, 'Abrir la pestaña Vistas', 'dock:views');
     await page.waitForSelector('[data-testid=views-panel]');
     names = await rowNames(page);

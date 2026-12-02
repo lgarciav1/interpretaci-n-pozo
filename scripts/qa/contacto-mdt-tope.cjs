@@ -47,7 +47,7 @@ async function main() {
     await page.getByRole('button', { name: 'Cargar datos del TP' }).press('Enter');
     await page.getByRole('button', { name: /Siguiente: control de calidad/ }).press('Enter');
     await page.getByRole('button', { name: 'Cargar', exact: true }).press('Enter');
-    await page.getByTestId('home-enter').press('Enter');
+    await page.waitForSelector('[data-testid=home]', { state: 'detached' });
     await command('Abrir la pestaña Presiones MDT');
     await page.getByRole('button', { name: 'Usar presiones de ejemplo' }).click();
     const contact = page.getByRole('region', { name: 'Contactos' }).getByRole('listitem')

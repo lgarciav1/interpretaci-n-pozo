@@ -66,7 +66,7 @@ async function main() {
     await page.getByRole('button', { name: 'Cargar datos del TP' }).press('Enter');
     await page.getByRole('button', { name: /Siguiente: control de calidad/ }).press('Enter');
     await page.getByRole('button', { name: 'Cargar', exact: true }).press('Enter');
-    await page.getByRole('button', { name: 'Entrar al pozo', exact: true }).click();
+    await page.waitForSelector('[data-testid=home]', { state: 'detached' });
     await command('Abrir la pestaña Crossplot');
     await page.getByRole('button', { name: 'Agrandar el panel' }).click();
     await curve('X', 'm:GR');
