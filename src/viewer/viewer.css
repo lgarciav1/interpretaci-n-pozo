@@ -780,14 +780,15 @@
 /* Panel auxiliar en esquina superior derecha del cuerpo del visor (debajo de los encabezados, a la izquierda del minimapa). */
 .wv-stage-overlay {
   position: absolute;
+  left: var(--space-3);
   right: calc(42px * var(--ui-scale) + var(--space-3));
   z-index: var(--z-sticky);
-  max-width: calc(100% - 42px * var(--ui-scale) - var(--space-6));
+  display: flex;
+  justify-content: flex-end;
   pointer-events: none;
 }
 .wv-stage-overlay.is-no-minimap {
   right: var(--space-3);
-  max-width: calc(100% - var(--space-6));
 }
 .wv-stage-overlay > * {
   pointer-events: auto;

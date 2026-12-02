@@ -167,6 +167,10 @@
   border-top: 1px solid var(--color-border-subtle);
 }
 .home__secondary > .ui-btn { justify-content: flex-start; }
+.home__secondary > .ui-btn:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+  justify-content: center;
+}
 .home__aux {
   display: flex;
   flex-wrap: wrap;
