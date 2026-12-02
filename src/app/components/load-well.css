@@ -16,7 +16,15 @@
 .lw-tp__text { flex: 1; min-width: 0; }
 
 /* Primer diálogo del trabajo: el filo térmico de la marca arriba, como la cabecera del informe (0070). */
-.lw-dialog { position: relative; }
+.lw-dialog {
+  position: relative;
+  width: min(calc(1040px * var(--ui-scale)), calc(100vw - 2 * var(--space-6)));
+  max-width: calc(1040px * var(--ui-scale));
+}
+.lw-dialog .ui-dialog__body {
+  scrollbar-gutter: stable;
+  min-height: calc(420px * var(--ui-scale));
+}
 .lw-dialog::before {
   content: '';
   position: absolute;
