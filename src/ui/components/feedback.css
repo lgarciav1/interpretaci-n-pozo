@@ -180,7 +180,7 @@ button.ui-chip__main { cursor: pointer; }
   position: absolute;
   inset: auto 0 0;
   height: 2px;
-  background: linear-gradient(90deg, var(--brand-thermal2), var(--brand-thermal3) 60%, var(--brand-thermal4));
+  background: var(--color-accent);
   opacity: 0.85;
 }
 .ui-empty--sm .ui-empty__icon { width: calc(36px * var(--ui-scale)); height: calc(36px * var(--ui-scale)); border-radius: var(--radius-md); }

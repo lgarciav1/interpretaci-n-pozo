@@ -102,15 +102,18 @@ function ResultsPanel() {
   const result = useResults((s) => s.result);
   const tables = result?.outputs.filter((o) => o.kind === 'table' && !o.hidden) ?? [];
   const scalars = result?.outputs.filter((o) => o.kind === 'scalar') ?? [];
+  const readyScalars = scalars.filter((s) => typeof s.value === 'number' && Number.isFinite(s.value));
+  const pendingScalars = scalars.filter((s) => typeof s.value !== 'number' || !Number.isFinite(s.value));
+  const pendingModules = [...new Set(pendingScalars.map((s) => registry.get(s.moduleId)?.name ?? s.moduleId))];
   const zoneScalars = result?.outputs.filter((o) => o.kind === 'zoneScalar') ?? [];
   if (tables.length === 0 && scalars.length === 0 && zoneScalars.length === 0) {
     return <EmptyState size="sm" icon="table" title="Todavía no hay resultados" description="Abrí un paso con módulos y ajustá sus parámetros: las tablas y los valores calculados aparecen acá." />;
   }
   return (
     <div className="dock-results">
-      {scalars.length > 0 && (
+      {readyScalars.length > 0 && (
         <div className="stat-grid">
-          {scalars.map((s) => {
+          {readyScalars.map((s) => {
             const d = displayFor(s.unit, [s.value]);
             return (
             <div key={s.key} className={`stat${s.active ? '' : ' is-alternative'}`}>
@@ -131,6 +134,11 @@ function ResultsPanel() {
             );
           })}
         </div>
+      )}
+      {pendingScalars.length > 0 && (
+        <p className="dock-results__pending">
+          Sin calcular todavía ({pendingScalars.length}): {pendingModules.join(', ')}.
+        </p>
       )}
       {zoneScalars.length > 0 && <ZoneScalarsTable outputs={zoneScalars} />}
       {tables.map((t) => {

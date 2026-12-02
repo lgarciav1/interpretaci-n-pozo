@@ -125,6 +125,8 @@ export interface WellViewerProps {
   presenting?: boolean;
   /** Capa reactiva alineada verticalmente con el cuerpo del visor (p. ej. franja de KPI por zona en cabina de defensa, `I05`). */
   bodyOverlay?: ReactNode;
+  /** Panel auxiliar sobre la esquina superior derecha del cuerpo del visor, debajo de encabezados (`I05`). */
+  stageOverlay?: ReactNode;
   /** Selección enlazada activa para mostrar acciones flotantes junto al tramo (`I04`). */
   selectionRange?: { top: number; base: number; count: number } | null;
   /** Abre la bitácora para registrar una decisión contextual (`I04`). */
@@ -2165,6 +2167,11 @@ export function WellViewer(props: WellViewerProps) {
             )}
           </div>
         </div>
+        {props.stageOverlay && (
+          <div className={`wv-stage-overlay${props.minimap === false ? ' is-no-minimap' : ''}`} style={{ top: `calc(${size.heads}px + var(--space-3))` }}>
+            {props.stageOverlay}
+          </div>
+        )}
         {ghostStatus && !props.curtain && (
           <div className={`wv-notice wv-ghost${ghostStatus.offset !== null ? ' wv-ghost--ready' : ''}`}
             style={ghostStatus.offset === null ? { top: `calc(${size.heads}px + var(--space-2))` } : undefined}>

@@ -16,7 +16,7 @@
   container: wvbar / inline-size;
 }
 .wv-toolbar__start { display: flex; align-items: center; gap: var(--space-2); flex: 1; min-width: 0; overflow: hidden; color: var(--color-text-muted); font-size: var(--text-sm); }
-.wv-toolbar__start > .wv-chip, .wv-toolbar__start > .ui-chip { flex: none; }
+.wv-toolbar__start > .wv-chip, .wv-toolbar__start > .ui-chip, .wv-toolbar__start > .ui-btn { flex: none; }
 /*
  * Barra angosta (visor estrecho o tamaño de interfaz grande): los botones de herramientas quedan en ícono (conservan
  * nombre y `title`) y después se oculta la escala 1:N. Umbrales en em (siguen al tamaño del texto): en Compacto la
@@ -28,6 +28,10 @@
   .wv-toolbar__end > .ui-btn .ui-btn__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 @container wvbar (max-width: 40em) { .wv-toolbar__scale { display: none; } }
+@container wvbar (max-width: 34em) {
+  .wv-range-trigger,
+  .wv-toolbar__zoom { display: none; }
+}
 .wv-toolbar__end { display: flex; align-items: center; gap: var(--space-2-5); flex: none; }
 .wv-toolbar__range { color: var(--color-text); font-size: var(--text-sm); font-weight: var(--weight-medium); white-space: nowrap; }
 .wv-range-trigger { display: inline-flex; padding: 0; border: 0; background: transparent; font: inherit; cursor: pointer; border-radius: var(--radius-xs); }
@@ -771,6 +775,22 @@
 .wv-float-bar__btn:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: -1px;
+}
+
+/* Panel auxiliar en esquina superior derecha del cuerpo del visor (debajo de los encabezados, a la izquierda del minimapa). */
+.wv-stage-overlay {
+  position: absolute;
+  right: calc(42px * var(--ui-scale) + var(--space-3));
+  z-index: var(--z-sticky);
+  max-width: calc(100% - 42px * var(--ui-scale) - var(--space-6));
+  pointer-events: none;
+}
+.wv-stage-overlay.is-no-minimap {
+  right: var(--space-3);
+  max-width: calc(100% - var(--space-6));
+}
+.wv-stage-overlay > * {
+  pointer-events: auto;
 }
 .wv-float-bar__btn:disabled {
   opacity: 0.45;

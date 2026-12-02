@@ -88,8 +88,8 @@
   cursor: pointer;
   transition: background-color var(--dur-fast) var(--ease-standard), border-color var(--dur-fast) var(--ease-standard);
 }
-/* Calculando: el giro con los colores de la marca (0070); el estado listo/error sigue verde/rojo. */
-.shell-engine .ui-spinner { border-color: color-mix(in srgb, var(--brand-thermal1) 28%, transparent); border-top-color: var(--brand-thermal2); border-right-color: var(--brand-thermal3); }
+/* Calculando: giro sobrio en el acento (Instrumento); el estado listo/error sigue verde/rojo. */
+.shell-engine .ui-spinner { border-color: color-mix(in srgb, var(--color-accent) 26%, transparent); border-top-color: var(--color-accent); }
 .shell-engine:hover { background: var(--color-surface-hover); border-color: var(--color-border); color: var(--color-text); }
 .shell-actions { display: flex; align-items: center; gap: var(--space-2); }
 /* Autoguardado (docs/decisiones/0071): misma familia que el estado del motor, sin acción (no es botón). */
@@ -111,7 +111,7 @@
 .shell-autosave:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; border-radius: var(--radius-pill); }
 .shell-autosave[data-status='dirty'] { color: var(--color-text-muted); }
 .shell-autosave[data-status='error'] { color: var(--color-error-text); }
-.shell-autosave .ui-spinner { border-color: color-mix(in srgb, var(--brand-thermal1) 28%, transparent); border-top-color: var(--brand-thermal2); border-right-color: var(--brand-thermal3); }
+.shell-autosave .ui-spinner { border-color: color-mix(in srgb, var(--color-accent) 26%, transparent); border-top-color: var(--color-accent); }
 .shell-history { display: flex; align-items: center; gap: var(--space-0-5); }
 .shell-count {
   min-width: calc(18px * var(--ui-scale));
@@ -134,13 +134,13 @@
 .shell-prefs-pop__note { margin: 0; color: var(--color-text-subtle); font-size: var(--text-xs); }
 
 /*
- * Barra angosta (ventana chica o tamaño de interfaz grande): se compacta por etapas. Los umbrales van en em del texto
- * de la barra, así siguen al tamaño de interfaz (1 em = 13 px en Compacto). Medido en Compacto: con el selector de
- * disposición por tarea (~260 px) oculta primero las acciones secundarias, luego el texto de Petrofísica/Geología y
- * finalmente las etiquetas del selector de disposición debajo de 82 em. Los botones conservan su nombre accesible.
+ * Barra angosta (1920 px con todos los selectores + acciones, ventana chica o tamaño Normal/Grande): se compacta por
+ * etapas según el ancho real en em de la barra. Con .shell-taskspace (~394 px), en 146 em (~1900 px en Compacto o ~2130 px
+ * en Normal) pasan primero a ícono las acciones secundarias y textos de estado, evitando empujar preferencias fuera de 1920 px;
+ * luego el selector Petrofísica/Geología (112 em) y las etiquetas del selector de disposición (92 em).
  */
-@container topbar (max-width: 135em) { .shell-brand__name { display: none; } .shell-brand__home { display: inline; } }
-@container topbar (max-width: 112em) {
+@container topbar (max-width: 152em) { .shell-brand__name { display: none; } .shell-brand__home { display: inline; } }
+@container topbar (max-width: 146em) {
   .shell-actions .ui-btn:not(.ui-btn--primary) { position: relative; --btn-px: var(--space-2); }
   .shell-actions .ui-btn:not(.ui-btn--primary) .ui-btn__label,
   .shell-engine__label,
@@ -148,13 +148,13 @@
   .shell-engine { position: relative; padding-inline: var(--space-2); }
   .shell-autosave { position: relative; padding-inline: var(--space-2) 0; }
 }
-@container topbar (max-width: 96em) {
+@container topbar (max-width: 112em) {
   .shell-workspace .ui-seg__item > span,
   .shell-actions .ui-btn--primary .ui-btn__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .shell-workspace .ui-seg__item,
   .shell-actions .ui-btn--primary { position: relative; --btn-px: var(--space-2); }
 }
-@container topbar (max-width: 82em) {
+@container topbar (max-width: 92em) {
   .shell-taskspace .ui-seg__item > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .shell-taskspace .ui-seg__item { position: relative; --btn-px: var(--space-2); }
 }
@@ -226,6 +226,7 @@
   width: min(var(--shell-analyze-viewer), 42vw);
   padding-right: var(--space-2);
 }
+.shell-main[data-task-space='analyze'] .wv-header { display: none; }
 .shell-main[data-task-space='analyze'] .shell-side--panels:not(.is-collapsed) {
   flex: 1 1 0;
   width: auto;
@@ -643,3 +644,12 @@
 .tool-lib__desc { color: var(--color-text-muted); font-size: var(--text-xs); line-height: var(--leading-tight); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .tool-lib__pin { flex: none; margin-right: var(--space-1); color: var(--color-text-subtle); }
 .tool-lib__pin.is-pinned { color: var(--color-accent-text); }
+
+.dock-results__pending {
+  margin: 0;
+  padding: var(--space-1-5) var(--space-2-5);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}

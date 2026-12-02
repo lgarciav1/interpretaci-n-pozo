@@ -96,7 +96,7 @@
   backdrop-filter: blur(calc(8px * var(--ui-scale)));
   transition: opacity var(--dur-slow) var(--ease-standard), transform var(--dur-slow) var(--ease-standard);
 }
-.defense-hud.is-idle { opacity: 0.18; transform: translateX(-50%) translateY(calc(4px * var(--ui-scale))); }
+.defense-hud.is-idle { opacity: 0.62; transform: translateX(-50%) translateY(calc(4px * var(--ui-scale))); }
 .defense-hud:hover,
 .defense-hud:focus-within { opacity: 1; transform: translateX(-50%); }
 .defense-hud__text { display: flex; align-items: baseline; gap: var(--space-2); min-width: 0; padding: 0 var(--space-1-5); }
@@ -188,11 +188,8 @@
 }
 
 .defense-qcard {
-  position: absolute;
-  top: var(--space-3);
-  right: var(--space-3);
-  z-index: var(--z-sticky);
-  width: min(calc(340px * var(--ui-scale)), calc(100% - var(--space-6)));
+  position: relative;
+  width: min(calc(340px * var(--ui-scale)), 100%);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   background: color-mix(in srgb, var(--color-surface-raised) 94%, transparent);

@@ -9,7 +9,10 @@ const fs = (await import(/* @vite-ignore */ nodeFs)) as { readFileSync: (p: URL,
 const readCss = (rel: string) => fs.readFileSync(new URL(rel, import.meta.url), 'utf8');
 
 const fieldsCss = readCss('../../src/ui/components/fields.css');
+const buttonCss = readCss('../../src/ui/components/button.css');
+const wizardCss = readCss('../../src/ui/components/wizard.css');
 const shellCss = readCss('../../src/app/shell/shell.css');
+const viewsCss = readCss('../../src/app/views/views.css');
 const tableCss = readCss('../../src/ui/components/table.css');
 const zsumCss = readCss('../../src/modules/zone-summary/panel.css');
 const volCss = readCss('../../src/modules/volumetrics/panel.css');
@@ -44,5 +47,17 @@ describe('densidad profesional (U05)', () => {
     expect(zsumCss).toMatch(/\.zsum-kpi__sub\s*\{[^}]*white-space:\s*normal/);
     expect(volCss).toMatch(/\.vol-kpi__sub\s*\{[^}]*white-space:\s*normal/);
     expect(fcapCss).toMatch(/\.fcap-kpi__sub\s*\{[^}]*white-space:\s*normal/);
+  });
+
+  it('previene desbordes y recortes hallados en la auditoría visual (N1–N11)', () => {
+    expect(buttonCss).not.toMatch(/\.ui-btn\s*\{[^}]*line-height:\s*1\b/);
+    expect(buttonCss).toMatch(/\.ui-btn__label\s*\{[^}]*padding-block:\s*1px/);
+    expect(fieldsCss).toMatch(/\.ui-select select\s*\{[^}]*-webkit-appearance:\s*none/);
+    expect(fieldsCss).toMatch(/\.ui-select select\s*\{[^}]*white-space:\s*nowrap/);
+    expect(fieldsCss).toContain('::picker-icon');
+    expect(shellCss).toMatch(/@container topbar \(max-width:\s*146em\)/);
+    expect(shellCss).toMatch(/\.shell-main\[data-task-space='analyze'\] \.wv-header\s*\{\s*display:\s*none;\s*\}/);
+    expect(viewsCss).toMatch(/\.defense-hud\.is-idle\s*\{[^}]*opacity:\s*0\.62/);
+    expect(wizardCss).not.toMatch(/\.ui-wizard__marker\s*\{[^}]*transition:/);
   });
 });

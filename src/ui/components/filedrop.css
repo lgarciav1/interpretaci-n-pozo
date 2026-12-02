@@ -48,4 +48,4 @@
 }
 .ui-filedrop__title { font-size: var(--text-lg); font-weight: var(--weight-semibold); color: var(--color-text); }
 .ui-filedrop__text { max-width: calc(460px * var(--ui-scale)); line-height: var(--leading-relaxed); }
-.ui-filedrop:hover:not(.is-disabled) .ui-filedrop__icon, .ui-filedrop.is-over .ui-filedrop__icon { transform: translateY(-2px); box-shadow: 0 10px 20px -8px color-mix(in srgb, var(--brand-thermal3) 85%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.10); }
+.ui-filedrop:hover:not(.is-disabled) .ui-filedrop__icon, .ui-filedrop.is-over .ui-filedrop__icon { transform: translateY(-2px); box-shadow: 0 10px 20px -8px color-mix(in srgb, var(--color-accent) 65%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.10); }

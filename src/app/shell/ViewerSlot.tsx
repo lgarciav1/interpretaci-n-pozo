@@ -792,6 +792,7 @@ export function ViewerSlot() {
         onExportVisible={exportVisible}
         presenting={presenting}
         bodyOverlay={presenting ? <DefenseZoneStrip /> : undefined}
+        stageOverlay={presenting ? <DefenseQuestionCard /> : undefined}
         selectionRange={selectionRange}
         onRecordDecision={() => setUi({ decisionJournal: 'new' })}
         measureInput={measureInput}
@@ -799,7 +800,6 @@ export function ViewerSlot() {
       {editing && editingCurve && <CurveEditor key={`${editing.trackId}|${editing.key}`} wellId={well.id} curve={editingCurve} anchorRef={anchorRef} onClose={() => setEditing(null)} />}
       <SaveTemplateDialog workspace={workspace} overlays={OVERLAYS} />
       <RenameDialogs editor={editor} />
-      {presenting && <DefenseQuestionCard />}
       {presenting && <DefenseHud />}
       <div id="tb-live" className="ui-visually-hidden" aria-live="polite" />
     </div>

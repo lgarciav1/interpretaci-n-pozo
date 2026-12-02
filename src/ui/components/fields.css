@@ -74,6 +74,8 @@
 .ui-input--number input:last-child { padding-right: var(--space-2); }
 
 .ui-select select {
+  -webkit-appearance: none;
+  -moz-appearance: none;
   appearance: none;
   width: 100%;
   min-width: 0;
@@ -84,9 +86,14 @@
   background: transparent;
   color: inherit;
   font: inherit;
+  line-height: var(--leading-tight);
+  white-space: nowrap;
+  overflow: hidden;
   cursor: pointer;
   text-overflow: ellipsis;
 }
+.ui-select select::-ms-expand,
+.ui-select select::picker-icon { display: none; }
 .ui-select select:disabled { cursor: not-allowed; opacity: 0.6; }
 .ui-select select option, .ui-select select optgroup { background: var(--color-surface-raised); color: var(--color-text); }
 .ui-select__chevron { position: absolute; right: var(--space-2); color: var(--color-text-muted); pointer-events: none; }
