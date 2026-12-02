@@ -315,17 +315,7 @@ export const useUi = create<UiStore>()((set, get) => ({
     ...navigationPatch(s, patch),
   })),
   // Una acción explícita de panel/tamaño sale de lectura y aplica el cambio a la disposición original.
-  setLayout: (patch) => set((s) => {
-    const nextLayout = { ...s.layout, ...patch };
-    if (!s.presenting) {
-      const prevMap = loadTaskSpaceMap();
-      saveTaskSpaceMap({
-        ...prevMap,
-        [s.taskSpace]: { ...prevMap[s.taskSpace], ...snapshotSpaceMemory({ ...s, layout: nextLayout }) },
-      });
-    }
-    return { readingMode: false, layout: nextLayout };
-  }),
+  setLayout: (patch) => set((s) => ({ readingMode: false, layout: { ...s.layout, ...patch } })),
   setAnalyzeViewerWidth: (width) => set((s) => {
     const clamped = clampAnalyzeViewerWidth(width);
     if (!s.presenting) {
@@ -479,4 +469,16 @@ useUi.subscribe((s, prev) => {
     }
   }, 200);
 });
+
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('pagehide', () => {
+    const s = useUi.getState();
+    if (s.presenting) return;
+    const prevMap = loadTaskSpaceMap();
+    saveTaskSpaceMap({
+      ...prevMap,
+      [s.taskSpace]: { ...prevMap[s.taskSpace], ...snapshotSpaceMemory(s) },
+    });
+  });
+}
 
