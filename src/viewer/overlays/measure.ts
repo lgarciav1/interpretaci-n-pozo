@@ -35,6 +35,8 @@ export interface MeasureOptions {
   measured?(text: string): void;
   /** Cambió el estado (armada o no): el visor actualiza el aviso y el cursor. */
   changed?(armed: boolean): void;
+  /** Cambió el intervalo medido (al terminar, limpiar o cancelar). */
+  measurementChanged?(m: Measurement | null): void;
 }
 
 const fallbackThicknessCache = new WeakMap<ArrayLike<number>, Float64Array>();
@@ -334,6 +336,7 @@ export function createMeasureTool(opts: MeasureOptions): MeasureTool {
           end(p, start) {
             if (Number.isFinite(p.depth) && Number.isFinite(start.depth)) current = measureInterval(start.depth, p.depth, frame.data.depth, opts.tvdss());
             setArmed(false);
+            opts.measurementChanged?.(current);
             frameRef?.invalidate();
             if (current) {
               const sum = computeSummary(frame);
@@ -346,6 +349,7 @@ export function createMeasureTool(opts: MeasureOptions): MeasureTool {
             current = null;
             summaryCache = null;
             setArmed(false);
+            opts.measurementChanged?.(null);
             frameRef?.invalidate();
           },
         },
@@ -359,6 +363,7 @@ export function createMeasureTool(opts: MeasureOptions): MeasureTool {
       current = null;
       summaryCache = null;
       setArmed(true);
+      opts.measurementChanged?.(null);
       frameRef?.invalidate();
     },
     clear() {
@@ -366,7 +371,10 @@ export function createMeasureTool(opts: MeasureOptions): MeasureTool {
       current = null;
       summaryCache = null;
       setArmed(false);
-      if (had) frameRef?.invalidate();
+      if (had) {
+        opts.measurementChanged?.(null);
+        frameRef?.invalidate();
+      }
       return had;
     },
     get armed() {

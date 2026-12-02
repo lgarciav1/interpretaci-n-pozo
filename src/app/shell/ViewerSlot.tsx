@@ -499,6 +499,14 @@ export function ViewerSlot() {
   }, [tracks]);
 
   const editingZone = data.zones.find((z) => z.id === editingZoneId);
+  const selectionRange = useMemo(() => {
+    if (!plotSelection || plotSelection.runs.length === 0) return null;
+    return {
+      top: plotSelection.runs[0]!.top,
+      base: plotSelection.runs[plotSelection.runs.length - 1]!.base,
+      count: plotSelection.count,
+    };
+  }, [plotSelection]);
   const toolbarStart = (
     <>
       <button
@@ -780,6 +788,9 @@ export function ViewerSlot() {
         onCreateTop={createTop}
         onTraceSample={openProvenance}
         onExportVisible={exportVisible}
+        presenting={presenting}
+        selectionRange={selectionRange}
+        onRecordDecision={() => setUi({ decisionJournal: 'new' })}
         measureInput={measureInput}
       />
       {editing && editingCurve && <CurveEditor key={`${editing.trackId}|${editing.key}`} wellId={well.id} curve={editingCurve} anchorRef={anchorRef} onClose={() => setEditing(null)} />}
