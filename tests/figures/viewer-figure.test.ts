@@ -13,6 +13,7 @@ import { drawViewerFigure, layoutViewerFigure, trackHeaderRows, type ViewerFigur
 import { buildViewerFigure, fitViewerFigure, isEmptyTrack, resolveRange, selectTracks } from '../../src/viewer/figureInput';
 import { resolveTracks } from '../../src/viewer/resolve';
 import { withOverlayTracks } from '../../src/viewer/templates';
+import { THEMES } from '../../src/ui/tokens';
 import { checkXml } from './xml';
 import { tpFigureContext, tpRequest } from './support';
 
@@ -55,7 +56,7 @@ describe('el pozo del TP a SVG', () => {
   it('usa SIEMPRE el tema claro (fondo blanco) y nada de la interacción: sin cursor ni etiqueta de cursor', () => {
     expect(svg).toContain('<rect width="' + layout.width + '" height="' + layout.height + '" fill="#ffffff"/>');
     // el color del cursor y el de su etiqueta (tema claro) no aparecen en ningún trazo ni relleno
-    expect(svg).not.toContain('#4f55d8"/>'); // cursor
+    expect(svg).not.toContain(`${THEMES.light.viewer.cursor}"/>`); // cursor
     expect(svg).not.toContain('fill="#15181d"/>'); // etiqueta del cursor
     // ni la tira de la animación de carga (degradado de acento)
     expect(rep.counts.get('linearGradient') ?? 0).toBe(0);

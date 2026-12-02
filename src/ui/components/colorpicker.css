@@ -16,7 +16,7 @@
 .ui-color__swatch:hover { transform: scale(1.08); }
 .ui-color__swatch[aria-checked='true'] { box-shadow: 0 0 0 2px var(--color-surface-raised), 0 0 0 4px var(--color-text); }
 .ui-color__swatch:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
-.ui-color__check { color: var(--color-text-on-accent); filter: drop-shadow(0 0 1px rgb(0 0 0 / 0.6)); }
+.ui-color__check { color: #ffffff; filter: drop-shadow(0 0 1px rgb(0 0 0 / 0.6)); }
 .ui-color__custom {
   position: relative;
   display: inline-flex;
@@ -25,7 +25,7 @@
   height: var(--size-control-sm);
   padding: 0 var(--space-2) 0 var(--space-1);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-pill);
   color: var(--color-text-muted);
   font-size: var(--text-xs);
   cursor: pointer;

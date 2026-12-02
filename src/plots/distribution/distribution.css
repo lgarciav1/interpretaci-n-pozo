@@ -174,7 +174,7 @@
   width: auto;
   height: calc(18px * var(--ui-scale));
   padding: 0 calc(7px * var(--ui-scale));
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-pill);
   background: var(--cut);
   box-shadow: var(--shadow-xs);
   color: var(--color-text-on-accent);

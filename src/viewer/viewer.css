@@ -213,7 +213,7 @@
   gap: var(--space-1-5);
   min-width: 0;
   padding: 2px var(--space-2);
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-pill);
   background: var(--color-surface-subtle);
   border: 1px solid var(--color-border-subtle);
   color: var(--color-text-muted);
@@ -258,7 +258,7 @@
 .wv-head__overflow-count {
   flex: none;
   padding: 0 calc(5px * var(--ui-scale));
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-pill);
   background: var(--color-surface-active);
   color: var(--color-text-muted);
   font-weight: var(--weight-semibold);
@@ -321,7 +321,7 @@
   max-width: calc(100% - calc(32px * var(--ui-scale)));
   padding: var(--space-1) var(--space-2-5);
   border: 1px solid var(--color-accent-border);
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-pill);
   background: var(--color-surface-raised);
   box-shadow: var(--shadow-md);
   color: var(--color-text);
@@ -354,7 +354,7 @@
   margin-top: -11px;
   padding: 0 var(--space-2);
   border: 0;
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-pill);
   background: var(--color-surface-inverse);
   box-shadow: var(--shadow-md);
   color: var(--color-text-inverse);
@@ -386,7 +386,7 @@
   height: calc(18px * var(--ui-scale));
   padding: 0 calc(5px * var(--ui-scale)) 0 calc(4px * var(--ui-scale));
   border: 0;
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-pill);
   background: none;
   color: var(--color-text);
   font: inherit;
@@ -530,7 +530,7 @@
   top: var(--space-2);
   padding: calc(2px * var(--ui-scale)) var(--space-2);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-pill);
   background: var(--color-surface-raised);
   box-shadow: var(--shadow-sm);
   color: var(--color-text);
@@ -598,7 +598,7 @@
 .wv-ghost button {
   pointer-events: auto;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-pill);
   background: var(--color-surface-subtle);
   color: inherit;
   font: inherit;

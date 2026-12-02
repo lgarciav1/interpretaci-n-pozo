@@ -129,7 +129,7 @@
   margin: 0;
   padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2-5);
   border: 1px solid var(--home-glass-border);
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-pill);
   background: var(--home-glass);
   color: var(--color-text-muted);
   font-size: var(--text-xs);
@@ -179,7 +179,7 @@
 /* «Log» con el gradiente térmico (más oscuro en claro para que conserve contraste de texto grande). */
 .home__title .ui-wordmark__b {
   padding-right: 0.04em;
-  background: linear-gradient(100deg, #4f55d8 0%, #a5458f 55%, #d5641f 100%);
+  background: linear-gradient(100deg, var(--brand-thermal2) 0%, #a5458f 55%, #d5641f 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -283,7 +283,7 @@
 .home__caption { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); text-align: center; }
 .home__caption-title { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-size: var(--text-lg); font-weight: var(--weight-semibold); }
 .home__caption-detail { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); }
-.home__badge { padding: 1px var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius-full); color: var(--color-text-muted); font-size: var(--text-xs); font-weight: var(--weight-semibold); letter-spacing: var(--tracking-wide); text-transform: uppercase; }
+.home__badge { padding: 1px var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius-pill); color: var(--color-text-muted); font-size: var(--text-xs); font-weight: var(--weight-semibold); letter-spacing: var(--tracking-wide); text-transform: uppercase; }
 .home__chips { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-1); margin: var(--space-2) 0 0; padding: 0; list-style: none; }
 .home__chip {
   display: inline-flex;
@@ -292,7 +292,7 @@
   height: 26px;
   padding: 0 var(--space-2-5);
   border: 1px solid var(--home-glass-border);
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-pill);
   background: var(--home-glass);
   color: var(--color-text);
   font: inherit;
@@ -363,7 +363,7 @@
   height: 32px;
   padding: 0 var(--space-3);
   border: 1px solid var(--home-glass-border);
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-pill);
   background: var(--home-glass);
   color: var(--color-text);
   font: inherit;

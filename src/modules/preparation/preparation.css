@@ -101,7 +101,7 @@ button.prep-pipe__node:hover { background: var(--color-surface-hover); }
 .prep-flags { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-1); }
 .prep-flag {
   display: inline-flex; align-items: center; gap: var(--space-1); padding: 1px var(--space-2) 1px var(--space-1-5);
-  border-radius: var(--radius-full); border: 1px solid var(--color-border-subtle); background: var(--color-surface-subtle);
+  border-radius: var(--radius-pill); border: 1px solid var(--color-border-subtle); background: var(--color-surface-subtle);
   font-size: var(--text-xs); color: var(--color-text);
 }
 .prep-flag.is-empty { color: var(--color-text-muted); background: transparent; }

@@ -160,7 +160,7 @@
   min-width: calc(40px * var(--ui-scale));
   padding: 2px var(--space-2);
   border: 1px solid var(--fluid);
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-pill);
   color: var(--fluid);
   font-size: var(--text-xs);
   font-weight: var(--weight-bold, 700);
