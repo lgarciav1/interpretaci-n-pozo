@@ -6,7 +6,7 @@
 import { IconButton, Tabs } from '../../ui';
 import { useUi } from '../store/ui';
 import { DOCK_PANELS } from './dockPanels';
-import { currentPanelId, ExpandableFrame, ExpandButton, PanelBodies, usePanelBadges } from './PanelHost';
+import { currentPanelId, CenterPlotButton, ExpandableFrame, ExpandButton, PanelBodies, usePanelBadges } from './PanelHost';
 
 const ID_BASE = 'dock';
 
@@ -30,6 +30,7 @@ export function Dock() {
           items={DOCK_PANELS.map((p, i) => ({ id: p.id, label: p.title, icon: p.icon, badge: badges[i] }))}
         />
         <span className="shell-spacer" />
+        {!collapsed && <CenterPlotButton panelId={current} />}
         {!collapsed && <ExpandButton />}
         <IconButton icon="panel-right" label="Mover los paneles al costado del perfil" size="sm" data-testid="panels-to-side" onClick={() => useUi.getState().placePanels('side')} />
         <IconButton

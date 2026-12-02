@@ -36,10 +36,9 @@ import './glance.css';
 
 type Rows = TableValue['rows'];
 
-/** Abre la pestaña de un módulo agrandada (⤢). */
+/** Abre un gráfico del resumen al centro junto al visor de referencia (`I03`). */
 function openFull(id: string): void {
-  useUi.getState().openPanel(id);
-  useUi.setState({ panelExpanded: true });
+  useUi.getState().openCenteredPlot({ kind: 'panel', panelId: id });
 }
 
 function Expand({ label, onClick }: { label: string; onClick(): void }) {

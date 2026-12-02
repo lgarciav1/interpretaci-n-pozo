@@ -21,7 +21,7 @@ import { useViewer } from '../store/viewer';
 import { DOCK_PANELS } from './dockPanels';
 import { IS_MAC, REDO_SHORTCUT, redoChange, undoChange } from './historyActions';
 import { pickProjectFile, saveProject } from './projectActions';
-import { TASK_SPACES } from './taskSpaces';
+import { PLOT_PANEL_IDS, TASK_SPACES } from './taskSpaces';
 
 const hasWell = () => !!activeWellEntry(useProject.getState().project);
 
@@ -89,6 +89,20 @@ function dockCommands(): Command[] {
       keywords: ['biblioteca', 'herramientas', 'mas', 'paneles', 'fijar', 'catalogo'],
       icon: 'grid',
       run: () => useUi.getState().openLibrary(),
+    },
+    {
+      id: 'plot:center',
+      title: ui.taskSpace === 'analyze' ? 'Volver el gráfico al panel lateral' : 'Abrir el gráfico al centro',
+      group: 'Paneles',
+      keywords: ['centro', 'agrandar', 'analizar', 'crossplot', 'histograma', 'lorenz', 'superficie', 'grafico'],
+      icon: ui.taskSpace === 'analyze' ? 'restore-view' : 'expand-view',
+      enabled: () => !useUi.getState().presenting && (useUi.getState().sideView === 'step' || PLOT_PANEL_IDS.has(useUi.getState().dockTab)),
+      run: () => {
+        const st = useUi.getState();
+        if (st.taskSpace === 'analyze') st.closeCenteredPlot();
+        else if (st.sideView === 'panels' && PLOT_PANEL_IDS.has(st.dockTab)) st.openCenteredPlot({ kind: 'panel', panelId: st.dockTab });
+        else st.openCenteredPlot({ kind: 'step' });
+      },
     },
     {
       id: 'layout:reading',

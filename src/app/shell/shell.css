@@ -238,6 +238,25 @@
 .shell-main[data-task-space='analyze'] .shell-side--panels:not(.is-collapsed) .side-panels__inner {
   min-width: 0;
 }
+.shell-main[data-task-space='analyze'] .side-panels:not(.is-expanded) .shell-dock__panel:has(> .plot-host),
+.shell-main[data-task-space='analyze'] .side-panels:not(.is-expanded) .plot-host {
+  height: 100%;
+}
+.side-center-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex: none;
+  padding: var(--space-1-5) var(--space-3);
+  border-bottom: 1px solid var(--color-border-subtle);
+  background: var(--color-surface-subtle);
+}
+.side-center-bar__label {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+}
 .side-defend-strip {
   display: flex;
   align-items: center;

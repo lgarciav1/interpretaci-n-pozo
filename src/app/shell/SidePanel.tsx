@@ -6,14 +6,18 @@
  * El inspector y los paneles quedan montados (ocultos) al cambiar de vista: no pierden su estado. Los gráficos pesados
  * solo dibujan a la vista (`panelVisible`).
  */
-import { useRef, type ReactNode } from 'react';
-import { Button, Icon, IconButton, Tooltip, type IconName } from '../../ui';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { Button, Icon, IconButton, Tooltip, isTypingTarget, type IconName } from '../../ui';
+import { getPlotLink } from '../../plots/link';
+import { isLoupeOpen } from '../../viewer/loupe';
 import { selectActiveEntry, useProject } from '../store/project';
 import { useUi } from '../store/ui';
+import { useViewer } from '../store/viewer';
+import { useTrendsUi } from '../trends/store';
 import { toggleDefense } from '../views/actions';
 import { DOCK_PANELS } from './dockPanels';
 import { Inspector } from './Inspector';
-import { currentPanelId, ExpandableFrame, ExpandButton, PanelBodies, usePanelBadges } from './PanelHost';
+import { CenterPlotButton, currentPanelId, ExpandableFrame, ExpandButton, PanelBodies, usePanelBadges } from './PanelHost';
 import { DEFAULT_PINNED_IDS, REQUIRED_TOOL_IDS } from './toolLibrary';
 import { readWellToolPrefs, useToolLibrary } from './toolLibraryStore';
 import { ToolLibraryPanel } from './ToolLibraryPanel';
@@ -142,8 +146,25 @@ export function SidePanel() {
   const tab = useUi((s) => s.dockTab);
   const taskSpace = useUi((s) => s.taskSpace);
   const presenting = useUi((s) => s.presenting);
+  const panelExpanded = useUi((s) => s.panelExpanded);
   const collapsed = useUi((s) => s.readingMode || s.layout.rightCollapsed);
   const wellId = useProject((s) => selectActiveEntry(s)?.well.id ?? null);
+
+  // Esc devuelve un gráfico centrado (`Analizar`) al panel lateral cuando no lo usa un diálogo, menú o selección activa.
+  useEffect(() => {
+    if (taskSpace !== 'analyze' || presenting || panelExpanded) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing) return;
+      if (isTypingTarget(e.target as HTMLElement | null) || document.querySelector('[role="dialog"], [role="menu"]')) return;
+      if (getPlotLink().selection) return;
+      if (isLoupeOpen() || useViewer.getState().dragging) return;
+      const st = useUi.getState();
+      if (st.zoneMarking || st.trackBuilder || useTrendsUi.getState().tool) return;
+      if (st.closeCenteredPlot()) e.preventDefault();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [taskSpace, presenting, panelExpanded]);
   const toolVersion = useToolLibrary((s) => s.version);
   const recordRecent = useToolLibrary((s) => s.recordRecent);
   const prefs = readWellToolPrefs(wellId, toolVersion);
@@ -206,6 +227,14 @@ export function SidePanel() {
             </div>
           )}
           <div className="side-view" role="tabpanel" id={`${ID_BASE}-panel-${STEP_TAB}`} aria-labelledby={`${ID_BASE}-tab-${STEP_TAB}`} hidden={view !== 'step'}>
+            {taskSpace === 'analyze' && !presenting && (
+              <div className="side-center-bar" data-testid="step-center-bar">
+                <span className="side-center-bar__label">Gráfico al centro junto al visor</span>
+                <Button size="sm" variant="secondary" icon="restore-view" data-testid="step-center-close" onClick={() => useUi.getState().closeCenteredPlot()}>
+                  Volver al lateral <kbd className="ui-kbd">Esc</kbd>
+                </Button>
+              </div>
+            )}
             <div className="shell-side__scroll">
               <Inspector />
             </div>
@@ -219,6 +248,7 @@ export function SidePanel() {
                 <Icon name={panel.icon} size={15} />
                 <h2 className="side-panels__title">{panel.title}</h2>
                 <span className="shell-spacer" />
+                <CenterPlotButton panelId={current} />
                 <ExpandButton />
               </header>
               <PanelBodies idBase={ID_BASE} current={current} />

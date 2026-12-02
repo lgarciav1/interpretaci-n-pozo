@@ -7,13 +7,38 @@
  * gráficos conservan su estado y se enteran del tamaño por su ResizeObserver). Escape o el mismo botón lo devuelven.
  */
 import { useEffect, useRef, type ReactNode } from 'react';
-import { IconButton, TabPanel } from '../../ui';
+import { Button, IconButton, TabPanel } from '../../ui';
 import { useUi } from '../store/ui';
 import { DOCK_PANELS } from './dockPanels';
+import { PLOT_PANEL_IDS } from './taskSpaces';
 
 /** Pestaña vigente: la elegida si existe; si no, la primera. */
 export function currentPanelId(tab: string): string {
   return DOCK_PANELS.some((p) => p.id === tab) ? tab : DOCK_PANELS[0]!.id;
+}
+
+/** Botón «Abrir al centro» / «Volver al lateral» (`I03`) para paneles gráficos en el espacio Analizar. */
+export function CenterPlotButton({ panelId }: { panelId: string }) {
+  const taskSpace = useUi((s) => s.taskSpace);
+  const presenting = useUi((s) => s.presenting);
+  if (presenting || !PLOT_PANEL_IDS.has(panelId)) return null;
+  const centered = taskSpace === 'analyze';
+  return (
+    <Button
+      size="sm"
+      variant={centered ? 'secondary' : 'ghost'}
+      icon={centered ? 'restore-view' : 'expand-view'}
+      data-testid="panel-center"
+      title={centered ? 'Volver el gráfico al panel lateral (Esc)' : 'Abrir el gráfico al centro con el visor lateral'}
+      onClick={() => {
+        const ui = useUi.getState();
+        if (centered) ui.closeCenteredPlot();
+        else ui.openCenteredPlot({ kind: 'panel', panelId });
+      }}
+    >
+      {centered ? 'Volver al lateral' : 'Abrir al centro'}
+    </Button>
+  );
 }
 
 /** Botón ⤢ / restaurar del panel agrandado. */

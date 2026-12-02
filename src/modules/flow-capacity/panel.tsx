@@ -131,6 +131,7 @@ type PlotHover = { layerId: 'strat-pts' | 'smlp-breaks'; index: number } | null;
 function FlowCapacityPanel({ module, interpretation, result, zoneId }: ModulePanelProps) {
   const theme = useThemeTokens();
   const wellId = useProject((s) => selectActiveEntry(s)?.well.id ?? null);
+  const centered = useUi((s) => s.taskSpace === 'analyze');
 
   const table = (port: string) => (result?.outputs.find((o) => o.moduleId === module.id && o.port === port)?.value as TableValue | undefined)?.rows ?? [];
   const summary = table(SUMMARY_PORT);
@@ -498,13 +499,23 @@ function FlowCapacityPanel({ module, interpretation, result, zoneId }: ModulePan
             <CurveSwatch style={{ color: diagColor, dash: [4, 4], width: 1, kind: 'line' }} width={18} />
             Homogéneo
           </span>
+          <Button
+            size="sm"
+            variant={centered ? 'secondary' : 'ghost'}
+            icon={centered ? 'restore-view' : 'expand-view'}
+            className="fcap-center"
+            data-testid="lorenz-center"
+            onClick={() => (centered ? useUi.getState().closeCenteredPlot() : useUi.getState().openCenteredPlot({ kind: 'step' }))}
+          >
+            {centered ? 'Volver al lateral' : 'Abrir al centro'}
+          </Button>
         </div>
         <XYPlot
           x={X_AXIS}
           y={Y_AXIS}
           lines={lines}
           points={points}
-          height={280}
+          height={centered ? 460 : 280}
           ariaLabel={`Curvas de Lorenz de ${String(row?.zone ?? 'la zona')}: capacidad de flujo acumulada contra capacidad de almacenaje acumulada`}
           emptyText="Sin tramos con φ y k para el filtro elegido."
           onPointHover={(layerId, j) => {

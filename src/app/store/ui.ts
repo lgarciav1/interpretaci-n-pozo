@@ -242,8 +242,10 @@ export interface UiStore {
   analyzeViewerWidth: number;
   /** Pedido de pestaña inicial al Asistente (p. ej. al pasar a «Defender»). */
   assistantModeRequest: { mode: 'ask' | 'defense' | 'scenarios'; seq: number } | null;
+  /** Disposición previa desde la que se abrió un gráfico al centro (`I03`) para restaurarla con `Esc`. */
+  centeredReturnSpace: TaskSpaceId | null;
   layout: ShellLayout;
-  set(patch: Partial<Omit<UiStore, 'set' | 'setLayout' | 'toggleReadingMode' | 'layout' | 'openPanel' | 'openLibrary' | 'placePanels' | 'setTaskSpace' | 'setAnalyzeViewerWidth'>>): void;
+  set(patch: Partial<Omit<UiStore, 'set' | 'setLayout' | 'toggleReadingMode' | 'layout' | 'openPanel' | 'openLibrary' | 'placePanels' | 'setTaskSpace' | 'setAnalyzeViewerWidth' | 'openCenteredPlot' | 'closeCenteredPlot'>>): void;
   /** Muestra la pestaña `id` (despliega su contenedor y sale de la lectura amplia). */
   openPanel(id: string): void;
   /** Abre la biblioteca de herramientas en el panel lateral. */
@@ -253,6 +255,10 @@ export interface UiStore {
   /** Cambia de disposición por tarea recordando las medidas de la saliente. */
   setTaskSpace(space: TaskSpaceId, opts?: { panelId?: string; keepStep?: boolean }): void;
   setAnalyzeViewerWidth(width: number): void;
+  /** Abre un gráfico del lateral (o del paso actual) en el área principal con el visor al costado (`I03`). */
+  openCenteredPlot(target: { kind: 'panel'; panelId: string } | { kind: 'step' }): void;
+  /** Devuelve el gráfico centrado a la disposición previa (`true` si estaba en `Analizar`). */
+  closeCenteredPlot(): boolean;
   setLayout(patch: Partial<ShellLayout>): void;
   toggleReadingMode(): void;
 }
@@ -273,7 +279,7 @@ function snapshotSpaceMemory(s: Pick<UiStore, 'taskSpace' | 'layout' | 'analyzeV
 const initialTaskSpaces = loadTaskSpaceMap();
 const initialAnalyzeWidth = clampAnalyzeViewerWidth(initialTaskSpaces.analyze?.analyzeViewerWidth ?? ANALYZE_VIEWER_LIMITS.default);
 
-export const useUi = create<UiStore>()((set) => ({
+export const useUi = create<UiStore>()((set, get) => ({
   workspace: 'petrophysics',
   activeModuleId: null,
   activeStepId: null,
@@ -298,6 +304,7 @@ export const useUi = create<UiStore>()((set) => ({
   taskSpace: 'interpret',
   analyzeViewerWidth: initialAnalyzeWidth,
   assistantModeRequest: null,
+  centeredReturnSpace: null,
   layout: loadLayout(),
   set: (patch) => set((s) => ({
     ...patch,
@@ -356,6 +363,7 @@ export const useUi = create<UiStore>()((set) => ({
       nextLayout.rightCollapsed = false;
       return {
         taskSpace: space,
+        centeredReturnSpace: null,
         readingMode: false,
         panelExpanded: false,
         layout: nextLayout,
@@ -368,6 +376,7 @@ export const useUi = create<UiStore>()((set) => ({
       nextLayout.rightCollapsed = typeof storedMem?.rightCollapsed === 'boolean' ? storedMem.rightCollapsed : false;
       return {
         taskSpace: space,
+        centeredReturnSpace: null,
         readingMode: false,
         panelExpanded: false,
         layout: nextLayout,
@@ -400,6 +409,7 @@ export const useUi = create<UiStore>()((set) => ({
     const nextTab = opts?.panelId ?? (defendAllowed ? storedMem.dockTab! : 'assistant');
     return {
       taskSpace: space,
+      centeredReturnSpace: null,
       readingMode: false,
       panelExpanded: false,
       layout: nextLayout,
@@ -409,6 +419,21 @@ export const useUi = create<UiStore>()((set) => ({
         : {}),
     };
   }),
+  openCenteredPlot: (target) => {
+    const cur = get();
+    const returnSpace = cur.centeredReturnSpace ?? (cur.taskSpace === 'analyze' ? 'interpret' : cur.taskSpace);
+    if (target.kind === 'panel') cur.setTaskSpace('analyze', { panelId: target.panelId });
+    else cur.setTaskSpace('analyze', { keepStep: true });
+    set({ centeredReturnSpace: returnSpace });
+  },
+  closeCenteredPlot: () => {
+    const cur = get();
+    if (cur.taskSpace !== 'analyze') return false;
+    const target = cur.centeredReturnSpace ?? 'interpret';
+    cur.setTaskSpace(target, { keepStep: cur.sideView === 'step' });
+    set({ centeredReturnSpace: null });
+    return true;
+  },
   toggleReadingMode: () => set((s) => s.trackBuilder || s.toolStringOpen || s.presenting ? s : { readingMode: !s.readingMode, panelExpanded: false }),
   openPanel: (id) => set((s) => {
     const side = s.layout.panels === 'side';

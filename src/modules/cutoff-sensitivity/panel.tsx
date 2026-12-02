@@ -16,6 +16,7 @@ import { SURFACE_PAIRS, stabilityBox2D, type StabilityClass, type SurfacePairId,
 import {
   BASE_TOKENS,
   Badge,
+  Button,
   EmptyState,
   SegmentedControl,
   Select,
@@ -1111,6 +1112,24 @@ function SensitivityPanel({ module, interpretation, zoneId, setParam, result }: 
   const zoneOptions = [{ value: TOTAL, label: 'Total' }, ...zones.map((z) => ({ value: z.id, label: z.name }))];
   const pickZone = (v: string) => setUi({ editingZoneId: v === TOTAL ? null : v });
 
+  function SurfaceCenterButton() {
+    const centered = useUi((s) => s.taskSpace === 'analyze');
+    const presenting = useUi((s) => s.presenting);
+    if (presenting) return null;
+    return (
+      <Button
+        size="sm"
+        variant={centered ? 'secondary' : 'ghost'}
+        icon={centered ? 'restore-view' : 'expand-view'}
+        data-testid="surface2d-center"
+        title={centered ? 'Devolver la superficie al panel lateral (Esc)' : 'Abrir la superficie 2D al centro junto al visor'}
+        onClick={() => (centered ? useUi.getState().closeCenteredPlot() : useUi.getState().openCenteredPlot({ kind: 'step' }))}
+      >
+        {centered ? 'Volver al lateral' : 'Abrir al centro'}
+      </Button>
+    );
+  }
+
   const commitSurfacePair = (nextX: number, nextY: number) => {
     if (!effective || !surfaceView) return;
     commitProject(`Mover ${surfaceView.pair.label} en superficie 2D`, (p) =>
@@ -1172,6 +1191,7 @@ function SensitivityPanel({ module, interpretation, zoneId, setParam, result }: 
               }}
               options={metricOpts}
             />
+            <SurfaceCenterButton />
           </div>
 
           <div className="cs-surface__fixed">
