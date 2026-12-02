@@ -11,7 +11,7 @@ export function FlowBar() {
   const freeModule = useUi((s) => s.activeStepId === FREE_MODULE_VIEW);
   // Con los paneles al costado y un panel a la vista (Crossplot, Resumen…), ningún paso está abierto: la barra no
   // marca uno como activo (docs/decisiones/0069). Elegir un paso vuelve a su vista.
-  const panelShown = useUi((s) => s.layout.panels === 'side' && s.sideView === 'panels' && !s.layout.rightCollapsed);
+  const panelShown = useUi((s) => s.layout.panels === 'side' && s.sideView !== 'step' && !s.layout.rightCollapsed);
   const { computed, reviewed, total } = flowProgress(states);
   const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
   const counter = `${reviewed} de ${total} ${reviewed === 1 ? 'revisado' : 'revisados'}`;

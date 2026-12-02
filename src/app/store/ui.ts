@@ -135,7 +135,7 @@ function loadLayout(): ShellLayout {
 /** Pestaña de fábrica de los paneles: el resumen de un vistazo (`src/app/glance/`). */
 export const GLANCE_PANEL_ID = 'glance';
 
-export type SideView = 'step' | 'panels';
+export type SideView = 'step' | 'panels' | 'library';
 
 /**
  * Efecto de navegar (puro): elegir una pestaña de panel la muestra (despliega el dock o el panel lateral y, al costado,
@@ -229,6 +229,8 @@ export interface UiStore {
   set(patch: Partial<Omit<UiStore, 'set' | 'setLayout' | 'toggleReadingMode' | 'layout' | 'openPanel' | 'placePanels'>>): void;
   /** Muestra la pestaña `id` (despliega su contenedor y sale de la lectura amplia). */
   openPanel(id: string): void;
+  /** Abre la biblioteca de herramientas en el panel lateral. */
+  openLibrary(): void;
   /** Mueve los paneles al costado o abajo (se recuerda) y los deja a la vista. */
   placePanels(where: PanelPlacement): void;
   setLayout(patch: Partial<ShellLayout>): void;
@@ -273,6 +275,12 @@ export const useUi = create<UiStore>()((set) => ({
     const side = s.layout.panels === 'side';
     return { dockTab: id, readingMode: false, ...(side ? { sideView: 'panels' as const } : {}), layout: { ...s.layout, ...(side ? { rightCollapsed: false } : { dockCollapsed: false }) } };
   }),
+  openLibrary: () => set((s) => ({
+    sideView: 'library',
+    readingMode: false,
+    panelExpanded: false,
+    layout: { ...s.layout, panels: 'side', rightCollapsed: false },
+  })),
   placePanels: (where) => set((s) => ({
     readingMode: false,
     panelExpanded: false,

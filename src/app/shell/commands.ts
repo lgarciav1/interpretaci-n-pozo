@@ -82,6 +82,14 @@ function dockCommands(): Command[] {
       }),
     ),
     {
+      id: 'library:open',
+      title: 'Abrir la biblioteca de herramientas',
+      group: 'Paneles',
+      keywords: ['biblioteca', 'herramientas', 'mas', 'paneles', 'fijar', 'catalogo'],
+      icon: 'grid',
+      run: () => useUi.getState().openLibrary(),
+    },
+    {
       id: 'layout:reading',
       title: useUi.getState().readingMode ? 'Volver a la disposición anterior' : 'Activar lectura amplia del perfil',
       group: 'Vista',

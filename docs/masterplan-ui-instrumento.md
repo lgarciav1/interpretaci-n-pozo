@@ -102,7 +102,7 @@ Tamaño: **C** chico, **M** mediano, **G** grande. Rol según la tabla de `CLAUD
 | 2 | U02 | Barra de flujo sobria | A4 | M | desarrollador-ui | no | hecha |
 | 3 | U03 | Inicio sobrio y entrada directa | A1, A2 | M | desarrollador-ui | no | hecha |
 | 4 | U04 | Nombres coherentes y sin jerga | B3, B5 | C | desarrollador-ui | no | hecha |
-| 5 | I01 | Biblioteca de herramientas (reemplaza «Más») | B2 | M | desarrollador-ui | sí | pendiente |
+| 5 | I01 | Biblioteca de herramientas (reemplaza «Más») | B2 | M | desarrollador-ui | sí | hecha ([ADR 0101](decisiones/0101-biblioteca-de-herramientas.md)) |
 | — | — | **Línea de corte para la entrega** | — | — | — | — | — |
 | 6 | U05 | Densidad profesional | A5, C3 | M | arquitecto | no | pendiente |
 | 7 | I02 | Espacios por tarea (layouts) | B1 | G | arquitecto | sí | pendiente |
