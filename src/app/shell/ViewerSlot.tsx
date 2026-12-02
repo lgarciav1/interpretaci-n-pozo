@@ -432,6 +432,28 @@ export function ViewerSlot() {
     return () => window.removeEventListener('keydown', onKey);
   }, [plotSelection]);
 
+  const filteredCurves = useMemo(() => {
+    const seen = new Set<string>();
+    const list: { name: string; summary: string }[] = [];
+    for (const t of tracks) {
+      for (const c of t.curves) {
+        if (!c.filterSummary || seen.has(c.key)) continue;
+        seen.add(c.key);
+        list.push({ name: c.name, summary: c.filterSummary });
+      }
+    }
+    return list;
+  }, [tracks]);
+
+  const selectionRange = useMemo(() => {
+    if (!plotSelection || plotSelection.runs.length === 0) return null;
+    return {
+      top: plotSelection.runs[0]!.top,
+      base: plotSelection.runs[plotSelection.runs.length - 1]!.base,
+      count: plotSelection.count,
+    };
+  }, [plotSelection]);
+
   if (!entry || !well || !data) {
     return (
       <div className="shell-viewer shell-viewer--empty">
@@ -486,28 +508,7 @@ export function ViewerSlot() {
     void exportFigure({ ...base, format: 'png', range: { kind: 'visible', top: req.top, base: req.base }, verticalScale: req.scale, widthCm: Math.max(base.widthCm, +(pxToCm(req.widthPx) + 2 * base.marginCm).toFixed(1)), dpi: 150 });
   };
 
-  const filteredCurves = useMemo(() => {
-    const seen = new Set<string>();
-    const list: { name: string; summary: string }[] = [];
-    for (const t of tracks) {
-      for (const c of t.curves) {
-        if (!c.filterSummary || seen.has(c.key)) continue;
-        seen.add(c.key);
-        list.push({ name: c.name, summary: c.filterSummary });
-      }
-    }
-    return list;
-  }, [tracks]);
-
   const editingZone = data.zones.find((z) => z.id === editingZoneId);
-  const selectionRange = useMemo(() => {
-    if (!plotSelection || plotSelection.runs.length === 0) return null;
-    return {
-      top: plotSelection.runs[0]!.top,
-      base: plotSelection.runs[plotSelection.runs.length - 1]!.base,
-      count: plotSelection.count,
-    };
-  }, [plotSelection]);
   const toolbarStart = (
     <>
       <button
