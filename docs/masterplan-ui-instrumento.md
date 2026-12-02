@@ -109,7 +109,7 @@ Tamaño: **C** chico, **M** mediano, **G** grande. Rol según la tabla de `CLAUD
 | 8 | I03 | Gráficos al centro | B1 | M | arquitecto | no | hecha |
 | 9 | I04 | Acciones del visor a la vista | B4 | M | desarrollador-ui | no | hecha |
 | 10 | U06 | Pulido de carga y QC | C1, C2 | C | desarrollador-ui | no | hecha |
-| 11 | I05 | Cabina de defensa | defensa oral | M | arquitecto | no | pendiente |
+| 11 | I05 | Cabina de defensa | defensa oral | M | arquitecto | no | hecha |
 
 Dentro de la cola el orden es el de la tabla: U01 cambia los tokens que heredan todas las demás. Si una función compite con un módulo obligatorio del profesor, gana el módulo (CLAUDE.md).
 

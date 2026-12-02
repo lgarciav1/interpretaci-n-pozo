@@ -123,6 +123,8 @@ export interface WellViewerProps {
   measureInput?: DepthIntervalInput | null;
   /** Oculta la barra flotante y pistas de clic derecho al presentar (`F07` / `I04`). */
   presenting?: boolean;
+  /** Capa reactiva alineada verticalmente con el cuerpo del visor (p. ej. franja de KPI por zona en cabina de defensa, `I05`). */
+  bodyOverlay?: ReactNode;
   /** Selección enlazada activa para mostrar acciones flotantes junto al tramo (`I04`). */
   selectionRange?: { top: number; base: number; count: number } | null;
   /** Abre la bitácora para registrar una decisión contextual (`I04`). */
@@ -1982,6 +1984,7 @@ export function WellViewer(props: WellViewerProps) {
                   .join('; ')}`}
               />
               <canvas ref={cursorRef} className="wv-canvas wv-canvas--cursor" style={{ width: layout.total, ...heights }} aria-hidden="true" />
+              {props.bodyOverlay}
               <div className="wv-tip" ref={tipRef} role="tooltip" hidden />
               {loupeOpen && (
                 <>
