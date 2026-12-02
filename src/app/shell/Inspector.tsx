@@ -10,6 +10,7 @@ import { Badge, Button, Callout, DataTable, EmptyState, Icon, IconButton, Menu, 
 import { BoreholeSummary, QcCounts, QcDot, QC_STATUS_LABEL } from '../components/Qc';
 import { ModulePanelView } from '../components/ModulePanelView';
 import { STEP_STATUS_LABEL, type StepState, type StepStatus } from '../flow/flow';
+import { readablePortName } from '../flow/portLabels';
 import { markStep, openStep, useFlow, workspaceModules } from '../flow/useFlow';
 import { selectActiveEntry, useProject } from '../store/project';
 import { useWellQc } from '../store/qc';
@@ -336,7 +337,16 @@ function ModulesView({ state }: { state: StepState }) {
       <div className="method-list" role="radiogroup" aria-label={`Módulos de ${state.def.label}`}>
         {modules.map((m) => {
           const st = moduleStatus(m, result);
-          const ports = Object.values(m.outputs).map(portOf);
+          const outs = Object.values(m.outputs).filter((o) => !(o.kind === 'table' && o.hidden));
+          const ports = outs.map(portOf);
+          const readable = [
+            ...new Set(
+              outs.map((o) => {
+                const port = portOf(o);
+                return o.label ?? registry.roles.get(port)?.label ?? readablePortName(port);
+              }),
+            ),
+          ];
           const feeds = result?.outputs.some((o) => o.moduleId === m.id && o.active);
           const sarta = toolString?.status(m.id);
           const unavailable = sarta?.availability && sarta.availability.status !== 'available' ? sarta.availability.status : null;
@@ -352,7 +362,7 @@ function ModulesView({ state }: { state: StepState }) {
             >
               <StatusDot tone={st.tone} label={st.text} />
               <span className="method__name">{m.name}</span>
-              <span className="method__ports mono" title={`Calcula ${ports.join(', ')}`}>{ports.join(' · ')}</span>
+              <span className="method__ports" title={`Calcula ${readable.join(', ')} (${ports.join(', ')})`}>{readable.join(' · ')}</span>
               {unavailable ? (
                 <Badge tone="neutral" variant="outline">
                   {AVAILABILITY_LABEL[unavailable]}

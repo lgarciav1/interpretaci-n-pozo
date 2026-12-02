@@ -1210,8 +1210,10 @@ function ZoneEmwSummary({ report, axis }: { report: MdtZonesReport; axis: MdtAxi
 export const dockPanels: DockPanelDef[] = [
   {
     id: 'mdt',
-    title: 'Presiones MDT',
+    title: 'MDT',
     icon: 'droplet',
+    description: 'Presiones de formación, gradientes de fluidos y contactos agua–petróleo–gas.',
+    keywords: ['presiones', 'presiones mdt', 'gradiente', 'contactos'],
     component: MdtPanel,
     useBadge: () => useProject((s) => pressureSets(selectActiveEntry(s)?.well.pointSets ?? []).reduce((n, x) => n + x.pointIds.length, 0) || null),
   },

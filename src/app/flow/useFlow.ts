@@ -9,9 +9,26 @@ import { selectActiveEntry, useProject } from '../store/project';
 import { useResults } from '../store/results';
 import { useUi } from '../store/ui';
 import { evaluateFlow, FLOWS, suggestedStep, type FlowModule, type StepState } from './flow';
+import { lowerInitial } from './portLabels';
 
 export function toFlowModule(m: AnyModule): FlowModule {
   return { id: m.id, name: m.name, category: m.category, outputPorts: Object.values(m.outputs).map(portOf), params: m.params };
+}
+
+function buildPortLabels(): Record<string, string> {
+  const labels: Record<string, string> = {};
+  for (const r of registry.roles.all()) labels[r.id] = lowerInitial(r.label);
+  for (const m of registry.modules) {
+    for (const o of Object.values(m.outputs)) {
+      if (o.label) labels[portOf(o)] = lowerInitial(o.label);
+    }
+  }
+  return labels;
+}
+
+let cachedPortLabels: Record<string, string> | null = null;
+function getPortLabels(): Record<string, string> {
+  return (cachedPortLabels ??= buildPortLabels());
 }
 
 export function workspaceModules(workspace: WorkspaceId): AnyModule[] {
@@ -52,6 +69,7 @@ export function computeFlow(workspace: WorkspaceId, activeStepId: string | null,
     okModules: new Set(result?.nodes.filter((n) => n.status === 'ok').map((n) => n.moduleId) ?? []),
     marks: entry?.progress.marks ?? {},
     warningModules,
+    portLabels: getPortLabels(),
     ...(entry ? { params: entry.interpretation.params, sources: entry.interpretation.sources, zoneIds: entry.interpretation.zones.map((z) => z.id) } : {}),
   });
   const suggested = suggestedStep(states);

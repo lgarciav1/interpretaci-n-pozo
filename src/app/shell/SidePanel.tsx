@@ -33,17 +33,16 @@ interface RailItem {
  */
 export const RAIL_PINNED: readonly { id: string; short?: string; group: 'summary' | 'required' }[] = [
   { id: 'glance', group: 'summary' },
-  { id: 'results', short: 'Tablas', group: 'summary' },
+  { id: 'results', group: 'summary' },
   { id: 'diagnostics', group: 'summary' },
   { id: 'crossplot', group: 'required' },
-  { id: 'histogram', short: 'Histogr.', group: 'required' },
-  { id: 'mdt', short: 'MDT', group: 'required' },
+  { id: 'histogram', group: 'required' },
+  { id: 'mdt', group: 'required' },
   { id: 'core', group: 'required' },
-  { id: 'trends', short: 'Tend.', group: 'required' },
+  { id: 'trends', group: 'required' },
 ];
 
 const hasBadge = (b: ReactNode) => b !== null && b !== undefined && b !== false;
-const shortOf = (title: string) => (title.length > 9 ? `${title.slice(0, 7).trimEnd()}.` : title);
 
 /** Puro: reparte los paneles entre la barra (fijos + el abierto si no es fijo) y el menú «Más». */
 export function splitRail<T extends { id: string }>(panels: readonly T[], current: string | null): { pinned: T[]; extra: T | null; more: T[] } {
@@ -167,7 +166,7 @@ export function SidePanel() {
   const badges = usePanelBadges();
   const current = currentPanelId(tab);
   const panel = DOCK_PANELS.find((p) => p.id === current)!;
-  const all: RailItem[] = DOCK_PANELS.map((p, i) => ({ id: p.id, title: p.title, short: RAIL_PINNED.find((r) => r.id === p.id)?.short ?? shortOf(p.title), icon: p.icon, badge: badges[i] }));
+  const all: RailItem[] = DOCK_PANELS.map((p, i) => ({ id: p.id, title: p.title, short: RAIL_PINNED.find((r) => r.id === p.id)?.short ?? p.title, icon: p.icon, badge: badges[i] }));
   const { pinned, extra, more } = splitRail(all, view === 'panels' ? current : null);
   const firstRequired = RAIL_PINNED.find((r) => r.group === 'required' && pinned.some((p) => p.id === r.id))?.id;
   const items: (RailItem & { sep?: boolean })[] = [

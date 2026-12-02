@@ -13,6 +13,10 @@ export interface DockPanelDef {
   title: string;
   icon: IconName;
   component: ComponentType;
+  /** Descripción breve para la biblioteca de herramientas y tooltips. */
+  description?: string;
+  /** Palabras clave adicionales para la paleta de comandos y la biblioteca. */
+  keywords?: readonly string[];
   /** Hook opcional: contador o marca junto al título. */
   useBadge?: () => ReactNode;
 }

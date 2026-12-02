@@ -188,4 +188,13 @@ describe('estado revisado (0073)', () => {
     expect(by['qc']!.hasWarnings).toBe(false);
     expect(by['load']!.hasWarnings).toBe(false);
   });
+
+  it('usa nombres legibles en español y ningún id de puerto con guion bajo en reason (U04)', () => {
+    const by = byId(loaded());
+    expect(by['summary']!.reason).toBe('Listo: sumario por zona.');
+    expect(by['cutoffs']!.reason).toBe('Listo: pay neto.');
+    for (const s of Object.values(by)) {
+      expect(s.reason, s.def.id).not.toMatch(/\b[A-Z]+_[A-Z_]+\b/);
+    }
+  });
 });

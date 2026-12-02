@@ -361,6 +361,43 @@ describe('las acciones reales de la app', () => {
     expect(ids(searchCommands(all, 'snapshot'))).toEqual(expect.arrayContaining(['project:snapshots', 'project:snapshot-now']));
   });
 
+  it('cada rótulo visible de la barra de flujo y de los paneles tiene un comando que lo encuentra (U04)', async () => {
+    const { FLOWS } = await import('../src/app/flow/flow');
+    const { DOCK_PANELS } = await import('../src/app/shell/dockPanels');
+    const { useUi } = await import('../src/app/store/ui');
+    const prevWorkspace = useUi.getState().workspace;
+    try {
+      for (const [ws, steps] of Object.entries(FLOWS)) {
+        useUi.setState({ workspace: ws as 'petrophysics' | 'geology' });
+        const wsCommands = listCommands();
+        for (const step of steps) {
+          expect(step.title.length).toBeGreaterThan(0);
+          expect(ids(searchCommands(wsCommands, step.label)), `${ws}:${step.id}`).toContain(`step:${step.id}`);
+          expect(ids(searchCommands(wsCommands, step.title)), `${ws}:${step.id}`).toContain(`step:${step.id}`);
+        }
+      }
+    } finally {
+      useUi.setState({ workspace: prevWorkspace });
+    }
+    const all = listCommands();
+    for (const p of DOCK_PANELS) {
+      expect(ids(searchCommands(all, p.title)), p.id).toContain(`dock:${p.id}`);
+    }
+    for (const [query, expected] of [
+      ['calidad', 'step:qc'],
+      ['revisar calidad', 'step:qc'],
+      ['arcilla', 'step:shale'],
+      ['volumen de arcilla', 'step:shale'],
+      ['tablas', 'dock:results'],
+      ['resultados', 'dock:results'],
+      ['mdt', 'dock:mdt'],
+      ['presiones mdt', 'dock:mdt'],
+      ['tendencias', 'dock:trends'],
+    ] as const) {
+      expect(ids(searchCommands(all, query)), query).toContain(expected);
+    }
+  });
+
   it('deshacer y rehacer muestran sus atajos (los maneja historyActions)', () => {
     const undo = listCommands().find((c) => c.id === 'edit:undo')!;
     expect(undo.bind).toBe(false);

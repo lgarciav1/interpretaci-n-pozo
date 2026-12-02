@@ -8,6 +8,7 @@
 import { isValidParamValue, paramScope, paramStorageKey, type ParamSpec, type ParamsSpec, type ParamState, type ParamValue } from '../../core/params';
 import type { StepMark } from '../../core/state/project';
 import type { WorkspaceId } from '../../core/workspaces';
+import { readablePortName } from './portLabels';
 
 export type FlowStepKind = 'load' | 'qc' | 'zones' | 'modules';
 
@@ -26,6 +27,8 @@ export interface FlowStepDef {
   ports?: readonly string[];
   /** Puertos que completan el paso. Sin `targets`, lo completa cualquier salida de sus módulos. */
   targets?: readonly string[];
+  /** Sinónimos y títulos anteriores para encontrar el paso en la paleta de comandos. */
+  keywords?: readonly string[];
   /** Qué hacer en este paso (estado vacío / pendiente). */
   hint: string;
 }
@@ -35,13 +38,15 @@ const LOAD: FlowStepDef = {
   label: 'Cargar',
   title: 'Cargar pozo',
   kind: 'load',
+  keywords: ['cargar', 'importar', 'pozo'],
   hint: 'Cargá un pozo desde Excel, LAS o CSV, o usá los datos del TP.',
 };
 const QC: FlowStepDef = {
   id: 'qc',
   label: 'Calidad',
-  title: 'Revisar calidad',
+  title: 'Calidad',
   kind: 'qc',
+  keywords: ['revisar calidad', 'qc', 'control de calidad'],
   hint: 'Revisá el semáforo de cada curva y los tramos con derrumbe antes de interpretar.',
 };
 const ZONES: FlowStepDef = {
@@ -49,6 +54,7 @@ const ZONES: FlowStepDef = {
   label: 'Zonas',
   title: 'Zonas',
   kind: 'zones',
+  keywords: ['topes', 'capas', 'intervalos'],
   hint: 'Definí los topes y las capas: todas las herramientas pueden filtrar por zona.',
 };
 
@@ -56,22 +62,22 @@ export const PETROPHYSICS_FLOW: readonly FlowStepDef[] = [
   LOAD,
   QC,
   ZONES,
-  { id: 'shale', label: 'Arcilla', title: 'Volumen de arcilla', kind: 'modules', categories: ['shale'], targets: ['VSH'], hint: 'Elegí las líneas de arena limpia y de arcilla y el método de Vsh.' },
-  { id: 'porosity', label: 'Porosidad', short: 'Poros.', title: 'Porosidad', kind: 'modules', categories: ['porosity'], targets: ['PHIE'], hint: 'Calculá la porosidad efectiva a partir de densidad, neutrón o sónico.' },
-  { id: 'rw', label: 'Rw', title: 'Temperatura y Rw', kind: 'modules', categories: ['water'], ports: ['RW', 'RWA', 'TEMP'], targets: ['RW'], hint: 'Fijá la temperatura de formación y obtené Rw: conocida, desde el SP o por Rwa.' },
-  { id: 'saturation', label: 'Saturación', short: 'Sat.', title: 'Saturación de agua', kind: 'modules', categories: ['saturation'], targets: ['SW'], hint: 'Elegí el modelo de saturación y sus exponentes.' },
-  { id: 'permeability', label: 'Permeabilidad', short: 'Perm.', title: 'Permeabilidad', kind: 'modules', categories: ['permeability'], targets: ['PERM'], hint: 'Estimá la permeabilidad con Timur o Timur–Coates (RMN).' },
-  { id: 'cutoffs', label: 'Cutoffs', title: 'Cutoffs', kind: 'modules', categories: ['cutoffs'], targets: ['NET_PAY'], hint: 'Fijá los cortes de Vsh (arena neta), φ y, si querés, k (reservorio neto) y Sw (pay neto); mirá cuánto cambia el pay con cada uno.' },
-  { id: 'summary', label: 'Sumario', short: 'Sum.', title: 'Sumario por zona', kind: 'modules', categories: ['summary'], targets: ['ZONE_SUMMARY'], hint: 'Revisá espesores, N/G, φ y Sw promedio por zona y exportalo.' },
-  { id: 'volumetrics', label: 'Volumen', short: 'Vol.', title: 'Volumen in situ', kind: 'modules', categories: ['volumetrics'], targets: ['OOIP', 'OGIP'], hint: 'Cargá área, factor de volumen y fluido por zona para estimar el petróleo y el gas in situ.' },
+  { id: 'shale', label: 'Arcilla', title: 'Arcilla', kind: 'modules', categories: ['shale'], targets: ['VSH'], keywords: ['volumen de arcilla', 'vsh', 'igr', 'arcillosidad'], hint: 'Elegí las líneas de arena limpia y de arcilla y el método de Vsh.' },
+  { id: 'porosity', label: 'Porosidad', short: 'Poros.', title: 'Porosidad', kind: 'modules', categories: ['porosity'], targets: ['PHIE'], keywords: ['phie', 'phit', 'densidad', 'neutron', 'sonico'], hint: 'Calculá la porosidad efectiva a partir de densidad, neutrón o sónico.' },
+  { id: 'rw', label: 'Rw', title: 'Rw', kind: 'modules', categories: ['water'], ports: ['RW', 'RWA', 'TEMP'], targets: ['RW'], keywords: ['temperatura y rw', 'temperatura', 'agua', 'rwa', 'sp'], hint: 'Fijá la temperatura de formación y obtené Rw: conocida, desde el SP o por Rwa.' },
+  { id: 'saturation', label: 'Saturación', short: 'Sat.', title: 'Saturación', kind: 'modules', categories: ['saturation'], targets: ['SW'], keywords: ['saturacion de agua', 'sw', 'archie', 'simandoux', 'indonesia'], hint: 'Elegí el modelo de saturación y sus exponentes.' },
+  { id: 'permeability', label: 'Permeabilidad', short: 'Perm.', title: 'Permeabilidad', kind: 'modules', categories: ['permeability'], targets: ['PERM'], keywords: ['perm', 'timur', 'coates', 'k'], hint: 'Estimá la permeabilidad con Timur o Timur–Coates (RMN).' },
+  { id: 'cutoffs', label: 'Cutoffs', title: 'Cutoffs', kind: 'modules', categories: ['cutoffs'], targets: ['NET_PAY'], keywords: ['cortes', 'pay', 'neto'], hint: 'Fijá los cortes de Vsh (arena neta), φ y, si querés, k (reservorio neto) y Sw (pay neto); mirá cuánto cambia el pay con cada uno.' },
+  { id: 'summary', label: 'Sumario', short: 'Sum.', title: 'Sumario', kind: 'modules', categories: ['summary'], targets: ['ZONE_SUMMARY'], keywords: ['sumario por zona', 'resumen', 'espesores', 'net pay'], hint: 'Revisá espesores, N/G, φ y Sw promedio por zona y exportalo.' },
+  { id: 'volumetrics', label: 'Volumen', short: 'Vol.', title: 'Volumen', kind: 'modules', categories: ['volumetrics'], targets: ['OOIP', 'OGIP'], keywords: ['volumen in situ', 'ooip', 'ogip', 'petroleo', 'gas', 'volumetria'], hint: 'Cargá área, factor de volumen y fluido por zona para estimar el petróleo y el gas in situ.' },
 ];
 
 export const GEOLOGY_FLOW: readonly FlowStepDef[] = [
   LOAD,
   QC,
   ZONES,
-  { id: 'lithology', label: 'Litología', short: 'Litol.', title: 'Litología y mineralogía', kind: 'modules', categories: ['lithology'], hint: 'Identificá litologías y minerales con los crossplots.' },
-  { id: 'geology', label: 'Geología', title: 'Lectura geológica', kind: 'modules', categories: ['geology'], hint: 'Electrosecuencias, tipo de arcilla y columna sedimentológica.' },
+  { id: 'lithology', label: 'Litología', short: 'Litol.', title: 'Litología', kind: 'modules', categories: ['lithology'], keywords: ['litologia y mineralogia', 'mineralogia'], hint: 'Identificá litologías y minerales con los crossplots.' },
+  { id: 'geology', label: 'Geología', title: 'Geología', kind: 'modules', categories: ['geology'], keywords: ['lectura geologica', 'electrosecuencias', 'columna'], hint: 'Electrosecuencias, tipo de arcilla y columna sedimentológica.' },
 ];
 
 export const FLOWS: Readonly<Record<WorkspaceId, readonly FlowStepDef[]>> = {
@@ -120,6 +126,8 @@ export interface FlowContext {
   zoneIds?: readonly string[];
   /** Módulos con al menos una advertencia o error en el último cálculo. */
   warningModules?: ReadonlySet<string>;
+  /** Nombres legibles de puertos para evitar ids internos en los mensajes de estado. */
+  portLabels?: Readonly<Record<string, string>>;
 }
 
 export interface StepState {
@@ -179,7 +187,7 @@ function evaluateStatus(def: FlowStepDef, index: number, ctx: FlowContext): Stat
       const targets = def.targets ?? [];
       const reached = targets.filter((p) => ctx.producedPorts.has(p));
       if (targets.length > 0 ? reached.length > 0 : mods.some((m) => ctx.okModules.has(m.id))) {
-        return done(targets.length > 0 ? `Disponible: ${list(reached)}.` : 'Hay resultados.');
+        return done(targets.length > 0 ? `Listo: ${list(reached.map((p) => readablePortName(p, ctx.portLabels)))}.` : 'Hay resultados.');
       }
       break;
     }
@@ -191,7 +199,7 @@ function evaluateStatus(def: FlowStepDef, index: number, ctx: FlowContext): Stat
     return { ...base, status: 'empty', derived: true, reason: 'Todavía no hay módulos para este paso. Podés saltarlo.' };
   }
   if (def.kind === 'modules' && mods.some((m) => ctx.okModules.has(m.id))) {
-    return { ...base, status: 'partial', derived: true, reason: `En curso: falta ${list(def.targets ?? [])}.` };
+    return { ...base, status: 'partial', derived: true, reason: `En curso: falta ${list((def.targets ?? []).map((p) => readablePortName(p, ctx.portLabels)))}.` };
   }
   return { ...base, status: 'todo', derived: true, reason: def.hint };
 }
@@ -250,10 +258,11 @@ function reviewOf(def: FlowStepDef, status: StepStatus, mark: StepMark | null, m
     const chosen = [...ports].filter((p) => sources[p] !== undefined && sources[p] !== null);
     if (chosen.length === 1) {
       const port = chosen[0]!;
+      const portText = port.includes('_') ? readablePortName(port, ctx.portLabels) : port;
       const what = sourceName(sources[port], ctx.modules);
-      return `Revisado: elegiste la fuente de ${port}${what ? ` (${what})` : ''}.`;
+      return `Revisado: elegiste la fuente de ${portText}${what ? ` (${what})` : ''}.`;
     }
-    if (chosen.length > 1) return `Revisado: elegiste las fuentes de ${listLabels(chosen)}.`;
+    if (chosen.length > 1) return `Revisado: elegiste las fuentes de ${listLabels(chosen.map((p) => (p.includes('_') ? readablePortName(p, ctx.portLabels) : p)))}.`;
   }
   if (mark === 'done') return def.kind === 'qc' ? 'Revisado: revisaste la calidad.' : 'Revisado: marcado a mano.';
   if (mark === 'skipped') return 'Revisado: lo saltaste a mano.';
