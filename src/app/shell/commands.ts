@@ -10,6 +10,7 @@ import { createSnapshot } from '../../core/state/snapshots';
 import { WORKSPACES } from '../../core/workspaces';
 import { getThemePreference, setThemePreference, UI_SCALES, getUiScale, setUiScale, toast, type Command, type CommandSource } from '../../ui';
 import { DEMO_WELL_ID, loadDemoWell } from '../demo/loadDemo';
+import { TP_DEFENSE_WELL_ID } from '../demo/ids';
 import { STEP_STATUS_LABEL } from '../flow/flow';
 import { currentFlow, openStep } from '../flow/useFlow';
 import { useStopwatch } from '../flow/stopwatchStore';
@@ -178,6 +179,7 @@ function projectCommands(): Command[] {
   const s = useProject.getState();
   const wells = s.project.wells;
   const demoLoaded = wells.some((w) => w.well.id === DEMO_WELL_ID);
+  const tpDefenseLoaded = wells.some((w) => w.well.id === TP_DEFENSE_WELL_ID);
   return [
     { id: 'project:save', title: 'Guardar el proyecto', group: 'Proyecto', keywords: ['descargar', 'archivo', 'pozo.json'], icon: 'download', shortcut: { key: 's', mod: true }, run: () => void saveProject() },
     { id: 'project:open', title: 'Abrir un proyecto guardado…', group: 'Proyecto', keywords: ['cargar', 'archivo'], icon: 'folder', shortcut: { key: 'o', mod: true }, run: pickProjectFile },
@@ -199,6 +201,24 @@ function projectCommands(): Command[] {
     },
     { id: 'well:load', title: 'Cargar un pozo…', group: 'Pozo', keywords: ['importar', 'excel', 'las', 'csv', 'xlsx', 'abrir'], icon: 'upload', run: () => useUi.getState().set({ loadDialog: {} }) },
     { id: 'well:tp', title: 'Usar los datos del TP', group: 'Pozo', keywords: ['cargar', 'pozo', 'csv', 'perfiles'], icon: 'table', run: () => useUi.getState().set({ loadDialog: { source: 'tp' } }) },
+    {
+      id: 'well:tp-defense',
+      title: tpDefenseLoaded ? 'Ir al pozo del TP (modo defensa)' : 'Modo defensa: cargar el pozo del TP configurado',
+      group: 'Pozo',
+      keywords: ['defensa', 'tp', 'excel', 'presentacion', 'replica', 'demo'],
+      icon: 'present',
+      run: () => {
+        void import('../demo/loadTpDefense')
+          .then(({ loadTpDefenseWell }) => loadTpDefenseWell())
+          .catch((err) =>
+            toast({
+              title: 'No se pudo abrir el modo defensa',
+              description: err instanceof Error ? err.message : String(err),
+              tone: 'error',
+            }),
+          );
+      },
+    },
     {
       id: 'well:demo',
       title: demoLoaded ? 'Ir al pozo de demostración' : 'Cargar el pozo de demostración',

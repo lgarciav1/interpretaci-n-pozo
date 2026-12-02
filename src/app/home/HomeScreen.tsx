@@ -14,6 +14,7 @@ import { BrandMark, BrandName, Button, PRODUCT_NAME, curveStyle, formatNumber, I
 import { effectiveWell } from '../preparation/data';
 import { TrainerStart } from '../trainer/TrainerStart';
 import { loadDemoWell } from '../demo/loadDemo';
+import { TP_DEFENSE_WELL_ID } from '../demo/ids';
 import { pickProjectFile } from '../shell/projectActions';
 import { selectActiveEntry, useProject } from '../store/project';
 import { useResults } from '../store/results';
@@ -117,6 +118,7 @@ function HomeScreen() {
   const [gl, setGl] = useState<GlState>(() => (hasWebGL2() ? 'ok' : 'unavailable'));
   const [interacted, setInteracted] = useState(false);
   const [fadeMs, setFadeMs] = useState(0);
+  const [loadingDefense, setLoadingDefense] = useState(false);
   /** Entrada elegida (completa, breve, reducida, saltada): solo para leerla en el DOM (`data-entry`, pruebas). */
   const [entryShown, setEntryShown] = useState<EntryKind | null>(null);
   const hostRef = useRef<HTMLDivElement>(null);
@@ -309,6 +311,24 @@ function HomeScreen() {
     closeHome();
   }, []);
 
+  const openDefense = useCallback(async () => {
+    if (useHome.getState().phase !== 'open' || loadingDefense) return;
+    setLoadingDefense(true);
+    try {
+      const { loadTpDefenseWell } = await import('../demo/loadTpDefense');
+      const ok = await loadTpDefenseWell();
+      if (ok) void enter();
+    } catch (err) {
+      toast({
+        title: 'No se pudo abrir el modo defensa',
+        description: err instanceof Error ? err.message : String(err),
+        tone: 'error',
+      });
+    } finally {
+      setLoadingDefense(false);
+    }
+  }, [enter, loadingDefense]);
+
   // Teclado en captura, antes que los atajos del espacio de trabajo (que escuchan en `window` aunque esté inerte):
   // Escape es de Inicio (salta la entrada; en reposo cierra la ficha o entra directo) y deshacer/rehacer no corren a
   // ciegas sobre un proyecto que no se ve. Los diálogos y menús abiertos encima manejan sus teclas.
@@ -383,7 +403,7 @@ function HomeScreen() {
   const fmtDepth = (v: number) => formatNumber(v, { digits: 0 });
   const interval = depth && depth.length ? `${fmtDepth(depth[0]!)}–${fmtDepth(depth[depth.length - 1]!)} m` : '';
   const measuredCount = entry?.well.curves.filter((c) => c.origin.kind === 'measured').length ?? 0;
-  const busy = phase !== 'open';
+  const busy = phase !== 'open' || loadingDefense;
   const glNote =
     gl === 'unavailable'
       ? 'Este navegador no puede dibujar en 3D (WebGL 2 no está disponible): se muestra un esquema.'
@@ -499,6 +519,19 @@ function HomeScreen() {
               </Button>
             )}
             <div className="home__secondary">
+              {entry?.well.id !== TP_DEFENSE_WELL_ID && (
+                <Button
+                  variant="ghost"
+                  icon="present"
+                  loading={loadingDefense}
+                  onClick={() => void openDefense()}
+                  disabled={busy || loadingDefense}
+                  data-testid="home-defense"
+                  title="Carga el pozo del TP ya configurado con los parámetros del Excel, MDT, corona y vistas de presentación"
+                >
+                  Modo defensa
+                </Button>
+              )}
               <TrainerStart disabled={busy} />
               {entry && (
                 <Button variant="ghost" icon="upload" onClick={() => useUi.getState().set({ loadDialog: {} })} disabled={busy}>
