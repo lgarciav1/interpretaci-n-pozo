@@ -11,6 +11,7 @@
 }
 .ui-table-wrap[data-overflow-right] { box-shadow: inset -12px 0 10px -10px color-mix(in srgb, var(--color-text) 20%, transparent); }
 .ui-table-wrap[data-overflow-left] { box-shadow: inset 12px 0 10px -10px color-mix(in srgb, var(--color-text) 20%, transparent); }
+.ui-table-wrap:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
 .ui-table-wrap[data-overflow-left][data-overflow-right] {
   box-shadow:
     inset 12px 0 10px -10px color-mix(in srgb, var(--color-text) 20%, transparent),

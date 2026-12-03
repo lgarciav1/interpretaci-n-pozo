@@ -37,6 +37,8 @@ export interface DataTableProps<T> {
 
 export function DataTable<T>({ columns, rows, rowKey, maxHeight, dense, onRowClick, selectedKey, empty, caption, className, rowProps, ...rest }: DataTableProps<T>) {
   const wrapRef = useRef<HTMLDivElement>(null);
+  const captionRef = useRef(caption);
+  captionRef.current = caption;
 
   useEffect(() => {
     const el = wrapRef.current;
@@ -44,6 +46,17 @@ export function DataTable<T>({ columns, rows, rowKey, maxHeight, dense, onRowCli
     const sync = () => {
       el.toggleAttribute('data-overflow-left', el.scrollLeft > 2);
       el.toggleAttribute('data-overflow-right', el.scrollLeft + el.clientWidth < el.scrollWidth - 2);
+      // Si la tabla se desplaza, el contenedor entra en el orden de tabulación para recorrerla con las flechas.
+      const scrolls = el.scrollWidth > el.clientWidth + 2 || el.scrollHeight > el.clientHeight + 2;
+      if (scrolls) {
+        el.tabIndex = 0;
+        el.setAttribute('role', 'region');
+        el.setAttribute('aria-label', captionRef.current ?? 'Tabla desplazable');
+      } else {
+        el.removeAttribute('tabindex');
+        el.removeAttribute('role');
+        el.removeAttribute('aria-label');
+      }
     };
     sync();
     el.addEventListener('scroll', sync, { passive: true });

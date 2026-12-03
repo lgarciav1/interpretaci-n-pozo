@@ -157,10 +157,20 @@
   .shell-context__project,
   .shell-context__project + .shell-context__sep,
   .shell-brand__home { display: none; }
+  /* Sin el proyecto, el breadcrumb no se encoge por debajo del nombre del pozo (si no, el selector de dominio lo pisaba). */
+  .shell-context { min-width: min-content; }
   .shell-workspace .ui-seg__item > span,
   .shell-actions .ui-btn--primary .ui-btn__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .shell-workspace .ui-seg__item,
   .shell-actions .ui-btn--primary { position: relative; --btn-px: var(--space-2); }
+}
+/* Notebook (1366): botones de ícono un escalón más chicos y menos aire, para que entren el pozo y los rótulos de los espacios. */
+@container topbar (max-width: 96em) {
+  .shell-topbar .ui-btn--icon { --btn-h: var(--size-control-sm); }
+  .shell-actions { gap: var(--space-1); }
+  .shell-topbar__divider { display: none; }
+  .shell-taskspace { gap: var(--space-1); }
+  .shell-context { padding-inline: var(--space-2); }
 }
 @container topbar (max-width: 88em) {
   .shell-taskspace .ui-seg__item > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

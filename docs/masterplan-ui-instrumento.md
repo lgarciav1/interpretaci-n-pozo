@@ -269,3 +269,14 @@ Con las 11 fichas integradas se repitió el recorrido de la sección 2 a 1920 ×
 | Nombre del pozo cortado en la barra a 1366 | Mínimo de 16 ch para el pozo |
 | Avisos visibles al entrar al modo defensa | Se cierran al entrar a la presentación |
 
+### 9.2 Tercera vuelta: cabina y revisión del resto
+
+| Detalle | Solución |
+|---|---|
+| La barra de la presentación tapaba la parte baja del perfil | Pasa a una fila propia arriba de las pistas, en el lugar de la ficha del pozo |
+| Con la columna de zonas, a 1366 la última pista quedaba fuera | Ancho mínimo de pista de 80 px en la cabina: entran las 11 |
+| El visor «desplazaba» aunque todas las pistas entraran | Los botones de teclado de los elementos editables no ocupan lugar sin foco |
+| Nombre del pozo pisado por el selector de dominio a 1366 | El breadcrumb no se encoge por debajo del pozo; a ≤ 96 em, botones de ícono más chicos y sin separadores |
+| Visor angosto de «Defender» y «Cargar»: «5 zo», «ENCA», «poz.» | La ficha oculta datos enteros por ancho; el contador de zonas cede y la plantilla queda en ícono |
+| Contraste: rótulos tenues a 2,9:1 (claro) y 3,8:1 (oscuro) | `textSubtle` a #69717c y #7d8590 (≥ 4,5:1, con test); tablas desplazables enfocables con teclado. axe: cero violaciones WCAG AA |
+

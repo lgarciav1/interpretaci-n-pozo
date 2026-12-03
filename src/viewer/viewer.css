@@ -28,6 +28,12 @@
   .wv-toolbar__end > .ui-btn { position: relative; --btn-px: var(--space-1-5); }
   .wv-toolbar__end > .ui-btn .ui-btn__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
+/* El contador de zonas cede antes que el nombre del pozo (se cortaba en «5 zo» con el visor angosto de «Defender»). */
+@container wvbar (max-width: 56em) {
+  .wv-toolbar__start > .wv-chip { display: none; }
+  /* La plantilla queda en ícono (su nombre sigue en el título y en el menú) para que el pozo se lea. */
+  .tb-template-btn__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
 @container wvbar (max-width: 40em) { .wv-toolbar__scale { display: none; } }
 @container wvbar (max-width: 34em) {
   .wv-range-trigger,
@@ -434,7 +440,17 @@
 .wv-target:not(:focus) { max-width: 1px; overflow: hidden; padding: 0; }
 
 /* Encabezado de pozo (franja bajo la barra) */
-.wv-header { flex: none; border-bottom: 1px solid var(--color-border-subtle); background: var(--color-surface-subtle); }
+.wv-header { flex: none; border-bottom: 1px solid var(--color-border-subtle); background: var(--color-surface-subtle); container: wvheader / inline-size; }
+/*
+ * Ficha angosta: los datos se ocultan enteros en vez de cortarse («ENCA»). Primero los del archivo (yacimiento,
+ * compañía…), después paso y curvas; intervalo y zonas quedan hasta el final.
+ */
+@container wvheader (max-width: 57em) { .wv-header__facts:not(.wv-header__facts--end) { display: none; } }
+@container wvheader (max-width: 44em) {
+  .wv-header__facts--end > .wv-header__fact:nth-child(2),
+  .wv-header__facts--end > .wv-header__fact:nth-child(3) { display: none; }
+}
+@container wvheader (max-width: 28em) { .wv-header__facts--end > .wv-header__fact:nth-child(4) { display: none; } }
 .wv-header__row { display: flex; align-items: center; gap: var(--space-4); min-height: calc(30px * var(--ui-scale)); padding: 0 var(--space-2) 0 var(--space-3); }
 .wv-header__facts { display: flex; align-items: center; gap: var(--space-4); flex: 1 1 0; min-width: 0; margin: 0; overflow: hidden; }
 .wv-header__facts--end { flex: none; margin-left: auto; }
