@@ -40,6 +40,13 @@ export function toast(input: ToastInput | string): number {
   return t.id;
 }
 
+/** Cierra todos los avisos abiertos (p. ej. al entrar a una presentación, donde quedarían tapando el perfil). */
+export function dismissAllToasts(): void {
+  if (items.length === 0) return;
+  items = [];
+  emit();
+}
+
 export function dismissToast(id: number): void {
   items = items.filter((t) => t.id !== id);
   emit();

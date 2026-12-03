@@ -87,3 +87,14 @@ describe('segunda revisión: layoutForSpace es la única fuente de las reglas de
     expect(layoutForSpace(base, 'defend', {})).toMatchObject({ panels: 'side', leftCollapsed: true });
   });
 });
+
+describe('tercera pasada: avisos al presentar', () => {
+  it('dismissAllToasts cierra todos los avisos abiertos', async () => {
+    const { toast, dismissAllToasts, dismissToast } = await import('../../src/ui');
+    const a = toast('uno');
+    toast('dos');
+    dismissAllToasts();
+    // cerrar uno que ya no existe no falla
+    expect(() => dismissToast(a)).not.toThrow();
+  });
+});

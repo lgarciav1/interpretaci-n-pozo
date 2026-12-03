@@ -148,18 +148,38 @@
  */
 .defense-zone-kpi {
   position: absolute;
-  left: var(--space-2);
-  display: inline-flex;
+  left: 6px;
+  display: flex;
   flex-direction: column;
   gap: 2px;
-  max-width: min(calc(176px * var(--ui-scale)), calc(100% - var(--space-4)));
+  box-sizing: border-box;
+  width: calc(100% - 22px);
   padding: calc(3px * var(--ui-scale)) var(--space-1-5);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--color-surface-raised) 82%, transparent);
+  background: var(--color-surface-raised);
   box-shadow: var(--shadow-sm);
-  backdrop-filter: blur(calc(6px * var(--ui-scale)));
 }
+/* Banda real de cada zona sobre el borde derecho de la columna (junto a las pistas) y la línea que la une a su tarjeta. */
+.defense-zone-bar {
+  position: absolute;
+  right: 3px;
+  width: 3px;
+  border-radius: 2px;
+  opacity: 0.8;
+}
+.defense-zone-bar.is-active { opacity: 1; width: 4px; }
+.defense-strip__leaders {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+.defense-strip__leaders path {
+  fill: none;
+  stroke-width: 1.25;
+  opacity: 0.85;
+}
+.defense-strip__leaders path.is-active { stroke-width: 1.5; opacity: 1; }
 .defense-zone-kpi.is-active {
   border-color: var(--color-accent);
   box-shadow: 0 0 0 1px var(--color-accent-border), var(--shadow-md);
@@ -233,7 +253,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-1-5);
-  padding: var(--space-2-5) var(--space-3);
+  padding: var(--space-2) var(--space-3);
 }
 .defense-qcard__question {
   display: flex;
@@ -259,3 +279,31 @@
   font-size: calc(10px * var(--ui-scale));
   color: var(--color-text-subtle);
 }
+.defense-qcard__more {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent-text);
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+.defense-qcard__more:hover { text-decoration: underline; }
+.defense-qcard__more:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; border-radius: var(--radius-xs); }
+
+/* Pregunta de defensa en la columna de zonas, a la altura de los encabezados: no tapa ninguna pista. El detalle,
+   si se abre, se despliega hacia abajo sobre la columna (no sobre el perfil). */
+.wv-gutter-head .defense-qcard {
+  width: 100%;
+  box-shadow: var(--shadow-sm);
+  backdrop-filter: none;
+  background: var(--color-surface-raised);
+}
+.wv-gutter-head .defense-qcard__head { flex-wrap: wrap; gap: 2px; padding: var(--space-1) 2px var(--space-1) var(--space-1-5); }
+.wv-gutter-head .defense-qcard__nav { margin-left: auto; }
+.wv-gutter-head .defense-qcard__body { padding: var(--space-1-5) var(--space-2); gap: var(--space-1); }
+.wv-gutter-head .defense-qcard__question { font-size: var(--text-xs); }
+/* En la columna la zona ya se lee en la tarjeta resaltada y en la pregunta: el rótulo deja lugar a la navegación. */
+.wv-gutter-head .defense-qcard__scope { display: none; }

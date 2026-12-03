@@ -144,6 +144,7 @@ export function ViewerSlot() {
   // Modo defensa: las pistas de la vista reemplazan a las propias del espacio (null = las de fábrica), sin tocar el proyecto.
   const defense = useViewsUi((s) => s.defense);
   const presenting = defense !== null;
+  const kpisHidden = useViewsUi((s) => s.kpisHidden);
   const defenseTracks = defense ? defense.tracks : undefined;
   const layouts = useMemo(() => (defenseTracks === undefined ? display.layouts : defenseTracks ? { [workspace]: defenseTracks } : {}), [defenseTracks, display.layouts, workspace]);
   const layoutSpec = useMemo(
@@ -703,7 +704,7 @@ export function ViewerSlot() {
                 return next;
               })}
             >
-              {label} <span aria-hidden="true">↔</span>
+              {label}<span aria-hidden="true">±</span>
             </button>
           );
         })}
@@ -792,7 +793,8 @@ export function ViewerSlot() {
         onExportVisible={exportVisible}
         presenting={presenting}
         bodyOverlay={presenting ? <DefenseZoneStrip /> : undefined}
-        stageOverlay={presenting ? <DefenseQuestionCard /> : undefined}
+        {...(presenting && !kpisHidden ? { bodyGutter: { width: 'calc(196px * var(--ui-scale))', head: <DefenseQuestionCard /> } } : {})}
+        stageOverlay={presenting && kpisHidden ? <DefenseQuestionCard /> : undefined}
         selectionRange={selectionRange}
         onRecordDecision={() => setUi({ decisionJournal: 'new' })}
         measureInput={measureInput}

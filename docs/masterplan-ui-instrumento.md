@@ -259,3 +259,13 @@ Con las 11 fichas integradas se repitió el recorrido de la sección 2 a 1920 ×
 | En 1366 los selectores de dominio y de tarea quedaban solo con íconos | Primero se ocultan el nombre del proyecto y «Inicio»; los rótulos de los espacios se mantienen hasta 88 em; una línea separa dominio de tarea |
 | Tarjetas de la cabina sobre el GR y la resistividad | Tarjetas compactas (2 × 2), translúcidas y en el tope de cada zona; botón «Indicadores» y tecla «I» para ocultarlas |
 | En Analizar los controles separaban el gráfico del visor; la pista angosta se cortaba a la mitad | Orden visor · gráfico · controles; el borde del visor angosto se desvanece |
+
+### 9.1 Segunda vuelta (mismo día)
+
+| Detalle | Solución |
+|---|---|
+| Encabezados de pista de 232 px a 1366 × 768 (42 % del visor) | Curvas en dos renglones (mnemónico y unidad; «mínimo —— máximo» con la muestra del trazo en medio); interruptores de banda «φ±»/«Sw±» en columna junto al título. Quedan en 197 px a 1366 y 1920 |
+| La cabina tapaba pistas | Columna propia de zonas a la izquierda de las pistas: tarjetas centradas en su zona, apiladas sin taparse, banda real de la zona en el borde y línea guía. La pregunta de defensa va arriba de la columna, a la altura de los encabezados; el detalle se abre con «Ver detalle». Con «Indicadores» apagado la columna se libera |
+| Nombre del pozo cortado en la barra a 1366 | Mínimo de 16 ch para el pozo |
+| Avisos visibles al entrar al modo defensa | Se cierran al entrar a la presentación |
+

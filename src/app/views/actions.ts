@@ -13,7 +13,7 @@ import { activeWellEntry, makeId, setTrackLayout, type Project } from '../../cor
 import { layoutsEqual } from '../../core/state/tracks';
 import { activeWellViews, allViews, deleteView, findView, moveView, renameView, resolveView, saveView } from '../../core/state/views';
 import { WORKSPACES, type WorkspaceId } from '../../core/workspaces';
-import { formatNumber, toast } from '../../ui';
+import { dismissAllToasts, formatNumber, toast } from '../../ui';
 import { ESSENTIAL_NAME } from '../../viewer/essential';
 import { isLoupeOpen } from '../../viewer/loupe';
 import { DOCK_PANELS } from '../shell/dockPanels';
@@ -284,6 +284,8 @@ export function enterDefense(startIndex = 0): void {
   const photo = takePhoto(useUi.getState(), useViewer.getState().visible, entry.well.id);
   useViewsUi.getState().set({ defense: { viewIds: views.map((v) => v.id), index: 0, name: '', issues: [], tracks: null, photo }, kpisHidden: false });
   useUi.setState({ presenting: true });
+  // Los avisos abiertos quedarían tapando el perfil en la presentación.
+  dismissAllToasts();
   if (typeof window !== 'undefined') window.addEventListener('keydown', onDefenseKey, true);
   showDefenseView(startIndex);
   releaseFocus();

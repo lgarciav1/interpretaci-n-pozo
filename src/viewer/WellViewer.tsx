@@ -12,7 +12,7 @@ import { NotesDialog } from './NotesDialog';
  * visible por callbacks (src/app/shell/ViewerSlot.tsx los conecta). El editor de escalas lo abre la app con
  * `onEditCurve` (el visor solo dice qué curva y dónde anclarlo).
  */
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { ContextMenu, CurveLegend, copyText, formatNumber, getResolvedTheme, getUiScaleFactor, Icon, IconButton, isTypingTarget, Menu, Popover, prefersReducedMotion, toast, useCommandSource, useResolvedTheme, useUiScaleFactor, type MenuEntry } from '../ui';
 import { pxPerMeterForScale } from '../io/export/figures/sizing';
 import type { DepthIntervalInput } from '../petro/summary';
@@ -125,6 +125,12 @@ export interface WellViewerProps {
   presenting?: boolean;
   /** Capa reactiva alineada verticalmente con el cuerpo del visor (p. ej. franja de KPI por zona en cabina de defensa, `I05`). */
   bodyOverlay?: ReactNode;
+  /**
+   * Ancho CSS de una columna propia a la izquierda de las pistas para `bodyOverlay`: la capa deja de ir encima del
+   * perfil y las pistas se reparten el ancho restante; `head` ocupa la columna a la altura de los encabezados de
+   * pista (p. ej. la pregunta de defensa). Sin este valor, la capa va sobre el cuerpo.
+   */
+  bodyGutter?: { width: string; head?: ReactNode };
   /** Panel auxiliar sobre la esquina superior derecha del cuerpo del visor, debajo de encabezados (`I05`). */
   stageOverlay?: ReactNode;
   /** Selección enlazada activa para mostrar acciones flotantes junto al tramo (`I04`). */
@@ -1642,6 +1648,13 @@ export function WellViewer(props: WellViewerProps) {
   const [overflow, setOverflow] = useState<string | null>(null);
   const overflowAnchor = useRef<HTMLElement | null>(null);
 
+  /** Controles propios de la pista (bandas de incertidumbre) agrupados en columna junto al título. */
+  const trackCtl = (t: ResolvedTrack) => {
+    const ctl = props.trackControls?.(t);
+    const any = Array.isArray(ctl) ? ctl.some(Boolean) : !!ctl;
+    return any ? <span className="wv-head__ctl">{ctl}</span> : null;
+  };
+
   const readoutRef = (k: string) => (el: HTMLSpanElement | null) => {
     if (el) readouts.current.set(k, el);
     else readouts.current.delete(k);
@@ -1885,7 +1898,20 @@ export function WellViewer(props: WellViewerProps) {
         </div>
       </div>
       {header}
-      <div className="wv-main">
+      <div
+        className={`wv-main${props.bodyGutter ? ' has-gutter' : ''}`}
+        style={props.bodyGutter ? ({ '--wv-gutter': props.bodyGutter.width } as CSSProperties) : undefined}
+      >
+        {props.bodyGutter && (
+          <>
+            <div className="wv-gutter-head" style={{ height: size.heads }}>
+              {props.bodyGutter.head}
+            </div>
+            <div className="wv-gutter" style={{ top: size.heads, height: size.height }} data-testid="viewer-gutter">
+              {props.bodyOverlay}
+            </div>
+          </>
+        )}
         <div className="wv-scroll" ref={scrollRef}>
           <div className="wv-inner" style={{ width: layout.total || '100%' }}>
             <div className={`wv-heads${layoutEdit ? ' wv-heads--edit' : ''}`} ref={headsRef} style={{ gridTemplateColumns: columns }}>
@@ -1925,7 +1951,7 @@ export function WellViewer(props: WellViewerProps) {
                     <div className="wv-head__title" title={t.title}>
                       {t.title}
                     </div>
-                    {props.trackControls?.(t)}
+                    {trackCtl(t)}
                     {hiddenMenu(t)}
                     {t.kind === 'depth' && props.onToggleCompactHeads && !layoutEdit && (
                       <button
@@ -2025,7 +2051,7 @@ export function WellViewer(props: WellViewerProps) {
                   .join('; ')}`}
               />
               <canvas ref={cursorRef} className="wv-canvas wv-canvas--cursor" style={{ width: layout.total, ...heights }} aria-hidden="true" />
-              {props.bodyOverlay}
+              {!props.bodyGutter && props.bodyOverlay}
               <div className="wv-tip" ref={tipRef} role="tooltip" hidden />
               {loupeOpen && (
                 <>
