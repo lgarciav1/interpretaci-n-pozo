@@ -99,6 +99,24 @@
 .defense-hud.is-idle { opacity: 0.62; transform: translateX(-50%) translateY(calc(4px * var(--ui-scale))); }
 .defense-hud:hover,
 .defense-hud:focus-within { opacity: 1; transform: translateX(-50%); }
+/* En fila: ocupa el lugar de la ficha del pozo, arriba de las pistas. */
+.defense-hud.defense-hud--bar {
+  position: relative;
+  bottom: auto;
+  left: auto;
+  flex: none;
+  justify-content: center;
+  max-width: none;
+  padding: 2px var(--space-2);
+  border: 0;
+  border-bottom: 1px solid var(--color-border-subtle);
+  border-radius: 0;
+  background: var(--color-surface-subtle);
+  box-shadow: none;
+  backdrop-filter: none;
+  transform: none;
+  opacity: 1;
+}
 .defense-hud__text { display: flex; align-items: baseline; gap: var(--space-2); min-width: 0; padding: 0 var(--space-1-5); }
 .defense-hud__index { flex: none; color: var(--color-text-muted); font-weight: var(--weight-semibold); }
 .defense-hud__sep { color: var(--color-text-subtle); }

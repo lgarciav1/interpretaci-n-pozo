@@ -58,7 +58,11 @@ function useIdle(resetKey: unknown): boolean {
   return idle;
 }
 
-export function DefenseHud() {
+/**
+ * `bar`: fila propia arriba de las pistas (en lugar de la ficha del pozo), sin tapar el perfil; sin `bar`, píldora
+ * flotante abajo al centro que se atenúa sin movimiento.
+ */
+export function DefenseHud({ bar = false }: { bar?: boolean } = {}) {
   const defense = useViewsUi((s) => s.defense);
   const kpisHidden = useViewsUi((s) => s.kpisHidden);
   const ref = useRef<HTMLDivElement>(null);
@@ -71,7 +75,7 @@ export function DefenseHud() {
   return (
     <div
       ref={ref}
-      className={`defense-hud${idle ? ' is-idle' : ''}`}
+      className={`defense-hud${bar ? ' defense-hud--bar' : idle ? ' is-idle' : ''}`}
       role="toolbar"
       aria-label="Modo defensa: vistas guardadas"
       data-testid="defense-hud"

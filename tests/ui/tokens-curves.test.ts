@@ -58,6 +58,9 @@ describe('tokens', () => {
       expect(contrastRatio(t.color.text, t.color.surface), t.name).toBeGreaterThanOrEqual(7);
       expect(contrastRatio(t.color.textMuted, t.color.surface), t.name).toBeGreaterThanOrEqual(4.5);
       expect(contrastRatio(t.color.textMuted, t.color.bg), t.name).toBeGreaterThanOrEqual(4.5);
+      // Rótulos tenues (dt de la ficha, contadores, notas): también AA sobre superficie y superficie tenue (auditoría axe).
+      expect(contrastRatio(t.color.textSubtle, t.color.surface), t.name).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(t.color.textSubtle, t.color.surfaceSubtle), t.name).toBeGreaterThanOrEqual(4.5);
       expect(contrastRatio(t.color.accentText, t.color.surface), t.name).toBeGreaterThanOrEqual(4.5);
       expect(contrastRatio(t.color.accentText, t.color.bg), t.name).toBeGreaterThanOrEqual(4.5);
       expect(contrastRatio(t.color.textOnAccent, t.color.accent), t.name).toBeGreaterThanOrEqual(4.5);
