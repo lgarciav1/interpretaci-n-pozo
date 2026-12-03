@@ -15,13 +15,16 @@ export function openHome(): void {
   home.set({ phase: 'open', via: 'return' });
 }
 
-/** Cierra Inicio en el acto (desmonta la escena y libera su contexto) y devuelve el foco al espacio de trabajo. */
+/** Cierra Inicio en el acto (desmonta la escena y devuelve el foco al espacio de trabajo). */
 export function closeHome(): void {
+  if (useHome.getState().phase === 'closed') return;
   useHome.getState().set({ phase: 'closed' });
-  requestAnimationFrame(() => {
-    const target = document.querySelector<HTMLElement>('.shell-center [tabindex="0"], .shell-center canvas[tabindex]');
-    target?.focus({ preventScroll: true });
-  });
+  if (typeof requestAnimationFrame === 'function' && typeof document !== 'undefined') {
+    requestAnimationFrame(() => {
+      const target = document.querySelector<HTMLElement>('.shell-center [tabindex="0"], .shell-center canvas[tabindex]');
+      target?.focus({ preventScroll: true });
+    });
+  }
 }
 
 /** «Explorar sarta»: el configurador existente, con la herramienta elegida en Inicio ya seleccionada. */

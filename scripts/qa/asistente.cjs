@@ -35,7 +35,7 @@ async function main() {
     await button('Cargar datos del TP').press('Enter');
     await button(/Siguiente: control de calidad/).press('Enter');
     await button('Cargar').press('Enter');
-    await button('Entrar al pozo').click();
+    await page.waitForSelector('[data-testid=home]', { state: 'detached' });
     await command('Abrir la pestaña Asistente');
 
     const panel = page.getByRole('region', { name: 'Asistente del pozo' });

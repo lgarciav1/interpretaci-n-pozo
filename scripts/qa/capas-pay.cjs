@@ -45,9 +45,6 @@ const num = (s) => Number(String(s).replace(/[^\d,.-]/g, '').replace(/\./g, '').
     await page.getByRole('button', { name: 'Cargar datos del TP' }).click();
     await page.getByRole('button', { name: /Siguiente: control de calidad/ }).click();
     await page.getByRole('button', { name: 'Cargar', exact: true }).click();
-    await page.waitForSelector('[data-testid=home-enter]');
-    await page.getByTestId('home-enter').click();
-    await page.keyboard.press('Escape');
     await page.waitForSelector('[data-testid=home]', { state: 'detached' });
     await page.waitForTimeout(1500);
 

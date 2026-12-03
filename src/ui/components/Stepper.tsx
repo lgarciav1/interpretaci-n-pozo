@@ -29,6 +29,8 @@ export interface StepperItem {
    * anillo (calculado con valores de fábrica); sin definir, el paso se ve como siempre.
    */
   reviewed?: boolean;
+  /** Muestra un indicador de aviso sobre el marcador. */
+  warning?: boolean;
 }
 
 export interface StepperProps {
@@ -50,10 +52,11 @@ const STATUS_TEXT: Record<StepperStatus, string> = {
   locked: 'necesita un pozo',
 };
 
-function Marker({ status, index }: { status: StepperStatus; index: number }) {
+function Marker({ status, reviewed, index }: { status: StepperStatus; reviewed?: boolean; index: number }) {
   switch (status) {
     case 'done':
-      return <Icon name="check" size={12} strokeWidth={2.75} />;
+      // Calculado con valores de fábrica: anillo neutro vacío para distinguirlo sin color de uno revisado.
+      return reviewed === false ? null : <Icon name="check" size={10} strokeWidth={2.75} />;
     case 'skipped':
       return <Icon name="skip" size={10} strokeWidth={2.25} />;
     case 'locked':
@@ -113,12 +116,13 @@ export function Stepper({ items, activeId, suggestedId, onSelect, ...aria }: Ste
       <ol ref={listRef} className="ui-stepper__list">
         {items.map((s, i) => {
           const active = s.id === activeId;
-          const prevDone = i > 0 && (items[i - 1]!.status === 'done' || items[i - 1]!.status === 'skipped');
+          const prev = i > 0 ? items[i - 1]! : null;
+          const prevFilled = prev ? (prev.reviewed === true || (prev.reviewed === undefined && (prev.status === 'done' || prev.status === 'skipped'))) : false;
           const unreviewed = s.reviewed === false && s.status === 'done';
           const review = s.reviewed ? ', revisado' : unreviewed ? ', calculado con valores de fábrica' : '';
           return (
-            <li key={s.id} className={`ui-step ui-step--${s.status}${unreviewed ? ' is-unreviewed' : ''}${active ? ' is-active' : ''}${s.id === suggestedId ? ' is-suggested' : ''}`}>
-              {i > 0 && <span className={`ui-step__line${prevDone ? ' is-filled' : ''}`} aria-hidden="true" />}
+            <li key={s.id} className={`ui-step ui-step--${s.status}${unreviewed ? ' is-unreviewed' : ''}${active ? ' is-active' : ''}${s.id === suggestedId ? ' is-suggested' : ''}${s.warning ? ' has-warning' : ''}`}>
+              {i > 0 && <span className={`ui-step__line${prevFilled ? ' is-filled' : ''}`} aria-hidden="true" />}
               <Tooltip content={s.hint} placement="bottom">
                 <button
                   ref={(el) => {
@@ -127,7 +131,7 @@ export function Stepper({ items, activeId, suggestedId, onSelect, ...aria }: Ste
                   type="button"
                   className="ui-step__button"
                   aria-current={active ? 'step' : undefined}
-                  aria-label={`Paso ${i + 1}: ${s.label}, ${STATUS_TEXT[s.status]}${review}`}
+                  aria-label={`Paso ${i + 1}: ${s.label}, ${STATUS_TEXT[s.status]}${s.warning ? ', con avisos' : ''}${review}`}
                   onClick={() => onSelect(s.id)}
                   onKeyDown={(e) => {
                     const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
@@ -137,7 +141,8 @@ export function Stepper({ items, activeId, suggestedId, onSelect, ...aria }: Ste
                   }}
                 >
                   <span className="ui-step__marker" aria-hidden="true">
-                    <Marker status={s.status} index={i} />
+                    <Marker status={s.status} reviewed={s.reviewed} index={i} />
+                    {s.warning && <span className="ui-step__warn" />}
                   </span>
                   {s.shortLabel ? (
                     <span className="ui-step__label ui-step__label--abbr">

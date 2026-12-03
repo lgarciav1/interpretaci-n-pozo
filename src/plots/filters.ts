@@ -7,9 +7,21 @@
  * filtrado por `VSH ≤ 0,3`, porosidad filtrada por `NET_PAY = Sí` o `No`, Pickett filtrado por `PHIE ≥ 0,08`, o
  * densidad–neutrón sin derrumbe.
  */
-import type { PlotCurveKey, PlotFilterOp, PlotFilterRule } from '../core/plots';
+import {
+  defaultDepthSpan,
+  DEPTH_MD_KEY,
+  DEPTH_TVDSS_KEY,
+  isDepthFilterKey,
+  matchesFilterRule,
+  type PlotCurveKey,
+  type PlotFilterOp,
+  type PlotFilterRule,
+} from '../core/plots';
+export { matchesFilterRule };
 import type { HiddenCurve } from '../core/toolString';
 import { isUserFlagRole, normalizeUserFlagName, userFlagIdFromRole, userFlagRoleId } from '../core/userFlags';
+import { formatDepthNumber } from '../ui/format';
+import { wellTvdss } from '../viewer/depthColumns';
 import { CUTOFF_PASSES, cutoffParamFor, sharedParamValue } from './cutoffs';
 import { hiddenCurveOfKey, plotCurveOptions, resolvePlotCurve, roleOfKey, type CurveOption, type PlotCurve } from './data';
 import type { SeriesContext } from './trend/series';
@@ -85,7 +97,15 @@ export function filterCurveOptions(ctx: SeriesContext): CurveOption[] {
     flags.push({ value: key, label: `${c.mnemonic} · ${FLAG_SHORT_NAMES[c.role] ?? def.label}`, group: 'Banderas' });
   }
 
-  return [...flags, ...plotCurveOptions(ctx)];
+  const depthOpts: CurveOption[] = [];
+  if (depthLen > 0) {
+    depthOpts.push({ value: DEPTH_MD_KEY, label: 'MD · Profundidad medida', group: 'Profundidad' });
+    if (wellTvdss(ctx.well)) {
+      depthOpts.push({ value: DEPTH_TVDSS_KEY, label: 'TVDSS · Profundidad vertical (b.n.m.)', group: 'Profundidad' });
+    }
+  }
+
+  return [...depthOpts, ...flags, ...plotCurveOptions(ctx)];
 }
 
 /** Atajos disponibles en este pozo (solo los cuya bandera existe en el contexto). */
@@ -135,6 +155,12 @@ function finiteMedian(data: ArrayLike<number>): number {
  * - Cualquier otra curva: `≤ mediana`.
  */
 export function defaultFilterRule(ctx: SeriesContext, curveKey: PlotCurveKey, id: string): PlotFilterRule {
+  if (isDepthFilterKey(curveKey)) {
+    const curve = resolvePlotCurve(ctx, curveKey);
+    const span = curve ? defaultDepthSpan(curve.data) : null;
+    if (span) return { id, curve: curveKey, op: 'between', value: span.lo, max: span.hi, enabled: true };
+    return { id, curve: curveKey, op: 'between', value: 0, max: 0, enabled: true };
+  }
   const role = roleOfKey(ctx, curveKey);
   if (isFlagCurve(ctx, curveKey)) {
     const negative = role === 'IND_WASHOUT' || role === 'IND_NMR_DEFICIT';
@@ -149,31 +175,6 @@ export function defaultFilterRule(ctx: SeriesContext, curveKey: PlotCurveKey, id
   const curve = resolvePlotCurve(ctx, curveKey);
   const med = curve ? finiteMedian(curve.data) : 0;
   return { id, curve: curveKey, op: 'le', value: med, enabled: true };
-}
-
-/** Evalúa si un valor numérico cumple una regla de filtro. Los `NaN` / no finitos no pasan nunca. */
-export function matchesFilterRule(v: number, rule: Pick<PlotFilterRule, 'op' | 'value' | 'max'>): boolean {
-  if (!Number.isFinite(v)) return false;
-  switch (rule.op) {
-    case 'le':
-      return v <= rule.value;
-    case 'lt':
-      return v < rule.value;
-    case 'ge':
-      return v >= rule.value;
-    case 'gt':
-      return v > rule.value;
-    case 'between': {
-      const hiVal = rule.max ?? rule.value;
-      const lo = Math.min(rule.value, hiVal);
-      const hi = Math.max(rule.value, hiVal);
-      return v >= lo && v <= hi;
-    }
-    case 'eq':
-      return Math.abs(v - rule.value) <= 1e-9;
-    case 'neq':
-      return Math.abs(v - rule.value) > 1e-9;
-  }
 }
 
 export type FilterRuleStatus = 'ok' | 'hidden' | 'missing';
@@ -222,13 +223,14 @@ export function formatFilterRule(rule: PlotFilterRule, curve: PlotCurve | null, 
     return `${name} = ${yes ? 'Sí' : 'No'}`;
   }
   const unit = curve?.unitText ? ` ${curve.unitText}` : '';
+  const fmtVal = isDepthFilterKey(rule.curve) ? formatDepthNumber : fmtNum;
   if (rule.op === 'between') {
     const hiVal = rule.max ?? rule.value;
     const lo = Math.min(rule.value, hiVal);
     const hi = Math.max(rule.value, hiVal);
-    return `${name} ${fmtNum(lo)}–${fmtNum(hi)}${unit}`;
+    return `${name} ${fmtVal(lo)}–${fmtVal(hi)}${unit}`;
   }
-  return `${name} ${FILTER_OP_LABELS[rule.op]} ${fmtNum(rule.value)}${unit}`;
+  return `${name} ${FILTER_OP_LABELS[rule.op]} ${fmtVal(rule.value)}${unit}`;
 }
 
 /**

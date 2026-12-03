@@ -1,8 +1,8 @@
 /* Campo con etiqueta */
-.ui-field { display: flex; flex-direction: column; gap: var(--space-1-5); min-width: 0; }
+.ui-field { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
 .ui-field.is-disabled { opacity: 0.55; }
-.ui-field__head { display: flex; align-items: center; gap: var(--space-1); min-height: calc(18px * var(--ui-scale)); }
-.ui-field__label { font-weight: var(--weight-medium); color: var(--color-text); }
+.ui-field__head { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-0-5) var(--space-1); min-height: calc(24px * var(--ui-scale)); }
+.ui-field__label { font-weight: var(--weight-medium); color: var(--color-text); min-width: 0; }
 .ui-field__help {
   display: grid;
   place-items: center;
@@ -17,7 +17,9 @@
 }
 .ui-field__help:hover { color: var(--color-text-muted); }
 .ui-field__help:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 1px; }
-.ui-field__aside { display: flex; align-items: center; gap: var(--space-1-5); margin-left: auto; }
+.ui-field__aside { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-1-5); margin-left: auto; }
+.param .ui-field__head { align-items: center; }
+.param__num { display: inline-flex; flex: none; }
 .ui-field__hint { font-size: var(--text-sm); color: var(--color-text-muted); }
 .ui-field__error { font-size: var(--text-sm); color: var(--color-error-text); }
 
@@ -72,6 +74,8 @@
 .ui-input--number input:last-child { padding-right: var(--space-2); }
 
 .ui-select select {
+  -webkit-appearance: none;
+  -moz-appearance: none;
   appearance: none;
   width: 100%;
   min-width: 0;
@@ -82,9 +86,14 @@
   background: transparent;
   color: inherit;
   font: inherit;
+  line-height: var(--leading-tight);
+  white-space: nowrap;
+  overflow: hidden;
   cursor: pointer;
   text-overflow: ellipsis;
 }
+.ui-select select::-ms-expand,
+.ui-select select::picker-icon { display: none; }
 .ui-select select:disabled { cursor: not-allowed; opacity: 0.6; }
 .ui-select select option, .ui-select select optgroup { background: var(--color-surface-raised); color: var(--color-text); }
 .ui-select__chevron { position: absolute; right: var(--space-2); color: var(--color-text-muted); pointer-events: none; }
@@ -129,14 +138,15 @@
   display: flex;
   align-items: center;
   flex: 1;
+  width: 100%;
   min-width: calc(80px * var(--ui-scale));
-  height: calc(22px * var(--ui-scale));
+  height: calc(24px * var(--ui-scale));
 }
 .ui-slider input[type='range'] {
   appearance: none;
   -webkit-appearance: none;
   width: 100%;
-  height: calc(22px * var(--ui-scale));
+  height: calc(24px * var(--ui-scale));
   margin: 0;
   background: transparent;
   cursor: pointer;

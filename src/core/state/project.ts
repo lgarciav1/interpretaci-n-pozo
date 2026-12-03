@@ -6,6 +6,7 @@
  * Esto permite deshacer/rehacer guardando proyectos anteriores, y que el puente con el motor detecte cambios por
  * referencia.
  */
+import { MAX_CUTOFF_FILTERS, type CutoffFilterRule } from '../cutoffFilters';
 import { DEFAULT_VIEWER_LOOK, emptyDisplay, isEmptyOverride, type CurveDisplayOverride, type DisplaySettings, type TrackSpec, type ViewerLookSetting } from '../display';
 import { emptyInterpretation, sourceRefEquals, type Interpretation, type JsonValue, type SourceRef } from '../interpretation';
 import type { ParamValue } from '../params';
@@ -214,13 +215,49 @@ export function setModuleEnabled(project: Project, wellId: string, moduleId: str
   });
 }
 
-/** Reemplaza las zonas. Los overrides de parámetros de zonas eliminadas se descartan. */
+function cleanCutoffFilterRule(rule: CutoffFilterRule): CutoffFilterRule {
+  const { max, zoneId, ...rest } = rule;
+  return {
+    ...rest,
+    ...(rule.op === 'between' && max !== undefined && Number.isFinite(max)
+      ? { value: Math.min(rule.value, max), max: Math.max(rule.value, max) }
+      : {}),
+    ...(zoneId !== undefined && zoneId.trim() ? { zoneId: zoneId.trim() } : {}),
+  };
+}
+
+/** Fija los filtros adicionales sobre cutoffs (undefined o lista vacía los quita de la interpretación). */
+export function setCutoffFilters(project: Project, wellId: string, rules: readonly CutoffFilterRule[] | undefined): Project {
+  return updateInterpretation(project, wellId, (i) => {
+    const normalized = (rules ?? []).slice(0, MAX_CUTOFF_FILTERS).map(cleanCutoffFilterRule);
+    if (normalized.length === 0) {
+      if (i.cutoffFilters === undefined) return i;
+      const { cutoffFilters: _drop, ...rest } = i;
+      return rest;
+    }
+    return { ...i, cutoffFilters: normalized };
+  });
+}
+
+/** Reemplaza las zonas. Los overrides de parámetros y filtros de zonas eliminadas se descartan. */
 export function setZones(project: Project, wellId: string, zones: Zone[]): Project {
   const ids = new Set(zones.map((z) => z.id));
   if (ids.size !== zones.length) throw new Error('Hay zonas con ids repetidos.');
   return updateInterpretation(project, wellId, (i) => {
     const zoneParams = Object.fromEntries(Object.entries(i.params.zones).filter(([id]) => ids.has(id)));
-    return { ...i, zones, params: { ...i.params, zones: zoneParams }, trends: trendsFollowingZones(i.trends, i.zones, zones) };
+    let cutoffFilters = i.cutoffFilters;
+    if (cutoffFilters?.some((r) => r.zoneId !== undefined && !ids.has(r.zoneId))) {
+      const kept = cutoffFilters.filter((r) => r.zoneId === undefined || ids.has(r.zoneId));
+      cutoffFilters = kept.length > 0 ? kept : undefined;
+    }
+    const { cutoffFilters: _oldFilters, ...restInterp } = i;
+    return {
+      ...restInterp,
+      zones,
+      params: { ...i.params, zones: zoneParams },
+      trends: trendsFollowingZones(i.trends, i.zones, zones),
+      ...(cutoffFilters ? { cutoffFilters } : {}),
+    };
   });
 }
 
@@ -257,10 +294,20 @@ export function applyZoneEdit(project: Project, wellId: string, zones: Zone[], c
   const entry = getWellEntry(project, wellId);
   if (zones === entry.interpretation.zones && !clone) return project;
   const next = setZones(project, wellId, zones);
-  if (!clone) return next;
+  if (!clone || !zones.some((z) => z.id === clone.to)) return next;
   const params = entry.interpretation.params.zones[clone.from];
-  if (!params || !zones.some((z) => z.id === clone.to)) return next;
-  return updateInterpretation(next, wellId, (i) => ({ ...i, params: { ...i.params, zones: { ...i.params.zones, [clone.to]: { ...params } } } }));
+  const zoneFiltersToClone = (entry.interpretation.cutoffFilters ?? []).filter((r) => r.zoneId === clone.from);
+  if (!params && zoneFiltersToClone.length === 0) return next;
+  return updateInterpretation(next, wellId, (i) => {
+    const currentFilters = i.cutoffFilters ?? [];
+    const remainingSlots = Math.max(0, MAX_CUTOFF_FILTERS - currentFilters.length);
+    const clonedFilters = zoneFiltersToClone.slice(0, remainingSlots).map((r) => ({ ...r, id: makeId('cf'), zoneId: clone.to }));
+    return {
+      ...i,
+      ...(params ? { params: { ...i.params, zones: { ...i.params.zones, [clone.to]: { ...params } } } } : {}),
+      ...(clonedFilters.length > 0 ? { cutoffFilters: [...currentFilters, ...clonedFilters] } : {}),
+    };
+  });
 }
 
 /** Cambia metadatos de una curva (rol, unidad, descripción). Los datos conservan su referencia. */

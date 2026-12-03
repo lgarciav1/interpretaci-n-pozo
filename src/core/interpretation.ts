@@ -14,6 +14,8 @@ export type SourceRef = { kind: 'curve'; curveId: string } | { kind: 'module'; m
 
 export interface Interpretation {
   formulas?: readonly import('./formulas').CurveFormula[];
+  /** Filtros condicionales globales o por zona aplicados sobre los cutoffs (arena, reservorio, pay). */
+  cutoffFilters?: readonly import('./cutoffFilters').CutoffFilterRule[];
   /** Notas de lectura en MD; opcionales en proyectos anteriores, fuera del motor. */
   notes?: import('./notes').DepthNote[];
   /** Registro manual de decisiones por pozo, fuera del motor. */
@@ -103,7 +105,10 @@ export function sameEngineInputs(a: Interpretation, b: Interpretation): boolean 
     a.sources === b.sources &&
     a.compare === b.compare &&
     a.disabled === b.disabled &&
-    a.toolString === b.toolString && a.preparation === b.preparation && a.formulas === b.formulas
+    a.toolString === b.toolString &&
+    a.preparation === b.preparation &&
+    a.formulas === b.formulas &&
+    a.cutoffFilters === b.cutoffFilters
   );
 }
 

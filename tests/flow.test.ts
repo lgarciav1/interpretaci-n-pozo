@@ -180,4 +180,21 @@ describe('estado revisado (0073)', () => {
     expect(byId(loaded({ sources: { VSH: { kind: 'curve', curveId: 'x' } } }))['shale']!.reviewed).toBe(true);
     expect(byId(loaded({ sources: {} }))['shale']!.reviewed).toBe(false);
   });
+
+  it('marca hasWarnings solo en los pasos de módulos con avisos', () => {
+    const by = byId(loaded({ warningModules: new Set(['sw-archie', 'qc-ignored']) }));
+    expect(by['saturation']!.hasWarnings).toBe(true);
+    expect(by['shale']!.hasWarnings).toBe(false);
+    expect(by['qc']!.hasWarnings).toBe(false);
+    expect(by['load']!.hasWarnings).toBe(false);
+  });
+
+  it('usa nombres legibles en español y ningún id de puerto con guion bajo en reason (U04)', () => {
+    const by = byId(loaded());
+    expect(by['summary']!.reason).toBe('Listo: sumario por zona.');
+    expect(by['cutoffs']!.reason).toBe('Listo: pay neto.');
+    for (const s of Object.values(by)) {
+      expect(s.reason, s.def.id).not.toMatch(/\b[A-Z]+_[A-Z_]+\b/);
+    }
+  });
 });

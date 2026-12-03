@@ -85,8 +85,7 @@ async function main() {
     await page.getByRole('button', { name: 'Cargar datos del TP', exact: true }).press('Enter');
     await page.getByRole('button', { name: /Siguiente: control de calidad/ }).press('Enter');
     await page.getByRole('button', { name: 'Cargar', exact: true }).press('Enter');
-    await page.getByTestId('home-enter').press('Enter');
-    await page.keyboard.press('Escape');
+    await page.waitForSelector('[data-testid=home]', { state: 'detached' });
     await palette(page, 'Abrir la pestaña Saturación por altura');
     const panel = page.getByTestId('saturation-height');
     await panel.getByText('Falta un nivel de agua libre admisible', { exact: true }).waitFor();

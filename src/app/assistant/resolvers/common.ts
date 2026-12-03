@@ -4,7 +4,9 @@
 import type { ClientResult } from '../../../core/engine/client';
 import { activeOutput } from '../../../core/engine/engine';
 import type { ReadonlyTableValue } from '../../../core/module';
+import { DEPTH_MD_KEY, DEPTH_TVDSS_KEY } from '../../../core/plots';
 import { convertArray, sameDimension } from '../../../core/units';
+import { wellTvdss } from '../../../viewer/depthColumns';
 import type { Row } from '../../../modules/well-reading/model';
 import { formatNumber } from '../../../ui/format';
 import { FRACTION_LIKE_CURVES, levenshtein, normalizeQuestion } from '../intents';
@@ -167,6 +169,14 @@ export function resolveCurveSeries(context: AssistantContext, roleOrMnemonic: st
   const n = well.depth.values.length;
   const rawKey = roleOrMnemonic.trim();
   const reg = context.registry;
+
+  if (rawKey === DEPTH_MD_KEY) {
+    return { key: 'MD', label: 'MD', unit: 'm', data: well.depth.values };
+  }
+  if (rawKey === DEPTH_TVDSS_KEY) {
+    const tvdss = wellTvdss(well);
+    return tvdss && tvdss.length === n ? { key: 'TVDSS', label: 'TVDSS', unit: 'm', data: tvdss } : null;
+  }
 
   if (rawKey.startsWith('m:')) {
     const id = rawKey.slice(2);

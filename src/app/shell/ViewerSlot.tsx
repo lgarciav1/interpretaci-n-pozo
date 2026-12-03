@@ -69,6 +69,7 @@ import { useSelectionActionsUi } from '../selectionActions/store';
 import { useViewsUi } from '../views/store';
 import { BAND_ROLES, type BandRole } from '../../petro/curveBands';
 import { BAND_LABELS, bandCurve, useCurveBands, withCurveBands } from '../curveBands/useCurveBands';
+import { DefenseQuestionCard, DefenseZoneStrip } from '../views/DefenseCockpit';
 import { DefenseHud } from '../views/DefenseHud';
 
 /**
@@ -431,6 +432,28 @@ export function ViewerSlot() {
     return () => window.removeEventListener('keydown', onKey);
   }, [plotSelection]);
 
+  const filteredCurves = useMemo(() => {
+    const seen = new Set<string>();
+    const list: { name: string; summary: string }[] = [];
+    for (const t of tracks) {
+      for (const c of t.curves) {
+        if (!c.filterSummary || seen.has(c.key)) continue;
+        seen.add(c.key);
+        list.push({ name: c.name, summary: c.filterSummary });
+      }
+    }
+    return list;
+  }, [tracks]);
+
+  const selectionRange = useMemo(() => {
+    if (!plotSelection || plotSelection.runs.length === 0) return null;
+    return {
+      top: plotSelection.runs[0]!.top,
+      base: plotSelection.runs[plotSelection.runs.length - 1]!.base,
+      count: plotSelection.count,
+    };
+  }, [plotSelection]);
+
   if (!entry || !well || !data) {
     return (
       <div className="shell-viewer shell-viewer--empty">
@@ -501,6 +524,32 @@ export function ViewerSlot() {
         </span>
       </button>
       {bandStatus && <span className="wv-band-status" role="status" title={bandStatus}>{bandStatus}</span>}
+      {!presenting && filteredCurves.length > 0 && (
+        <Chip
+          selected
+          onRemove={() =>
+            commit(`Quitar filtros del visor (${well.name})`, (p) => {
+              let next = p;
+              for (const role of Object.keys(next.display.roles)) {
+                const ov = next.display.roles[role];
+                if (ov?.filters?.length) next = setRoleDisplay(next, role, patchOverride(ov, { filters: undefined }));
+              }
+              const wellOverrides = next.display.curves[well.id];
+              if (wellOverrides) {
+                for (const cid of Object.keys(wellOverrides)) {
+                  const ov = wellOverrides[cid];
+                  if (ov?.filters?.length) next = setCurveDisplay(next, well.id, cid, patchOverride(ov, { filters: undefined }));
+                }
+              }
+              return next;
+            })
+          }
+          removeLabel="Quitar todos los filtros de curvas del visor"
+          title={filteredCurves.map((f) => `${f.name}: ${f.summary}`).join(' · ')}
+        >
+          {filteredCurves.length === 1 ? '1 filtrada' : `${filteredCurves.length} filtradas`}
+        </Chip>
+      )}
       {/* La selección antes que las zonas: si la barra no alcanza, se recorta lo otro. */}
       {plotSelection ? (
         <>
@@ -741,6 +790,11 @@ export function ViewerSlot() {
         onCreateTop={createTop}
         onTraceSample={openProvenance}
         onExportVisible={exportVisible}
+        presenting={presenting}
+        bodyOverlay={presenting ? <DefenseZoneStrip /> : undefined}
+        stageOverlay={presenting ? <DefenseQuestionCard /> : undefined}
+        selectionRange={selectionRange}
+        onRecordDecision={() => setUi({ decisionJournal: 'new' })}
         measureInput={measureInput}
       />
       {editing && editingCurve && <CurveEditor key={`${editing.trackId}|${editing.key}`} wellId={well.id} curve={editingCurve} anchorRef={anchorRef} onClose={() => setEditing(null)} />}

@@ -8,10 +8,28 @@ import { registry } from '../../modules';
 import { selectActiveEntry, useProject } from '../store/project';
 import { useResults } from '../store/results';
 import { useUi } from '../store/ui';
+import { stepTaskSpace } from '../shell/taskSpaces';
 import { evaluateFlow, FLOWS, suggestedStep, type FlowModule, type StepState } from './flow';
+import { lowerInitial } from './portLabels';
 
 export function toFlowModule(m: AnyModule): FlowModule {
   return { id: m.id, name: m.name, category: m.category, outputPorts: Object.values(m.outputs).map(portOf), params: m.params };
+}
+
+function buildPortLabels(): Record<string, string> {
+  const labels: Record<string, string> = {};
+  for (const r of registry.roles.all()) labels[r.id] = lowerInitial(r.label);
+  for (const m of registry.modules) {
+    for (const o of Object.values(m.outputs)) {
+      if (o.label) labels[portOf(o)] = lowerInitial(o.label);
+    }
+  }
+  return labels;
+}
+
+let cachedPortLabels: Record<string, string> | null = null;
+function getPortLabels(): Record<string, string> {
+  return (cachedPortLabels ??= buildPortLabels());
 }
 
 export function workspaceModules(workspace: WorkspaceId): AnyModule[] {
@@ -38,6 +56,12 @@ export interface FlowView {
 /** Estado de todos los pasos del espacio de trabajo y el que está abierto (puro respecto de sus argumentos). */
 export function computeFlow(workspace: WorkspaceId, activeStepId: string | null, entry: ReturnType<typeof selectActiveEntry>, result: ClientResult | null): FlowView {
   const modules = workspaceModules(workspace).map(toFlowModule);
+  const warningModules = new Set<string>();
+  if (result && entry && result.wellId === entry.well.id) {
+    for (const d of result.diagnostics) {
+      if ((d.level === 'warning' || d.level === 'error') && d.moduleId) warningModules.add(d.moduleId);
+    }
+  }
   const states = evaluateFlow(FLOWS[workspace], {
     hasWell: !!entry,
     zoneCount: entry?.interpretation.zones.length ?? 0,
@@ -45,6 +69,8 @@ export function computeFlow(workspace: WorkspaceId, activeStepId: string | null,
     producedPorts: producedPorts(result),
     okModules: new Set(result?.nodes.filter((n) => n.status === 'ok').map((n) => n.moduleId) ?? []),
     marks: entry?.progress.marks ?? {},
+    warningModules,
+    portLabels: getPortLabels(),
     ...(entry ? { params: entry.interpretation.params, sources: entry.interpretation.sources, zoneIds: entry.interpretation.zones.map((z) => z.id) } : {}),
   });
   const suggested = suggestedStep(states);
@@ -79,5 +105,15 @@ export function markStep(stepId: string, mark: StepMark | null): void {
 export function openStep(state: StepState): void {
   const ui = useUi.getState();
   const keep = ui.activeModuleId && state.modules.includes(ui.activeModuleId);
-  ui.set({ activeStepId: state.def.id, ...(state.modules.length > 0 && !keep ? { activeModuleId: state.modules[0]! } : {}) });
+  if (state.def.id === 'qc' && ui.taskSpace !== 'load') {
+    ui.setTaskSpace('load', { keepStep: true });
+  } else if (state.def.id === 'summary' && ui.taskSpace !== 'defend') {
+    ui.setTaskSpace('defend', { keepStep: true });
+  } else if (ui.taskSpace === 'analyze') {
+    ui.setTaskSpace(stepTaskSpace(state.def.id) ?? 'interpret', { keepStep: true });
+  }
+  useUi.getState().set({
+    activeStepId: state.def.id,
+    ...(state.modules.length > 0 && !keep ? { activeModuleId: state.modules[0]! } : {}),
+  });
 }

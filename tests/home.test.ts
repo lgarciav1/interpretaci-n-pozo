@@ -3,9 +3,11 @@
  * duraciones. Lo visual (escena, transición, alternativa sin WebGL) se verifica en el navegador con
  * `scripts/qa/inicio.cjs`.
  */
+import homeCss from '../src/app/home/home.css?raw';
 import { describe, expect, it } from 'vitest';
 import { DEMO_TOOL_IDS, demoToolString } from '../src/app/home/demoString';
-import { ENTRY_TIMING, entryKind } from '../src/app/home/store';
+import { ENTRY_TIMING, entryKind, useHome } from '../src/app/home/store';
+import { closeHome } from '../src/app/home/actions';
 import { buildToolStringScene } from '../src/app/toolString/scene';
 import { registry } from '../src/modules';
 import { THEMES } from '../src/ui/tokens';
@@ -56,5 +58,14 @@ describe('entrada al pozo', () => {
     expect(total('full')).toBeGreaterThanOrEqual(2000);
     expect(total('full')).toBeLessThanOrEqual(3000);
     expect(total('short')).toBeLessThan(1000);
+  });
+
+  it('closeHome cierra Inicio directo y es idempotente; home.css no tiene resplandores (U03)', () => {
+    useHome.setState({ phase: 'open', via: 'boot' });
+    closeHome();
+    expect(useHome.getState().phase).toBe('closed');
+    closeHome();
+    expect(useHome.getState().phase).toBe('closed');
+    expect(homeCss).not.toContain('--home-glow');
   });
 });

@@ -165,12 +165,12 @@ async function main() {
     await page.getByRole('button', { name: 'Cargar datos del TP', exact: true }).click();
     await page.getByRole('button', { name: /Siguiente: control de calidad/ }).click();
     await page.getByRole('button', { name: 'Cargar', exact: true }).click();
-    await page.getByTestId('home-enter').click();
+    await page.waitForSelector('[data-testid=home]', { state: 'detached' });
     await page.locator('canvas.wv-canvas').first().waitFor();
     // Abrir los mismos perfiles con la receta comprobada en tests/tp-replica.test.ts.
     await openProject(page, seed);
 
-    const mdt = await tab('Presiones MDT');
+    const mdt = await tab('MDT');
     await mdt.getByRole('button', { name: 'Cargar presiones del TP', exact: true }).click();
     const color = mdt.getByLabel('Color de puntos', { exact: true });
     await chooseLabel(color, /^Drawdown$/);
@@ -203,7 +203,7 @@ async function main() {
       const file = join(out, 'mdt.pozo.json');
       await archive(page, file);
       await openProject(page, file);
-      await tab('Presiones MDT');
+      await tab('MDT');
       assert.equal(await color.locator('option:checked').textContent(), 'Drawdown');
       assert.deepEqual(network, []);
       assert.deepEqual(errors, []);
@@ -236,7 +236,7 @@ async function main() {
     const final = join(out, 'replica-tp.pozo.json');
     await archive(page, final);
     await openProject(page, final);
-    await tab('Presiones MDT');
+    await tab('MDT');
     assert.equal(await color.locator('option:checked').textContent(), 'Drawdown');
     const excel = await exportFile(page, out, 'xlsx');
     const controls = await verifyReplicaExport(final, excel);

@@ -16,17 +16,25 @@
 .lw-tp__text { flex: 1; min-width: 0; }
 
 /* Primer diálogo del trabajo: el filo térmico de la marca arriba, como la cabecera del informe (0070). */
-.lw-dialog { position: relative; }
+.lw-dialog {
+  position: relative;
+  width: min(calc(1040px * var(--ui-scale)), calc(100vw - 2 * var(--space-6)));
+  max-width: calc(1040px * var(--ui-scale));
+}
+.lw-dialog .ui-dialog__body {
+  scrollbar-gutter: stable;
+  min-height: calc(420px * var(--ui-scale));
+}
 .lw-dialog::before {
   content: '';
   position: absolute;
   inset: 0 0 auto;
   z-index: 1;
-  height: 3px;
+  height: 2px;
   border-radius: inherit;
   border-bottom-left-radius: 0;
   border-bottom-right-radius: 0;
-  background: linear-gradient(90deg, var(--brand-thermal2), var(--brand-thermal3) 60%, var(--brand-thermal4));
+  background: var(--color-accent);
   pointer-events: none;
 }
 .lw-tp__title { font-weight: var(--weight-semibold); }

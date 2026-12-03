@@ -102,15 +102,18 @@ function ResultsPanel() {
   const result = useResults((s) => s.result);
   const tables = result?.outputs.filter((o) => o.kind === 'table' && !o.hidden) ?? [];
   const scalars = result?.outputs.filter((o) => o.kind === 'scalar') ?? [];
+  const readyScalars = scalars.filter((s) => typeof s.value === 'number' && Number.isFinite(s.value));
+  const pendingScalars = scalars.filter((s) => typeof s.value !== 'number' || !Number.isFinite(s.value));
+  const pendingModules = [...new Set(pendingScalars.map((s) => registry.get(s.moduleId)?.name ?? s.moduleId))];
   const zoneScalars = result?.outputs.filter((o) => o.kind === 'zoneScalar') ?? [];
   if (tables.length === 0 && scalars.length === 0 && zoneScalars.length === 0) {
     return <EmptyState size="sm" icon="table" title="Todavía no hay resultados" description="Abrí un paso con módulos y ajustá sus parámetros: las tablas y los valores calculados aparecen acá." />;
   }
   return (
     <div className="dock-results">
-      {scalars.length > 0 && (
+      {readyScalars.length > 0 && (
         <div className="stat-grid">
-          {scalars.map((s) => {
+          {readyScalars.map((s) => {
             const d = displayFor(s.unit, [s.value]);
             return (
             <div key={s.key} className={`stat${s.active ? '' : ' is-alternative'}`}>
@@ -131,6 +134,11 @@ function ResultsPanel() {
             );
           })}
         </div>
+      )}
+      {pendingScalars.length > 0 && (
+        <p className="dock-results__pending">
+          Sin calcular todavía ({pendingScalars.length}): {pendingModules.join(', ')}.
+        </p>
       )}
       {zoneScalars.length > 0 && <ZoneScalarsTable outputs={zoneScalars} />}
       {tables.map((t) => {
@@ -243,11 +251,20 @@ export function collectDockPanels(files: Record<string, { dockPanels?: DockPanel
 
 const APP_PANELS: readonly DockPanelDef[] = [
   // Primera: el resumen de un vistazo de la zona elegida (docs/decisiones/0068).
-  { id: GLANCE_PANEL_ID, title: 'Resumen', icon: 'sigma', component: GlancePanel },
+  {
+    id: GLANCE_PANEL_ID,
+    title: 'Resumen',
+    icon: 'sigma',
+    description: 'Síntesis petrofísica rápida de la zona o del pozo.',
+    keywords: ['vistazo', 'sintesis', 'zona'],
+    component: GlancePanel,
+  },
   {
     id: 'results',
-    title: 'Resultados',
+    title: 'Tablas',
     icon: 'table',
+    description: 'Tablas de salida y valores escalares por zona y del pozo.',
+    keywords: ['resultados', 'tablas', 'valores', 'escalares'],
     component: ResultsPanel,
     useBadge: () => useResults((s) => s.result?.outputs.filter((o) => o.kind !== 'curve' && !o.hidden).length || null),
   },
@@ -255,23 +272,49 @@ const APP_PANELS: readonly DockPanelDef[] = [
     id: 'diagnostics',
     title: 'Avisos',
     icon: 'warning',
+    description: 'Errores, advertencias y mensajes de cálculo por paso y zona.',
+    keywords: ['diagnosticos', 'alertas', 'errores', 'advertencias'],
     component: DiagnosticsPanel,
     // Solo los no vistos (docs/decisiones/0072).
     useBadge: useUnseenDiagnosticsBadge,
   },
   // «¿De dónde sale este número?»: la cadena de una muestra (docs/decisiones/0074). Se abre desde el menú del perfil.
-  { id: PROVENANCE_PANEL_ID, title: 'Origen', icon: 'lineage', component: ProvenancePanel },
+  {
+    id: PROVENANCE_PANEL_ID,
+    title: 'Origen',
+    icon: 'lineage',
+    description: 'Trazabilidad completa de fórmulas, entradas y parámetros de una muestra.',
+    keywords: ['procedencia', 'traza', 'de donde sale'],
+    component: ProvenancePanel,
+  },
   {
     id: 'trends',
     title: 'Tendencias',
     icon: 'trend',
+    description: 'Rectas de tendencia, regresiones y envolventes sobre tramos del perfil.',
+    keywords: ['tendencias', 'compactacion', 'lineas'],
     component: TrendsPanel,
     useBadge: () => useProject((s) => selectActiveEntry(s)?.interpretation.trends.length || null),
   },
   // Vistas guardadas y modo defensa (docs/decisiones/0075).
-  { id: VIEWS_PANEL_ID, title: 'Vistas', icon: 'views', component: ViewsPanel, useBadge: () => useProject((s) => activeWellViews(s.project).length || null) },
+  {
+    id: VIEWS_PANEL_ID,
+    title: 'Vistas',
+    icon: 'views',
+    description: 'Vistas guardadas de tramos y modo de presentación para defensa.',
+    keywords: ['defensa', 'presentacion', 'encuadres'],
+    component: ViewsPanel,
+    useBadge: () => useProject((s) => activeWellViews(s.project).length || null),
+  },
 ];
-const ENGINE_PANEL: DockPanelDef = { id: 'engine', title: 'Motor', icon: 'cpu', component: EnginePanel };
+const ENGINE_PANEL: DockPanelDef = {
+  id: 'engine',
+  title: 'Motor',
+  icon: 'cpu',
+  description: 'Estado del trabajador de cálculo, caché y tiempos por corrida.',
+  keywords: ['rendimiento', 'worker', 'calculo'],
+  component: EnginePanel,
+};
 
 export const DOCK_PANELS: readonly DockPanelDef[] = [...APP_PANELS, ...collectDockPanels(found, [...APP_PANELS, ASSISTANT_PANEL, ENGINE_PANEL].map((p) => p.id)), ASSISTANT_PANEL, ENGINE_PANEL];
 

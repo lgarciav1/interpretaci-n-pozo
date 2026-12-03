@@ -90,9 +90,8 @@ async function main() {
     await page.getByRole('button', { name: 'Cargar datos del TP' }).press('Enter');
     await page.getByRole('button', { name: /Siguiente: control de calidad/ }).press('Enter');
     await page.getByRole('button', { name: 'Cargar', exact: true }).press('Enter');
-    await page.getByTestId('home-enter').press('Enter');
     await viewer.waitFor();
-    await page.keyboard.press('Escape');
+    await page.waitForSelector('[data-testid=home]', { state: 'detached' });
     const before = await exported('antes.json');
 
     await show(7800, 7930);

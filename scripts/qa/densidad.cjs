@@ -15,7 +15,7 @@ async function palette(page,text){await page.keyboard.press('Control+k');await p
   const file=path.join(os.tmpdir(),'f20-sintetico.csv');fs.writeFileSync(file,rows.join('\n'));
   await page.getByTestId('well-file-input').setInputFiles(file);
  }else await page.getByRole('button',{name:'Cargar datos del TP'}).press('Enter');
- await page.getByRole('button',{name:/Siguiente: control de calidad/}).press('Enter');await page.getByRole('button',{name:'Cargar',exact:true}).press('Enter');await page.getByTestId('home-enter').press('Enter');await page.keyboard.press('Escape');
+ await page.getByRole('button',{name:/Siguiente: control de calidad/}).press('Enter');await page.getByRole('button',{name:'Cargar',exact:true}).press('Enter');await page.waitForSelector('[data-testid=home]',{state:'detached'});
  await palette(page,'Abrir Preparar datos');await page.getByRole('tab',{name:/^Densidad/}).press('Enter');
 
  const panel=page.getByRole('region',{name:'Reconstrucción de densidad'});
@@ -45,7 +45,7 @@ async function palette(page,text){await page.keyboard.press('Control+k');await p
   await page.locator('.shell-viewer .wv-body').focus();await page.keyboard.press('Control+z');
   await panel.getByRole('button',{name:'Usar densidad original',exact:true}).press('Enter');
   await page.waitForTimeout(4000);if(process.env.QA_URL)await context.setOffline(false);await page.reload();await context.setOffline(true);
-  await page.getByRole('button',{name:/Seguir donde quedaste/}).press('Enter');await page.getByTestId('home-enter').press('Enter');await page.keyboard.press('Escape');
+  await page.getByRole('button',{name:/Seguir donde quedaste/}).press('Enter');await page.waitForSelector('[data-testid=home]',{state:'detached'});
   await palette(page,'Abrir Preparar datos');await page.getByRole('tab',{name:/^Densidad/}).press('Enter');
   await panel.getByRole('button',{name:'Usar densidad preparada',exact:true}).waitFor();
   console.log('Persistencia, restaurar original y deshacer: OK');

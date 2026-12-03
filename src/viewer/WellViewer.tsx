@@ -16,7 +16,8 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { ContextMenu, CurveLegend, copyText, formatNumber, getResolvedTheme, getUiScaleFactor, Icon, IconButton, isTypingTarget, Menu, Popover, prefersReducedMotion, toast, useCommandSource, useResolvedTheme, useUiScaleFactor, type MenuEntry } from '../ui';
 import { pxPerMeterForScale } from '../io/export/figures/sizing';
 import type { DepthIntervalInput } from '../petro/summary';
-import { clampMeasurementForNote, measureLabel, measurementNoteText, measurementSheetText, nearestCurveAt, outputKeyOfViewerCurve, readingsText } from './contextMenu';
+import { clampMeasurementForNote, measureLabel, measurementNoteText, measurementSheetText, nearestCurveAt, outputKeyOfViewerCurve, readingsText, type Measurement } from './contextMenu';
+import { buildFloatingActions, placeFloatingBar, type FloatingActionId, type ViewerActionTrigger } from './floatingActions';
 import { VIEWER_LOOKS, type ViewerLook } from './look';
 import { createGhostTool, ghostOffset, GHOST_OVERLAY_ID, type GhostStatus } from './overlays/ghost';
 import { createMeasureTool } from './overlays/measure';
@@ -34,7 +35,7 @@ import { RangeNavigator } from './RangeNavigator';
 import { guard, type OverlayColorLegend, type OverlayHit, type OverlayPointer, type ViewerData, type ViewerOverlay } from './overlay';
 import { formatDepth, formatReadout, nearestIndex, valueAt } from './readout';
 import { overlayTracks, overlayViewport, stackFillColor, ViewerRenderer, type FrameInput } from './render';
-import { scaleKey } from './scale';
+import { scaleKey, valueToFraction } from './scale';
 import type { HiddenCurve, ResolvedCurve, ResolvedTrack } from './resolve';
 import { stackHint, stackReadout } from './stack';
 import { unitLabel } from '../core/units';
@@ -120,6 +121,16 @@ export interface WellViewerProps {
   onExportVisible?(request: { top: number; base: number; scale: number; widthPx: number }): void;
   /** Curvas activas del pozo para calcular la regla viva de Pay al medir un intervalo (G01). */
   measureInput?: DepthIntervalInput | null;
+  /** Oculta la barra flotante y pistas de clic derecho al presentar (`F07` / `I04`). */
+  presenting?: boolean;
+  /** Capa reactiva alineada verticalmente con el cuerpo del visor (p. ej. franja de KPI por zona en cabina de defensa, `I05`). */
+  bodyOverlay?: ReactNode;
+  /** Panel auxiliar sobre la esquina superior derecha del cuerpo del visor, debajo de encabezados (`I05`). */
+  stageOverlay?: ReactNode;
+  /** Selección enlazada activa para mostrar acciones flotantes junto al tramo (`I04`). */
+  selectionRange?: { top: number; base: number; count: number } | null;
+  /** Abre la bitácora para registrar una decisión contextual (`I04`). */
+  onRecordDecision?(span: { top: number; base?: number }): void;
 }
 
 export interface ViewerCurtain {
@@ -262,12 +273,18 @@ export function WellViewer(props: WellViewerProps) {
   const classic = look.headers === 'classic';
   /** Herramienta «Medir un intervalo» del menú contextual: una superposición propia del visor. */
   const [measuring, setMeasuring] = useState(false);
+  const [measured, setMeasured] = useState<Measurement | null>(null);
+  const [pinned, setPinned] = useState<{ depth: number; x: number; traceKey: string; curveName: string } | null>(null);
+  const [dismissedKey, setDismissedKey] = useState<string | null>(null);
+  const floatBarRef = useRef<HTMLDivElement>(null);
+  const floatingTriggerRef = useRef<ViewerActionTrigger | null>(null);
   const measure = useRef<ReturnType<typeof createMeasureTool>>(null as unknown as ReturnType<typeof createMeasureTool>);
   measure.current ??= createMeasureTool({
     tvdss: () => propsRef.current.tracks.find((t) => t.kind === 'depth')?.tvdss ?? null,
     intervalInput: () => propsRef.current.measureInput,
     measured: (text) => announceRef.current(text),
     changed: (armed) => setMeasuring(armed),
+    measurementChanged: setMeasured,
   });
   const [ghostStatus, setGhostStatus] = useState<GhostStatus | null>(null);
   const ghost = useRef<ReturnType<typeof createGhostTool> | null>(null);
@@ -367,6 +384,25 @@ export function WellViewer(props: WellViewerProps) {
       const y = yOf(vp, t.depth);
       el.style.transform = `translateY(${Math.round(Math.min(vp.height - 12, Math.max(12, y)))}px)`;
     }
+  }, []);
+
+  /** Ubica la barra de acciones flotante al costado del tramo o cursor activo sin tapar la curva. */
+  const placeFloating = useCallback((vp: Viewport) => {
+    const trig = floatingTriggerRef.current;
+    const barEl = floatBarRef.current;
+    const body = bodyRef.current;
+    if (!trig || !barEl || !body) return;
+    const barW = barEl.offsetWidth || 320;
+    const barH = barEl.offsetHeight || 32;
+    const yTop = trig.kind === 'pinned' ? yOf(vp, trig.depth) : yOf(vp, trig.top);
+    const yBase = trig.kind === 'pinned' ? yTop : yOf(vp, trig.base);
+    const visibleW = sizeRef.current.width || layoutRef.current.total;
+    const pos = placeFloatingBar(
+      { x: trig.x, yTop, yBase },
+      { width: barW, height: barH },
+      { left: hScroll.current, width: visibleW, height: vp.height },
+    );
+    barEl.style.transform = `translate(${pos.x}px, ${pos.y}px)`;
   }, []);
 
   /**
@@ -479,6 +515,7 @@ export function WellViewer(props: WellViewerProps) {
       if (scaleRef.current) scaleRef.current.textContent = propsRef.current.look ? scaleButtonLabel(f.viewport.pxPerM) : `1:${formatNumber(+scaleRatio(f.viewport.pxPerM).toPrecision(2), { digits: 0 })}`;
       miniRef.current?.setWindow(top, bottom);
       placeTargets(f.viewport);
+      placeFloating(f.viewport);
       const prev = lastPublished.current;
       if (!prev || prev.top !== top || prev.base !== bottom) {
         lastPublished.current = { top, base: bottom };
@@ -492,7 +529,7 @@ export function WellViewer(props: WellViewerProps) {
       if (loupe.current) paintLoupe(f);
       updateReadouts();
     }
-  }, [frameInput, updateReadouts, placeTargets, paintLoupe]);
+  }, [frameInput, updateReadouts, placeTargets, placeFloating, paintLoupe]);
 
   const invalidate = useCallback(
     (what: 'base' | 'cursor') => {
@@ -849,6 +886,54 @@ export function WellViewer(props: WellViewerProps) {
     if (cleared) gestures.current.cancel(GHOST_OVERLAY_ID);
   }, [props.curtain, ghostUnavailable, hitFrame, props.data, tracks]);
 
+  // Limpiar cursor fijado y ocultamientos al cambiar pozo o entrar a modos que inhabilitan la barra.
+  useEffect(() => {
+    setPinned(null);
+    setDismissedKey(null);
+  }, [wellKey, props.presenting, layoutEdit, props.curtain]);
+
+  const firstComputedTarget = useMemo(() => {
+    for (const t of tracks) {
+      if (t.kind !== 'curves') continue;
+      for (const c of t.curves) {
+        const k = outputKeyOfViewerCurve(c);
+        if (k) return k;
+      }
+    }
+    return null;
+  }, [tracks]);
+
+  const depthIndexEarly = tracks.findIndex((t) => t.kind === 'depth');
+  const firstCurveBoxEarly = layout.boxes[tracks.findIndex((t, i) => i > depthIndexEarly && t.kind !== 'depth')] ?? layout.boxes[0] ?? { x: 0, width: 0 };
+
+  const rawTrigger: ViewerActionTrigger | null = useMemo(() => {
+    if (props.presenting || layoutEdit || props.curtain || measuring) return null;
+    if (measured) {
+      return { kind: 'measurement', key: `m:${measured.top.toFixed(2)}:${measured.base.toFixed(2)}`, top: measured.top, base: measured.base, x: firstCurveBoxEarly.x + 12 };
+    }
+    if (props.selectionRange) {
+      return {
+        kind: 'selection',
+        key: `s:${props.selectionRange.top.toFixed(2)}:${props.selectionRange.base.toFixed(2)}:${props.selectionRange.count}`,
+        top: props.selectionRange.top,
+        base: props.selectionRange.base,
+        count: props.selectionRange.count,
+        x: firstCurveBoxEarly.x + 12,
+      };
+    }
+    if (pinned) {
+      return { kind: 'pinned', key: `p:${pinned.traceKey}:${pinned.depth.toFixed(2)}`, depth: pinned.depth, traceKey: pinned.traceKey, curveName: pinned.curveName, x: pinned.x };
+    }
+    return null;
+  }, [props.presenting, layoutEdit, props.curtain, measuring, measured, props.selectionRange, pinned, firstCurveBoxEarly.x]);
+
+  const floatingTrigger = rawTrigger && rawTrigger.key !== dismissedKey ? rawTrigger : null;
+  floatingTriggerRef.current = floatingTrigger;
+
+  useLayoutEffect(() => {
+    if (floatingTrigger && vpRef.current) placeFloating(vpRef.current);
+  }, [floatingTrigger, placeFloating, size.width, size.height, layout]);
+
   // Elementos navegables con el teclado (topes de zona, plugs…): se recalculan cuando cambian los datos.
   useEffect(() => {
     const h = hitFrame();
@@ -971,6 +1056,7 @@ export function WellViewer(props: WellViewerProps) {
     const onScroll = () => {
       hScroll.current = sc.scrollLeft;
       if (loupe.current) invalidate('cursor');
+      if (floatingTriggerRef.current && vpRef.current) placeFloating(vpRef.current);
     };
     sc.addEventListener('scroll', onScroll, { passive: true });
     return () => sc.removeEventListener('scroll', onScroll);
@@ -1098,6 +1184,20 @@ export function WellViewer(props: WellViewerProps) {
       return;
     }
     if (hit?.activate) guard(h!.overlayId, 'activate', () => hit.activate!());
+    else if (!props.presenting && !layoutEdit && !props.curtain && !measuring && vpRef.current) {
+      const idx = nearestIndex(props.depth, depthOf(vpRef.current, p.y));
+      const ti = trackAt(layoutRef.current.boxes, p.x);
+      const tr = ti >= 0 ? tracks[ti] : undefined;
+      const bx = ti >= 0 ? layoutRef.current.boxes[ti] : undefined;
+      const curve = tr && bx && tr.kind === 'curves' && idx >= 0 ? nearestCurveAt(tr, bx, idx, p.x) : null;
+      const traceKey = curve ? outputKeyOfViewerCurve(curve) : null;
+      if (curve && traceKey && idx >= 0) {
+        setPinned({ depth: props.depth[idx]!, x: p.x, traceKey, curveName: curve.name });
+        setDismissedKey(null);
+      } else if (!hit) {
+        setPinned(null);
+      }
+    }
     gestures.current.clicked(h);
     if (h && hit?.nudge) announceText(`${hit.label}. Flechas arriba y abajo lo mueven; Escape lo suelta.`);
   };
@@ -1195,7 +1295,39 @@ export function WellViewer(props: WellViewerProps) {
         break;
       case 'Escape': {
         const handledGesture = gestures.current.cancel();
+        if (floatingTriggerRef.current) {
+          setDismissedKey(floatingTriggerRef.current.key);
+          setPinned(null);
+          break;
+        }
         if (!ghost.current!.cancelSelection() && !handledGesture && !measure.current.clear() && !propsRef.current.onEscape?.()) setCursor(null, null);
+        break;
+      }
+      case 'Enter': {
+        if (props.presenting || layoutEdit || props.curtain || measuring || idx < 0) {
+          handled = false;
+          break;
+        }
+        let chosen: { x: number; traceKey: string; curveName: string } | null = null;
+        for (let ti = 0; ti < p.tracks.length && !chosen; ti++) {
+          const tr = p.tracks[ti]!;
+          const bx = layoutRef.current.boxes[ti];
+          if (tr.kind !== 'curves' || !bx) continue;
+          for (const c of tr.curves) {
+            const traceKey = outputKeyOfViewerCurve(c);
+            if (!traceKey) continue;
+            const f = valueToFraction(valueAt(c.data, idx), c.axis);
+            const x = Number.isFinite(f) ? bx.x + Math.min(1, Math.max(0, f)) * bx.width : bx.x + bx.width / 2;
+            chosen = { x, traceKey, curveName: c.name };
+            break;
+          }
+        }
+        if (chosen) {
+          setPinned({ depth: p.depth[idx]!, ...chosen });
+          setDismissedKey(null);
+        } else {
+          handled = false;
+        }
         break;
       }
       case 'ContextMenu':
@@ -1303,7 +1435,7 @@ export function WellViewer(props: WellViewerProps) {
         label: track && track.kind === 'curves' ? `Editar la pista «${track.title}»…` : 'Editar la pista…',
         icon: 'tracks',
         disabled: !curve || !p.onEditCurve,
-        ...(curve ? { description: `${curve.name}: escala, color y trazo` } : { description: 'Solo en las pistas de curvas' }),
+        ...(curve ? { description: `${curve.name}: escala, color, trazo y filtros` } : { description: 'Solo en las pistas de curvas' }),
         onSelect: () => {
           if (!curve || !track || !p.onEditCurve) return;
           const row = headsRef.current?.querySelector<HTMLElement>(`.wv-head[data-track-id="${CSS.escape(track.id)}"] [data-curve-key="${CSS.escape(curve.key)}"]`);
@@ -1479,6 +1611,7 @@ export function WellViewer(props: WellViewerProps) {
   const legend = (t: ResolvedTrack, c: ResolvedCurve, where: 'head' | 'pop', sharedScale = false) => {
     const k = `${t.id}|${c.key}${where === 'pop' ? '|pop' : ''}`;
     const classicRow = classic && c.kind === 'line';
+    const tag = c.alternative && c.filterSummary ? 'alt. · filtrada' : c.alternative ? 'alternativa' : c.filterSummary ? 'filtrada' : undefined;
     const body = (
       <CurveLegend
         role={c.role}
@@ -1488,7 +1621,7 @@ export function WellViewer(props: WellViewerProps) {
         curveStyle={c.styles[theme]}
         scale={c.kind === 'line' && !sharedScale}
         scaleTag={false}
-        {...(c.alternative ? { tag: 'alternativa' } : {})}
+        {...(tag ? { tag } : {})}
         title={c.wrap ? `${c.title} · con curva de respaldo` : c.title}
         value={<span ref={readoutRef(k)} />}
       />
@@ -1508,7 +1641,7 @@ export function WellViewer(props: WellViewerProps) {
         className="wv-legend"
         data-curve-key={c.key}
         aria-haspopup="dialog"
-        aria-label={`${c.name}${c.alternative ? ', alternativa' : ''}: editar escala y color${edit ? '. Alt y flechas la mueven' : ''}`}
+        aria-label={`${c.name}${c.alternative ? ', alternativa' : ''}${c.filterSummary ? `, filtrada (${c.filterSummary})` : ''}: editar escala y color${edit ? '. Alt y flechas la mueven' : ''}`}
         {...(edit ? { 'aria-keyshortcuts': 'Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight' } : {})}
         onPointerDown={edit ? (e) => edit.onCurvePointerDown(e, t, c) : undefined}
         onClick={(e) => open(e.currentTarget)}
@@ -1802,6 +1935,11 @@ export function WellViewer(props: WellViewerProps) {
                     curvesHead(t)
                   )}
                   {colorLegends[ti] && <TrackColorLegend legend={colorLegends[ti]} />}
+                  {!props.presenting && !layoutEdit && t.kind !== 'depth' && (
+                    <span className="wv-head__ctx-hint" aria-hidden="true">
+                      Clic derecho para más opciones
+                    </span>
+                  )}
                   {layoutEdit && t.fixed === undefined && layout.boxes[ti] && (
                     <ResizeEdge
                       track={t}
@@ -1825,7 +1963,7 @@ export function WellViewer(props: WellViewerProps) {
               aria-roledescription="visor de perfiles"
               aria-label={label}
               aria-describedby={helpId}
-              aria-keyshortcuts="ArrowUp ArrowDown PageUp PageDown Home End + - 0 L Escape ContextMenu Shift+F10"
+              aria-keyshortcuts="ArrowUp ArrowDown PageUp PageDown Home End + - 0 Enter L Escape ContextMenu Shift+F10"
               onPointerDown={onPointerDown}
               onPointerMove={onPointerMove}
               onPointerUp={endPointer}
@@ -1848,6 +1986,7 @@ export function WellViewer(props: WellViewerProps) {
                   .join('; ')}`}
               />
               <canvas ref={cursorRef} className="wv-canvas wv-canvas--cursor" style={{ width: layout.total, ...heights }} aria-hidden="true" />
+              {props.bodyOverlay}
               <div className="wv-tip" ref={tipRef} role="tooltip" hidden />
               {loupeOpen && (
                 <>
@@ -1894,6 +2033,109 @@ export function WellViewer(props: WellViewerProps) {
               ) : (
                 notice && <div className="wv-notice">{notice}</div>
               )}
+              {floatingTrigger && (() => {
+                const traceKey = floatingTrigger.kind === 'pinned' ? floatingTrigger.traceKey : firstComputedTarget;
+                const actions = buildFloatingActions(floatingTrigger, {
+                  hasOrigin: !!traceKey && !!props.onTraceSample,
+                  canNote: !!props.data.commit && props.depth.length > 0,
+                  canTop: !!props.onCreateTop && props.depth.length > 0,
+                  canDecision: !!props.onRecordDecision,
+                  canExport: !!props.onExportVisible && !!vpRef.current,
+                });
+                const runFloating = (id: FloatingActionId) => {
+                  const vp = vpRef.current;
+                  if (id === 'measure') {
+                    ghost.current!.cancelSelection();
+                    setPinned(null);
+                    measure.current.arm();
+                    return;
+                  }
+                  if (id === 'origin') {
+                    if (!traceKey) return;
+                    const d = floatingTrigger.kind === 'pinned' ? floatingTrigger.depth : (floatingTrigger.top + floatingTrigger.base) / 2;
+                    props.onTraceSample?.({ outputKey: traceKey, depth: d });
+                    return;
+                  }
+                  if (id === 'note') {
+                    if (floatingTrigger.kind === 'pinned') {
+                      setNotesDraft({ top: floatingTrigger.depth });
+                    } else if (floatingTrigger.kind === 'measurement' && measured) {
+                      const range = clampMeasurementForNote(measured, props.depth);
+                      if (range) {
+                        setNotesDraft({
+                          top: range.top,
+                          base: range.base,
+                          text: measurementNoteText(measured, measure.current.summary),
+                        });
+                      }
+                    } else {
+                      const minD = props.depth[0]!;
+                      const maxD = props.depth[props.depth.length - 1]!;
+                      const top = Math.min(maxD, Math.max(minD, floatingTrigger.top));
+                      const base = Math.min(maxD, Math.max(top, floatingTrigger.base));
+                      setNotesDraft({ top, ...(base > top ? { base } : {}) });
+                    }
+                    return;
+                  }
+                  if (id === 'top') {
+                    const d = floatingTrigger.kind === 'pinned' ? floatingTrigger.depth : floatingTrigger.top;
+                    props.onCreateTop?.(d);
+                    return;
+                  }
+                  if (id === 'decision') {
+                    props.onRecordDecision?.(
+                      floatingTrigger.kind === 'pinned'
+                        ? { top: floatingTrigger.depth }
+                        : { top: floatingTrigger.top, base: floatingTrigger.base },
+                    );
+                    return;
+                  }
+                  if (id === 'export' && vp) {
+                    const minD = props.depth[0] ?? vp.top;
+                    const maxD = props.depth[props.depth.length - 1] ?? baseOf(vp);
+                    const top = floatingTrigger.kind === 'pinned' ? Math.max(vp.top, minD) : Math.max(minD, floatingTrigger.top);
+                    const rawBase = floatingTrigger.kind === 'pinned' ? Math.min(baseOf(vp), maxD) : Math.min(maxD, floatingTrigger.base);
+                    const base = rawBase > top ? rawBase : Math.min(maxD, top + 1);
+                    props.onExportVisible?.({ top, base, scale: Math.round(scaleRatio(vp.pxPerM)), widthPx: layoutRef.current.total });
+                  }
+                };
+                return (
+                  <div
+                    ref={floatBarRef}
+                    className="wv-float-bar"
+                    role="toolbar"
+                    aria-label="Acciones del tramo"
+                    data-testid="viewer-floating-actions"
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onClick={(e) => e.stopPropagation()}
+                    onContextMenu={(e) => e.stopPropagation()}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Escape') {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setDismissedKey(floatingTrigger.key);
+                        setPinned(null);
+                        bodyRef.current?.focus({ preventScroll: true });
+                      }
+                    }}
+                  >
+                    {actions.map((a) => (
+                      <button
+                        key={a.id}
+                        type="button"
+                        className="wv-float-bar__btn"
+                        disabled={a.disabled}
+                        title={a.title}
+                        data-action={a.id}
+                        onClick={() => runFloating(a.id)}
+                      >
+                        <Icon name={a.icon} size={13} />
+                        <span>{a.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                );
+              })()}
             </div>
             {layoutEdit?.drag && <DropLayer tracks={tracks} boxes={layout.boxes} heads={size.heads} edit={layoutEdit} ui={ui} />}
             {targets.length > 0 && (
@@ -1925,6 +2167,11 @@ export function WellViewer(props: WellViewerProps) {
             )}
           </div>
         </div>
+        {props.stageOverlay && (
+          <div className={`wv-stage-overlay${props.minimap === false ? ' is-no-minimap' : ''}`} style={{ top: `calc(${size.heads}px + var(--space-3))` }}>
+            {props.stageOverlay}
+          </div>
+        )}
         {ghostStatus && !props.curtain && (
           <div className={`wv-notice wv-ghost${ghostStatus.offset !== null ? ' wv-ghost--ready' : ''}`}
             style={ghostStatus.offset === null ? { top: `calc(${size.heads}px + var(--space-2))` } : undefined}>

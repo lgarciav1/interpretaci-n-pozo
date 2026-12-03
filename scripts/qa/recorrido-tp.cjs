@@ -86,7 +86,7 @@ const flat = (s) => s.replace(/\s+/g, ' ').trim();
 
   // 3. Presiones MDT del TP: gradientes por fluido, densidad y contactos, sobre el visor.
   await step(page, 'MDT: cargar presiones del TP', async () => {
-    await openTab(page, 'Presiones MDT');
+    await openTab(page, 'MDT');
     await click(page.getByRole('button', { name: 'Cargar presiones del TP' }));
     await page.waitForTimeout(1500);
     const t = flat(await dockText(page));

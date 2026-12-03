@@ -18,7 +18,7 @@
   color: var(--btn-fg);
   font: inherit;
   font-weight: var(--weight-medium);
-  line-height: 1;
+  line-height: var(--leading-tight);
   white-space: nowrap;
   cursor: pointer;
   user-select: none;
@@ -36,7 +36,7 @@
 .ui-btn:disabled { opacity: 0.5; cursor: not-allowed; box-shadow: none; }
 .ui-btn.is-loading { cursor: progress; opacity: 0.8; }
 .ui-btn .ui-icon { flex: none; }
-.ui-btn__label { overflow: hidden; text-overflow: ellipsis; }
+.ui-btn__label { overflow: hidden; text-overflow: ellipsis; padding-block: 1px; }
 
 .ui-btn--sm { --btn-h: var(--size-control-sm); --btn-px: var(--space-2); font-size: var(--text-sm); gap: var(--space-1); }
 .ui-btn--lg { --btn-h: var(--size-control-lg); --btn-px: var(--space-4); font-size: var(--text-lg); }

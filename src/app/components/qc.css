@@ -11,9 +11,13 @@
 .qc-table .ui-table td .ui-dot { transform: translateY(-1px); }
 .qc-table__name { font-weight: var(--weight-medium); }
 .qc-status { display: inline-flex; align-items: center; gap: var(--space-2); white-space: nowrap; }
+.qc-status[data-status='ok'] { color: var(--color-ok-text); font-weight: var(--weight-medium); }
+.qc-status[data-status='warning'] { color: var(--color-warn-text); font-weight: var(--weight-medium); }
+.qc-status[data-status='bad'] { color: var(--color-error-text); font-weight: var(--weight-semibold); }
 .qc-reasons { margin: 0; padding-left: var(--space-3); }
+.qc-reasons li { color: var(--color-text); }
 .qc-reasons li + li { margin-top: var(--space-0-5); }
-.qc-reasons li[data-severity='warning'] { color: var(--color-warn-text); }
+.qc-reasons li[data-severity='warning'] { color: var(--color-text); }
 .qc-reasons li[data-severity='bad'] { color: var(--color-error-text); }
 .qc-reasons li[data-severity='info'] { color: var(--color-text-muted); }
 

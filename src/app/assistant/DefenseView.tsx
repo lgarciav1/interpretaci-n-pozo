@@ -94,7 +94,7 @@ export function DefenseView({ context, criticalCards, wellName, presenting, onAc
                 <div className="assistant__card-body">
                   <p className="assistant__card-ans">{card.summary}</p>
                   {card.evidence.length > 0 && <p className="assistant__card-ev">{card.evidence.join(' · ')}</p>}
-                  <small className="assistant__card-src">Fuente · {card.sources.join(' · ')}</small>
+                  <small className="assistant__card-src">Fuente · {card.sources.map((src) => src.replace(/ · G0\d$/, '')).join(' · ')}</small>
                   {card.actions.length > 0 && (
                     <div className="assistant__actions">
                       {card.actions.map((action, ai) => (

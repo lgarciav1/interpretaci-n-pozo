@@ -43,9 +43,6 @@ const counter = (page) => page.locator('.shell-flowbar__progress').getAttribute(
     await page.getByRole('button', { name: 'Cargar datos del TP' }).click();
     await page.getByRole('button', { name: /Siguiente: control de calidad/ }).click();
     await page.getByRole('button', { name: 'Cargar', exact: true }).click();
-    await page.waitForSelector('[data-testid=home-enter]');
-    await page.getByTestId('home-enter').click();
-    await page.keyboard.press('Escape');
     await page.waitForSelector('[data-testid=home]', { state: 'detached' });
     await page.waitForFunction(() => /11 pasos calculados/.test(document.querySelector('.shell-flowbar__progress')?.getAttribute('aria-label') || ''), null, { timeout: 30000 });
 
@@ -53,7 +50,7 @@ const counter = (page) => page.locator('.shell-flowbar__progress').getAttribute(
     const c0 = await counter(page);
     console.log('      contador: ' + c0 + ' · visible: ' + (await page.locator('.shell-flowbar__progress').innerText()).replace(/\s+/g, ' '));
     check('recién cargado: ningún paso de módulos revisado', MODULE_STEPS.every((l) => /valores de fábrica/.test(s0[l] || '')), MODULE_STEPS.map((l) => `${l}: ${(s0[l] || '').split(', ').slice(-1)}`).join(' | '));
-    check('el contador dice calculados y revisados', /11 pasos calculados y 2 revisados/.test(c0 || ''), c0);
+    check('el contador dice revisados y calculados', /2 de 11 revisados \(11 pasos calculados\)/.test(c0 || ''), c0);
     const rings = await page.locator('.shell-flowbar .ui-step.is-unreviewed').count();
     check('los pasos sin revisar se dibujan en anillo', rings === MODULE_STEPS.length + 1, `${rings} (pasos de módulos y Zonas, que solo se revisa con la marca)`);
 
@@ -68,7 +65,7 @@ const counter = (page) => page.locator('.shell-flowbar__progress').getAttribute(
     const s1 = await steps(page);
     const c1 = await counter(page);
     check('mover un slider de Cutoffs marca ese paso', /, revisado$/.test(s1['Cutoffs'] || ''), s1['Cutoffs']);
-    check('el contador sube', /\b[3-9] revisados/.test(c1 || ''), c1);
+    check('el contador sube', /\b[3-9] de 11 revisados/.test(c1 || ''), c1);
     const review = await page.locator('.inspector-head__review').first().innerText().catch(() => '');
     check('el Inspector dice por qué', /Revisado: cambiaste/.test(review), review);
     await page.locator('.shell-flowbar .ui-step__button', { hasText: 'Cutoffs' }).hover();

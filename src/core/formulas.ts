@@ -1,4 +1,4 @@
-import { parseFormula } from '../petro/formula';
+import { parseFormula, RESERVED_FORMULA_IDENTIFIERS } from '../petro/formula';
 import { isKnownUnit, type UnitId } from './units';
 
 export interface CurveFormula {
@@ -21,9 +21,11 @@ export function sanitizeFormulas(raw: unknown, warn: (message: string) => void):
   const names = new Set<string>();
   for (const value of raw) {
     const { mnemonic, expression, unit } = (value ?? {}) as Partial<CurveFormula>;
-    if (typeof mnemonic !== 'string' || !FORMULA_NAME.test(mnemonic) || names.has(mnemonic) ||
+    if (typeof mnemonic !== 'string' || !FORMULA_NAME.test(mnemonic) || RESERVED_FORMULA_IDENTIFIERS.has(mnemonic) || names.has(mnemonic) ||
         typeof expression !== 'string' || typeof unit !== 'string' || !isKnownUnit(unit)) {
-      warn('Definición de curva por fórmula inválida o repetida.');
+      warn(typeof mnemonic === 'string' && RESERVED_FORMULA_IDENTIFIERS.has(mnemonic)
+        ? `Fórmula ${mnemonic}: el nombre está reservado para una función u operador.`
+        : 'Definición de curva por fórmula inválida o repetida.');
       continue;
     }
     try {

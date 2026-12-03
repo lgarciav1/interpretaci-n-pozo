@@ -3,8 +3,9 @@
  * distribuciones por zona). Presentación pura: no conoce los stores; entrega la lista actualizada vía `onChange`.
  */
 import { useMemo } from 'react';
-import type { PlotFilterOp, PlotFilterRule } from '../core/plots';
+import { DEPTH_MD_KEY, isDepthFilterKey, type PlotFilterOp, type PlotFilterRule } from '../core/plots';
 import { Button, Checkbox, Chip, IconButton, NumberField, SegmentedControl, Select, formatNumber } from '../ui';
+import { formatDepthNumber } from '../ui/format';
 import { ControlGroup, CurveSelect } from './controls';
 import {
   availableFilterPresets,
@@ -92,6 +93,12 @@ export function PlotFilterControls({ ctx, rules, evaluated, onChange, showPreset
     emit([...list, rule], 'Agregar filtro al gráfico');
   };
 
+  const addDepthRule = () => {
+    if (!options.some((o) => o.value === DEPTH_MD_KEY)) return;
+    const rule = defaultFilterRule(ctx, DEPTH_MD_KEY, newFilterId(list));
+    emit([...list, rule], 'Filtrar por profundidad');
+  };
+
   const updateRule = (id: string, nextRule: PlotFilterRule, label: string) => {
     emit(
       list.map((r) => (r.id === id ? nextRule : r)),
@@ -137,6 +144,7 @@ export function PlotFilterControls({ ctx, rules, evaluated, onChange, showPreset
           {evaluated.rules.map((e) => {
             const { rule, curve, isFlag, status, hidden } = e;
             const range = fieldRange(curve, rule.value);
+            const fmtVal = isDepthFilterKey(rule.curve) ? formatDepthNumber : fmtInput;
             const flagChoice = (rule.op === 'eq' && rule.value === 1) || (rule.op === 'neq' && rule.value === 0) ? 'yes' : 'no';
             const unit = curve?.unitText || undefined;
             return (
@@ -198,7 +206,7 @@ export function PlotFilterControls({ ctx, rules, evaluated, onChange, showPreset
                       clampToRange={false}
                       value={rule.value}
                       unit={rule.op === 'between' ? undefined : unit}
-                      format={fmtInput}
+                      format={fmtVal}
                       aria-label={rule.op === 'between' ? 'Mínimo del filtro' : 'Valor del filtro'}
                       onChange={(v) => updateRule(rule.id, { ...rule, value: v }, 'Cambiar valor del filtro')}
                     />
@@ -215,7 +223,7 @@ export function PlotFilterControls({ ctx, rules, evaluated, onChange, showPreset
                           clampToRange={false}
                           value={rule.max ?? rule.value}
                           unit={unit}
-                          format={fmtInput}
+                          format={fmtVal}
                           aria-label="Máximo del filtro"
                           onChange={(v) => updateRule(rule.id, { ...rule, max: v }, 'Cambiar máximo del filtro')}
                         />
@@ -234,9 +242,18 @@ export function PlotFilterControls({ ctx, rules, evaluated, onChange, showPreset
         </div>
       )}
 
-      <div className="plot-row">
+      <div className="plot-chips">
         <Button size="sm" icon="plus" disabled={options.length === 0} onClick={addRule}>
           Agregar filtro
+        </Button>
+        <Button
+          size="sm"
+          variant="secondary"
+          icon="plus"
+          disabled={!options.some((o) => o.value === DEPTH_MD_KEY)}
+          onClick={addDepthRule}
+        >
+          Por profundidad
         </Button>
       </div>
 

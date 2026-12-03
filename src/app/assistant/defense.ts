@@ -121,8 +121,8 @@ export function buildDefensePrep(context: AssistantContext): DefenseCard[] {
     cards.push({
       id: `def-g09-${worstCliff.zoneName}`,
       severity: worstCliff.status === 'critical' ? 'error' : 'warn',
-      topic: 'Sensibilidad 2D de cutoffs (G09)',
-      question: `¿Por qué elegiste esos valores de φ_mín y Sw_máx en la zona ${worstCliff.zoneName} si el pay presenta sensibilidad ${worstCliff.status === 'critical' ? 'crítica' : 'marcada'}?`,
+      topic: 'Sensibilidad 2D de cutoffs',
+      question: `¿Por qué elegiste esos valores de porosidad mínima y Sw máxima en la zona ${worstCliff.zoneName} si el pay presenta sensibilidad ${worstCliff.status === 'critical' ? 'crítica' : 'marcada'}?`,
       summary: worstCliff.zeroGain
         ? `Pay vigente 0,00 m al borde de un escalón positivo hasta ${fmtPlain(worstCliff.maxPay, 2)} m en ±Δ.`
         : `El pay (${fmtPlain(worstCliff.pay, 2)} m) varía hasta ±${fmtPlain(worstCliff.relPct, 1)} % (${fmtPlain(worstCliff.minPay, 2)}–${fmtPlain(worstCliff.maxPay, 2)} m) ante perturbaciones operativas ±Δ de los cortes.`,
@@ -244,7 +244,7 @@ export function buildDefensePrep(context: AssistantContext): DefenseCard[] {
       cards.push({
         id: 'def-mdt-g05',
         severity: compZone || mismatchGrad ? 'warn' : 'info',
-        topic: 'Presiones MDT y compartimentos (G05)',
+        topic: 'Presiones MDT y compartimentos',
         question: '¿Qué evidencia muestran las presiones MDT sobre sobrepresión, fluidos y compartimentalización del reservorio?',
         summary: details.join('. ') + '.',
         evidence: [`Conjunto «${set.name}», ${mdtRep.overall.n} puntos incluidos.`],

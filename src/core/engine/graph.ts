@@ -1,4 +1,4 @@
-import { formulaRegistry } from './formulas';
+import { interpretationRegistry, type CutoffFilterBinding } from './cutoffFilters';
 /**
  * Planificación del grafo de cálculo: qué fuente alimenta cada puerto, qué módulos corren, en qué orden,
  * y qué falta. No calcula nada: es puro y barato (se rehace en cada corrida).
@@ -66,6 +66,8 @@ export interface PlanNode {
 export interface Plan {
   registry: Registry;
   expressions: ReadonlyMap<string, string>;
+  cutoffFiltersKey: string | null;
+  cutoffFilterBindings: readonly CutoffFilterBinding[];
   /** Fuente elegida por puerto (la que alimenta la cadena). */
   sources: Map<string, SourceRef>;
   /** Todas las fuentes disponibles por puerto (para el selector de método). */
@@ -82,7 +84,12 @@ function moduleLabel(m: AnyModule | undefined, id: string): string {
 
 export function planGraph(base: Registry, allCurves: readonly CurveMeta[], interp: Interpretation): Plan {
   const diagnostics: Diagnostic[] = [];
-  const { registry, expressions } = formulaRegistry(base, allCurves, interp, diagnostics);
+  const { registry, expressions, cutoffFiltersKey, cutoffFilterBindings } = interpretationRegistry(
+    base,
+    allCurves,
+    interp,
+    diagnostics,
+  );
   const disabled = new Set(interp.disabled);
 
   // 0. Sarta (docs/decisiones/0032): las curvas de una herramienta apagada o fuera de la sarta planificada no existen
@@ -401,7 +408,7 @@ export function planGraph(base: Registry, allCurves: readonly CurveMeta[], inter
     }
   }
 
-  return { registry, expressions, sources, candidates, order, nodes, diagnostics };
+  return { registry, expressions, cutoffFiltersKey, cutoffFilterBindings, sources, candidates, order, nodes, diagnostics };
 }
 
 /** true si el módulo `dep` alimenta a `node` solo a través de entradas opcionales. */

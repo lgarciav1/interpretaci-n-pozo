@@ -2,7 +2,7 @@
  * Tabla de datos: cabecera fija (con `maxHeight`), números alineados a la derecha con cifras tabulares, filas
  * seleccionables por clic o teclado y mensaje si no hay filas.
  */
-import type { CSSProperties, ReactNode } from 'react';
+import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import './table.css';
 import { scaledCss } from '../uiScale';
 
@@ -36,9 +36,28 @@ export interface DataTableProps<T> {
 }
 
 export function DataTable<T>({ columns, rows, rowKey, maxHeight, dense, onRowClick, selectedKey, empty, caption, className, rowProps, ...rest }: DataTableProps<T>) {
+  const wrapRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return;
+    const sync = () => {
+      el.toggleAttribute('data-overflow-left', el.scrollLeft > 2);
+      el.toggleAttribute('data-overflow-right', el.scrollLeft + el.clientWidth < el.scrollWidth - 2);
+    };
+    sync();
+    el.addEventListener('scroll', sync, { passive: true });
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(sync) : null;
+    ro?.observe(el);
+    return () => {
+      el.removeEventListener('scroll', sync);
+      ro?.disconnect();
+    };
+  }, [columns.length, rows.length]);
+
   const alignClass = (c: Column<T>) => (c.align === 'num' ? 'is-num' : c.align === 'right' ? 'is-right' : c.align === 'center' ? 'is-center' : undefined);
   return (
-    <div className={['ui-table-wrap', className].filter(Boolean).join(' ')} style={maxHeight !== undefined ? { maxHeight: scaledCss(maxHeight) } : undefined}>
+    <div ref={wrapRef} className={['ui-table-wrap', className].filter(Boolean).join(' ')} style={maxHeight !== undefined ? { maxHeight: scaledCss(maxHeight) } : undefined}>
       <table className={`ui-table${dense ? ' ui-table--dense' : ''}${onRowClick ? ' ui-table--interactive' : ''}`} data-testid={rest['data-testid']}>
         {caption && <caption className="ui-visually-hidden">{caption}</caption>}
         <thead>

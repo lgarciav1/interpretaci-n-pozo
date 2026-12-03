@@ -847,7 +847,7 @@ function evalPorosity(
     }
     if (hasGasDeficit) {
       const defTxt = nmrDeficitPct !== null ? ` (déficit RMN en ${fmtPct(nmrDeficitPct, 0)})` : '';
-      causes.push(`efecto de gas/fluido liviano o microporosidad fuera de φe,RMN${defTxt}`);
+      causes.push(`efecto de gas/fluido liviano o microporosidad fuera de φe (RMN)${defTxt}`);
     }
     if (hasMatrix) {
       causes.push('posible desajuste de matriz (ρma) o calibración de densidad de grano');

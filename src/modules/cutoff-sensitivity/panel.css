@@ -96,6 +96,7 @@
 .cs-surface__plot { position: relative; border-radius: var(--radius-sm); }
 .cs-surface__plot:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .cs-surface__canvas { display: block; width: 100%; height: calc(256px * var(--ui-scale)); cursor: crosshair; touch-action: none; }
+.shell-main[data-task-space='analyze'] .cs-surface__canvas { height: calc(440px * var(--ui-scale)); }
 .cs-surface__plot.is-near .cs-surface__canvas { cursor: grab; }
 .cs-surface__plot.is-dragging .cs-surface__canvas { cursor: grabbing; }
 

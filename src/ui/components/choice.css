@@ -91,7 +91,7 @@
   min-width: calc(18px * var(--ui-scale));
   height: calc(18px * var(--ui-scale));
   padding: 0 calc(5px * var(--ui-scale));
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-pill);
   background: var(--color-surface-active);
   color: var(--color-text-muted);
   font-size: var(--text-xs);
@@ -156,7 +156,7 @@
   border-radius: 50%;
   background: #fff;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
-  transition: transform var(--dur-base) var(--ease-standard);
+  transition: transform var(--dur-base) var(--ease-standard), background-color var(--dur-base) var(--ease-standard);
 }
 .ui-switch__input:checked + .ui-switch__track { background: var(--color-accent); }
-.ui-switch__input:checked + .ui-switch__track .ui-switch__thumb { transform: translateX(calc(12px * var(--ui-scale))); }
+.ui-switch__input:checked + .ui-switch__track .ui-switch__thumb { transform: translateX(calc(12px * var(--ui-scale))); background: var(--color-text-on-accent); }

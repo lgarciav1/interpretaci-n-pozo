@@ -6,16 +6,27 @@
  * El inspector y los paneles quedan montados (ocultos) al cambiar de vista: no pierden su estado. Los gráficos pesados
  * solo dibujan a la vista (`panelVisible`).
  */
-import { useRef, type ReactNode } from 'react';
-import { Icon, IconButton, Menu, Tooltip, type IconName, type MenuEntry } from '../../ui';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { Button, Icon, IconButton, Tooltip, isTypingTarget, type IconName } from '../../ui';
+import { getPlotLink } from '../../plots/link';
+import { isLoupeOpen } from '../../viewer/loupe';
+import { selectActiveEntry, useProject } from '../store/project';
 import { useUi } from '../store/ui';
+import { useViewer } from '../store/viewer';
+import { useTrendsUi } from '../trends/store';
+import { toggleDefense } from '../views/actions';
 import { DOCK_PANELS } from './dockPanels';
 import { Inspector } from './Inspector';
-import { currentPanelId, ExpandableFrame, ExpandButton, PanelBodies, usePanelBadges } from './PanelHost';
+import { CenterPlotButton, currentPanelId, ExpandableFrame, ExpandButton, PanelBodies, usePanelBadges } from './PanelHost';
+import { DEFAULT_PINNED_IDS, REQUIRED_TOOL_IDS } from './toolLibrary';
+import { readWellToolPrefs, useToolLibrary } from './toolLibraryStore';
+import { ToolLibraryPanel } from './ToolLibraryPanel';
 
 const ID_BASE = 'side';
 /** Pestaña del paso del flujo (no es un panel del dock). */
 export const STEP_TAB = '__step';
+/** Pestaña de la biblioteca de herramientas en el riel. */
+export const LIBRARY_TAB = '__library';
 
 interface RailItem {
   id: string;
@@ -33,70 +44,53 @@ interface RailItem {
  */
 export const RAIL_PINNED: readonly { id: string; short?: string; group: 'summary' | 'required' }[] = [
   { id: 'glance', group: 'summary' },
-  { id: 'results', short: 'Tablas', group: 'summary' },
+  { id: 'results', group: 'summary' },
   { id: 'diagnostics', group: 'summary' },
   { id: 'crossplot', group: 'required' },
-  { id: 'histogram', short: 'Histogr.', group: 'required' },
-  { id: 'mdt', short: 'MDT', group: 'required' },
+  { id: 'histogram', group: 'required' },
+  { id: 'mdt', group: 'required' },
   { id: 'core', group: 'required' },
-  { id: 'trends', short: 'Tend.', group: 'required' },
+  { id: 'trends', group: 'required' },
 ];
 
 const hasBadge = (b: ReactNode) => b !== null && b !== undefined && b !== false;
-const shortOf = (title: string) => (title.length > 9 ? `${title.slice(0, 7).trimEnd()}.` : title);
 
-/** Puro: reparte los paneles entre la barra (fijos + el abierto si no es fijo) y el menú «Más». */
-export function splitRail<T extends { id: string }>(panels: readonly T[], current: string | null): { pinned: T[]; extra: T | null; more: T[] } {
+/** Puro: reparte los paneles entre el riel (fijados + el abierto si no está fijado) y la biblioteca. */
+export function splitRail<T extends { id: string }>(
+  panels: readonly T[],
+  current: string | null,
+  pinnedIds: readonly string[] = DEFAULT_PINNED_IDS,
+): { pinned: T[]; extra: T | null; more: T[] } {
   const byId = new Map(panels.map((p) => [p.id, p]));
-  const pinned = RAIL_PINNED.map((r) => byId.get(r.id)).filter((p): p is T => !!p);
-  const more = panels.filter((p) => !RAIL_PINNED.some((r) => r.id === p.id));
+  const orderedIds: string[] = [];
+  const seen = new Set<string>();
+  for (const id of pinnedIds) {
+    if (!seen.has(id) && byId.has(id)) {
+      seen.add(id);
+      orderedIds.push(id);
+    }
+  }
+  for (const req of REQUIRED_TOOL_IDS) {
+    if (!seen.has(req) && byId.has(req)) {
+      seen.add(req);
+      orderedIds.push(req);
+    }
+  }
+  const pinned = orderedIds.map((id) => byId.get(id)!);
+  const more = panels.filter((p) => !seen.has(p.id));
   return { pinned, extra: more.find((p) => p.id === current) ?? null, more };
 }
 
-const MORE_GROUP_INTERP = new Set([
-  'formation-water', 'rock-typing', 'scal', 'swi-pc', 'saturation-height', 'invasion-radial', 'invasion-step',
-  'clay-typing', 'mineral-inversion', 'passey-toc', 'electrofacies', 'electrosequences',
-  'sed-column', 'synthetic-seismogram',
-]);
-const MORE_GROUP_DATA = new Set([
-  'preparation', 'core-calibration', 'model-tournament', 'digitizer', 'zone-distribution', 'zone-distributions', 'zone-cards', 'zones',
-]);
-
-function buildMoreMenu(more: readonly RailItem[], onSelect: (id: string) => void): MenuEntry[] {
-  const toEntry = (t: RailItem): MenuEntry => ({
-    id: t.id,
-    label: t.title,
-    icon: t.icon,
-    ...(hasBadge(t.badge) ? { hint: t.badge } : {}),
-    onSelect: () => onSelect(t.id),
-  });
-  if (more.length <= 4) {
-    return [{ type: 'label', id: 'l', label: 'Más paneles' }, ...more.map(toEntry)];
-  }
-  const groups: { id: string; label: string; items: RailItem[] }[] = [
-    { id: 'interp', label: 'Interpretación y laboratorio', items: more.filter((t) => MORE_GROUP_INTERP.has(t.id)) },
-    { id: 'data', label: 'Datos y validación', items: more.filter((t) => MORE_GROUP_DATA.has(t.id)) },
-    { id: 'sys', label: 'Consulta y sistema', items: more.filter((t) => !MORE_GROUP_INTERP.has(t.id) && !MORE_GROUP_DATA.has(t.id)) },
-  ].filter((g) => g.items.length > 0);
-  const entries: MenuEntry[] = [];
-  groups.forEach((g, idx) => {
-    if (idx > 0) entries.push({ type: 'separator', id: `sep-${g.id}` });
-    entries.push({ type: 'label', id: `lbl-${g.id}`, label: g.label }, ...g.items.map(toEntry));
-  });
-  return entries;
-}
-
 /**
- * Barra vertical de pestañas (role="tablist", flechas arriba/abajo, Inicio/Fin) con ícono y rótulo; «Más» abre el
- * resto de los paneles y, al pie, disposición y plegado.
+ * Barra vertical de pestañas (role="tablist", flechas arriba/abajo, Inicio/Fin) con ícono y rótulo; al final, la
+ * pestaña de Biblioteca de herramientas y, al pie, disposición y plegado.
  */
-function Rail({ items, more, value, collapsed, onSelect }: { items: readonly (RailItem & { sep?: boolean })[]; more: readonly RailItem[]; value: string; collapsed: boolean; onSelect(id: string): void }) {
+function Rail({ items, value, collapsed, onSelect }: { items: readonly (RailItem & { sep?: boolean; testId?: string })[]; value: string; collapsed: boolean; onSelect(id: string): void }) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const setLayout = useUi((s) => s.setLayout);
-  const moreItems = buildMoreMenu(more, onSelect);
   return (
     <nav className="side-rail" aria-label="Vistas del panel lateral">
-      <div role="tablist" aria-orientation="vertical" aria-label="Paso y paneles" className="side-rail__tabs">
+      <div role="tablist" aria-orientation="vertical" aria-label="Paso, herramientas y biblioteca" className="side-rail__tabs">
         {items.map((t, i) => {
           const selected = !collapsed && t.id === value;
           return (
@@ -113,7 +107,7 @@ function Rail({ items, more, value, collapsed, onSelect }: { items: readonly (Ra
                 aria-label={t.title}
                 tabIndex={t.id === value ? 0 : -1}
                 className={`side-rail__tab${t.sep ? ' side-rail__tab--sep' : ''}`}
-                data-testid={`side-tab-${t.id}`}
+                data-testid={t.testId ?? `side-tab-${t.id}`}
                 onClick={() => onSelect(t.id)}
                 onKeyDown={(e) => {
                   const n = items.length;
@@ -131,19 +125,6 @@ function Rail({ items, more, value, collapsed, onSelect }: { items: readonly (Ra
             </Tooltip>
           );
         })}
-        {more.length > 0 && (
-          <Menu
-            aria-label="Más paneles"
-            minWidth={230}
-            items={moreItems}
-            trigger={(p) => (
-              <button {...p} type="button" className="side-rail__tab side-rail__tab--sep side-rail__more" title="Más paneles: calibración, agua de formación, tipos de roca, preparar datos…" data-testid="side-more">
-                <Icon name="more" size={16} />
-                <span className="side-rail__label">Más</span>
-              </button>
-            )}
-          />
-        )}
       </div>
       <div className="side-rail__foot">
         <IconButton icon="panel-bottom" label="Mover los paneles abajo del perfil" size="sm" data-testid="panels-to-bottom" onClick={() => useUi.getState().placePanels('bottom')} />
@@ -163,35 +144,103 @@ function Rail({ items, more, value, collapsed, onSelect }: { items: readonly (Ra
 export function SidePanel() {
   const view = useUi((s) => s.sideView);
   const tab = useUi((s) => s.dockTab);
+  const taskSpace = useUi((s) => s.taskSpace);
+  const presenting = useUi((s) => s.presenting);
+  const panelExpanded = useUi((s) => s.panelExpanded);
   const collapsed = useUi((s) => s.readingMode || s.layout.rightCollapsed);
+  const wellId = useProject((s) => selectActiveEntry(s)?.well.id ?? null);
+
+  // Esc devuelve un gráfico centrado (`Analizar`) al panel lateral cuando no lo usa un diálogo, menú o selección activa.
+  useEffect(() => {
+    if (taskSpace !== 'analyze' || presenting || panelExpanded) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing) return;
+      if (isTypingTarget(e.target as HTMLElement | null) || document.querySelector('[role="dialog"], [role="menu"]')) return;
+      if (getPlotLink().selection) return;
+      if (isLoupeOpen() || useViewer.getState().dragging) return;
+      const st = useUi.getState();
+      if (st.zoneMarking || st.trackBuilder || useTrendsUi.getState().tool) return;
+      if (st.closeCenteredPlot()) e.preventDefault();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [taskSpace, presenting, panelExpanded]);
+  const toolVersion = useToolLibrary((s) => s.version);
+  const recordRecent = useToolLibrary((s) => s.recordRecent);
+  const prefs = readWellToolPrefs(wellId, toolVersion);
+
   const badges = usePanelBadges();
   const current = currentPanelId(tab);
   const panel = DOCK_PANELS.find((p) => p.id === current)!;
-  const all: RailItem[] = DOCK_PANELS.map((p, i) => ({ id: p.id, title: p.title, short: RAIL_PINNED.find((r) => r.id === p.id)?.short ?? shortOf(p.title), icon: p.icon, badge: badges[i] }));
-  const { pinned, extra, more } = splitRail(all, view === 'panels' ? current : null);
-  const firstRequired = RAIL_PINNED.find((r) => r.group === 'required' && pinned.some((p) => p.id === r.id))?.id;
-  const items: (RailItem & { sep?: boolean })[] = [
+  const all: RailItem[] = DOCK_PANELS.map((p, i) => ({ id: p.id, title: p.title, short: RAIL_PINNED.find((r) => r.id === p.id)?.short ?? p.title, icon: p.icon, badge: badges[i] }));
+  const { pinned, extra } = splitRail(all, view === 'panels' ? current : null, prefs.pinned);
+  const requiredSet = new Set<string>(REQUIRED_TOOL_IDS);
+  const firstRequiredId = pinned.find((p) => requiredSet.has(p.id))?.id;
+  const items: (RailItem & { sep?: boolean; testId?: string })[] = [
     { id: STEP_TAB, title: 'Paso del flujo: parámetros del paso abierto', short: 'Paso', icon: 'sliders', badge: null },
-    ...pinned.map((p, i) => ({ ...p, sep: i === 0 || p.id === firstRequired })),
+    ...pinned.map((p, i) => ({ ...p, sep: i === 0 || p.id === firstRequiredId })),
     ...(extra ? [{ ...extra, sep: true }] : []),
+    { id: LIBRARY_TAB, title: 'Biblioteca de herramientas: buscar y fijar paneles', short: 'Biblioteca', icon: 'grid', badge: null, sep: true, testId: 'side-more' },
   ];
-  const value = view === 'step' ? STEP_TAB : current;
+  const value = view === 'step' ? STEP_TAB : view === 'library' ? LIBRARY_TAB : current;
 
   const select = (id: string) => {
     const ui = useUi.getState();
     if (id === STEP_TAB) ui.set({ sideView: 'step' });
-    else ui.set({ dockTab: id, sideView: 'panels' });
+    else if (id === LIBRARY_TAB) ui.set({ sideView: 'library', panelExpanded: false });
+    else {
+      recordRecent(wellId, id);
+      ui.set({ dockTab: id, sideView: 'panels' });
+    }
     if (collapsed) ui.setLayout({ rightCollapsed: false });
+  };
+
+  const openDefendTab = (id: 'glance' | 'assistant' | 'views') => {
+    recordRecent(wellId, id);
+    const cur = useUi.getState();
+    cur.set({
+      dockTab: id,
+      sideView: 'panels',
+      ...(id === 'assistant' ? { assistantModeRequest: { mode: 'defense', seq: (cur.assistantModeRequest?.seq ?? 0) + 1 } } : {}),
+    });
   };
 
   return (
     <aside className={`shell-side shell-side--right shell-side--panels${collapsed ? ' is-collapsed' : ''}`} aria-label="Paso del flujo y paneles" data-testid="side-panel">
       {!collapsed && (
         <div className="side-views">
+          {taskSpace === 'defend' && !presenting && (
+            <div className="side-defend-strip" data-testid="defend-strip" role="group" aria-label="Accesos de defensa">
+              <Button size="sm" variant={view === 'panels' && current === 'glance' ? 'secondary' : 'ghost'} icon="sigma" onClick={() => openDefendTab('glance')}>
+                Resumen
+              </Button>
+              <Button size="sm" variant={view === 'panels' && current === 'assistant' ? 'secondary' : 'ghost'} icon="help" onClick={() => openDefendTab('assistant')}>
+                Defensa
+              </Button>
+              <Button size="sm" variant={view === 'panels' && current === 'views' ? 'secondary' : 'ghost'} icon="views" onClick={() => openDefendTab('views')}>
+                Vistas
+              </Button>
+              <span className="shell-spacer" />
+              <Button size="sm" variant="primary" icon="present" disabled={!wellId} onClick={toggleDefense}>
+                Presentar
+              </Button>
+            </div>
+          )}
           <div className="side-view" role="tabpanel" id={`${ID_BASE}-panel-${STEP_TAB}`} aria-labelledby={`${ID_BASE}-tab-${STEP_TAB}`} hidden={view !== 'step'}>
+            {taskSpace === 'analyze' && !presenting && (
+              <div className="side-center-bar" data-testid="step-center-bar">
+                <span className="side-center-bar__label">Gráfico al centro junto al visor</span>
+                <Button size="sm" variant="secondary" icon="restore-view" data-testid="step-center-close" onClick={() => useUi.getState().closeCenteredPlot()}>
+                  Volver al lateral <kbd className="ui-kbd">Esc</kbd>
+                </Button>
+              </div>
+            )}
             <div className="shell-side__scroll">
               <Inspector />
             </div>
+          </div>
+          <div className="side-view" role="tabpanel" id={`${ID_BASE}-panel-${LIBRARY_TAB}`} aria-labelledby={`${ID_BASE}-tab-${LIBRARY_TAB}`} hidden={view !== 'library'}>
+            <ToolLibraryPanel />
           </div>
           <ExpandableFrame className="side-panels" label={panel.title} hidden={view !== 'panels'}>
             <div className="side-panels__inner">
@@ -199,6 +248,7 @@ export function SidePanel() {
                 <Icon name={panel.icon} size={15} />
                 <h2 className="side-panels__title">{panel.title}</h2>
                 <span className="shell-spacer" />
+                <CenterPlotButton panelId={current} />
                 <ExpandButton />
               </header>
               <PanelBodies idBase={ID_BASE} current={current} />
@@ -206,7 +256,7 @@ export function SidePanel() {
           </ExpandableFrame>
         </div>
       )}
-      <Rail items={items} more={more} value={value} collapsed={collapsed} onSelect={select} />
+      <Rail items={items} value={value} collapsed={collapsed} onSelect={select} />
     </aside>
   );
 }

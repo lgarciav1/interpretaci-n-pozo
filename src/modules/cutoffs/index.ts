@@ -4,7 +4,7 @@
  * Definición PURA (la ejecuta el Web Worker).
  */
 import { defineModule, input, output } from '../../core/module';
-import { netFlagsInto } from '../../petro/cutoffs';
+import { netFlagsInto, toExtraCutoffRules } from '../../petro/cutoffs';
 import { SHARED_PARAMS } from '../sharedParams';
 
 export default defineModule({
@@ -34,15 +34,26 @@ export default defineModule({
     netRes: output.curve('NET_RES'),
     netPay: output.curve('NET_PAY'),
   },
-  compute({ n, inputs, segments, zones, warn }) {
+  compute({ n, inputs, segments, zones, cutoffFilters, warn }) {
     const netSand = new Float64Array(n);
     const netRes = new Float64Array(n);
     const netPay = new Float64Array(n);
     const missingK = new Set<string>();
+    const missingFilters = new Map<string, { label: string; zoneId: string | undefined }>();
     for (const s of segments) {
       const { vshCutoff, phiCutoff, swCutoff, permCutoffOn, permCutoff } = s.params;
       const kCut = permCutoffOn && Number.isFinite(permCutoff);
       if (kCut && !inputs.perm) missingK.add(s.zoneId ?? '');
+      if (cutoffFilters?.length) {
+        for (const cf of cutoffFilters) {
+          if (cf.rule.zoneId !== undefined && cf.rule.zoneId !== s.zoneId) continue;
+          if (!cf.data) {
+            const missKey = `${cf.label}:${cf.rule.zoneId ?? ''}`;
+            if (!missingFilters.has(missKey)) missingFilters.set(missKey, { label: cf.label, zoneId: cf.rule.zoneId });
+          }
+        }
+      }
+      const extraRules = toExtraCutoffRules(cutoffFilters, s.zoneId);
       netFlagsInto(
         inputs.vsh,
         inputs.phi,
@@ -52,7 +63,7 @@ export default defineModule({
         { vshMax: vshCutoff, phiMin: phiCutoff, swMax: swCutoff, ...(kCut ? { permMin: permCutoff } : {}) },
         s.start,
         s.end,
-        { ...(inputs.perm ? { perm: inputs.perm } : {}), outSand: netSand },
+        { ...(inputs.perm ? { perm: inputs.perm } : {}), outSand: netSand, ...(extraRules ? { extraRules } : {}) },
       );
     }
     if (missingK.size > 0) {
@@ -62,11 +73,19 @@ export default defineModule({
         `El corte de permeabilidad está activo ${where} pero no hay curva de permeabilidad: el reservorio que no descartan Vsh y φ queda sin dato. Calculá k (Timur, Coates o corona) o desactivá el corte.`,
       );
     }
+    for (const { label, zoneId } of missingFilters.values()) {
+      const zName = zoneId !== undefined ? zones.find((z) => z.id === zoneId)?.name : undefined;
+      const whereText = zName ? `en la zona ${zName}` : 'en el pozo';
+      warn(
+        `El filtro adicional sobre '${label}' está activo ${whereText} pero esa curva no está disponible: las muestras no descartadas por otros cortes quedan sin dato.`,
+        zName && zoneId ? { zoneId } : undefined,
+      );
+    }
     return { netSand, netRes, netPay };
   },
   docs: {
     summary:
-      'Arena neta: Vsh no mayor que el máximo. Reservorio neto (permeable): arena neta con porosidad no menor que el mínimo y, si se activa el corte de permeabilidad, k no menor que el mínimo. Pay neto (útil): reservorio neto con Sw no mayor que el máximo. Los cortes son inclusivos y pueden cambiar por zona. Si una curva conocida no pasa su corte, la muestra no es reservorio aunque falte otra; solo queda sin dato si ninguna la descarta y falta alguna (con el corte de k activo, también k). Un reservorio sin Sw queda sin dato de pay (no se cuenta como no pay). Con el corte de k desactivado la permeabilidad no interviene.',
+      'Arena neta: Vsh no mayor que el máximo. Reservorio neto (permeable): arena neta con porosidad no menor que el mínimo y, si se activa el corte de permeabilidad, k no menor que el mínimo. Pay neto (útil): reservorio neto con Sw no mayor que el máximo. Además admite filtros condicionales adicionales por curva o bandera del motor en cualquier etapa (arena, reservorio o pay), de alcance global o por zona. Los cortes son inclusivos y pueden cambiar por zona. Si una curva o condición conocida no pasa su corte, la muestra no clasifica aunque falte otra; solo queda sin dato si ninguna la descarta y falta alguna.',
     equations: [
       { latex: 'NET_{arena} = 1 \\iff V_{sh} \\le V_{sh,max}', description: 'Si no, 0.' },
       {

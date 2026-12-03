@@ -1,0 +1,113 @@
+/* Panel adicional de filtros por curva o bandera para el módulo cutoffs. */
+.cutoffs-filters {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.cutoffs-filters__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.cutoffs-filters__title {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+}
+
+.cutoffs-filters__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.cutoffs-filters__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+}
+
+.cutoffs-filter-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+  padding: var(--space-2);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-subtle);
+}
+
+.cutoffs-filter-card.is-off {
+  opacity: 0.6;
+}
+
+.cutoffs-filter-card__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.cutoffs-filter-card__head > .ui-select {
+  flex: 1;
+  min-width: 0;
+}
+
+.cutoffs-filter-card__meta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.cutoffs-filter-card__cond {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.cutoffs-filter-card__cond > .ui-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.cutoffs-filter-card__cond.is-between {
+  flex-wrap: wrap;
+}
+
+.cutoffs-filter-card__op {
+  flex: none;
+  width: calc(64px * var(--ui-scale));
+}
+
+.cutoffs-filter-card__sep {
+  flex: none;
+  color: var(--color-text-subtle);
+  font-size: var(--text-xs);
+}
+
+.cutoffs-filters__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.cutoffs-filters__note {
+  margin: 0;
+  color: var(--color-text-subtle);
+  font-size: var(--text-xs);
+  line-height: var(--leading-normal);
+}
+
+.cutoffs-filters__warn {
+  margin: 0;
+  color: var(--color-warn-text);
+  font-size: var(--text-xs);
+  line-height: var(--leading-normal);
+}

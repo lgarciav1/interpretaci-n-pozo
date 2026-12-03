@@ -25,9 +25,7 @@ const shot = async (page, name) => OUT && page.screenshot({ path: path.join(OUT,
 const status = (page) => page.getByTestId('autosave-status').getAttribute('data-status');
 const grClean = (page) => page.getByLabel('GR de arena limpia (número)').inputValue();
 
-async function enterWell(page) {
-  await page.getByTestId('home-enter').click();
-  await page.keyboard.press('Escape');
+async function waitClosed(page) {
   await page.waitForSelector('[data-testid=home]', { state: 'detached' });
 }
 
@@ -66,8 +64,7 @@ async function enterWell(page) {
     await page.getByRole('button', { name: 'Cargar datos del TP' }).click();
     await page.getByRole('button', { name: /Siguiente: control de calidad/ }).click();
     await page.getByRole('button', { name: 'Cargar', exact: true }).click();
-    await page.waitForSelector('[data-testid=home-enter]');
-    await enterWell(page);
+    await waitClosed(page);
     check('tras cargar, la barra marca cambios sin guardar', (await status(page)) === 'dirty');
     await page.waitForFunction(() => document.querySelector('[data-testid=autosave-status]')?.getAttribute('data-status') === 'saved', null, { timeout: 15000 });
     check('a los 3 s queda guardado', true);
@@ -97,10 +94,8 @@ async function enterWell(page) {
     check('«Seguir donde quedaste» muestra proyecto, pozos y hace cuánto', /pozo_tp_perfiles/.test(resumeText) && /guardado (recién|hace)/.test(resumeText), resumeText.replace(/\s+/g, ' '));
     await shot(page, 'inicio-seguir');
     await page.getByTestId('home-resume').click();
-    await page.waitForSelector('[data-testid=home-enter]', { timeout: 15000 });
-    const focused = await page.evaluate(() => document.activeElement?.getAttribute('data-testid'));
-    check('tras recuperar, Inicio muestra el pozo y «Entrar al pozo» tiene el foco', focused === 'home-enter', focused);
-    await enterWell(page);
+    await waitClosed(page);
+    check('tras recuperar entra directo al pozo sin pantalla intermedia', (await page.locator('[data-testid=home]').count()) === 0);
     check('recuperado cuenta como guardado', (await status(page)) === 'saved');
     await page.getByRole('button', { name: /Arcilla/ }).first().click();
     check('el parámetro cambiado vuelve', (await grClean(page)) === '25,0', await grClean(page));
@@ -119,8 +114,7 @@ async function enterWell(page) {
     // La misma sesión de trabajo: una sola entrada, con el último guardado (25, el 27 no llegó a guardarse).
     check('una sola sesión (se continuó la misma)', (await page.locator('.home__session').count()) === 0);
     await page.getByTestId('home-resume').click();
-    await page.waitForSelector('[data-testid=home-enter]');
-    await enterWell(page);
+    await waitClosed(page);
     await page.getByRole('button', { name: /Arcilla/ }).first().click();
     check('se recupera lo último autoguardado', (await grClean(page)) === '25,0');
 
@@ -129,8 +123,7 @@ async function enterWell(page) {
     await page.reload();
     await page.waitForSelector('[data-testid=home-resume]');
     await page.getByTestId('home-resume').click();
-    await page.waitForSelector('[data-testid=home-enter]');
-    await enterWell(page);
+    await waitClosed(page);
     const bar2 = await page.evaluate(() => { const t = document.querySelector('.shell-topbar'); return [t.scrollWidth, t.clientWidth]; });
     check('la barra entra a 1366 px (Compacto)', bar2[0] <= bar2[1], bar2.join(' / '));
     await shot(page, 'barra-compacto');
@@ -139,7 +132,7 @@ async function enterWell(page) {
     await page.reload();
     await page.waitForSelector('[data-testid=home-resume]');
     await page.getByTestId('home-demo').click();
-    await page.waitForSelector('[data-testid=home-enter]');
+    await waitClosed(page);
     const d0 = dialogs;
     await page.waitForTimeout(4500);
     check('la demostración no se autoguarda', (await page.evaluate(() => window.sessionCount())) === 1);

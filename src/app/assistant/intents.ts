@@ -3,6 +3,7 @@
  * Incluye normalización de tildes/puntuación, diccionario ampliado de roles/métricas y tolerancia tipográfica
  * acotada únicamente sobre palabras léxicas largas (≥ 4 letras; nunca sobre identificadores cortos 1–3 letras).
  */
+import { DEPTH_MD_KEY, DEPTH_TVDSS_KEY } from '../../core/plots';
 import type { CrossCheckId } from '../../petro/crossCheck';
 import type { SweepVariable } from '../../petro/sensitivity';
 import { fold } from '../../ui/commands';
@@ -351,9 +352,20 @@ export const FRACTION_LIKE_CURVES = new Set([
   'U_GR_FRAC',
 ]);
 
+function resolveFilterTarget(raw: string): string | null {
+  const clean = raw.trim().replace(/^curva\s+/, '');
+  if (clean === 'md' || clean === 'profundidad' || clean === 'profundidad medida' || clean === 'depth') {
+    return DEPTH_MD_KEY;
+  }
+  if (clean === 'tvdss' || clean === 'profundidad vertical') {
+    return DEPTH_TVDSS_KEY;
+  }
+  return resolveCurveToken(raw);
+}
+
 function parseFilterConditions(expr: string): { combinator: 'and' | 'or'; conditions: FilterCondition[] } | null {
   const masked = expr.replace(
-    /\b(entre\s+-?\d+(?:[.,]\d+)?(?:\s*(?:%|v\/v))?)\s+y\s+(-?\d+(?:[.,]\d+)?(?:\s*(?:%|v\/v))?)/g,
+    /\b(entre\s+-?\d+(?:[.,]\d+)?(?:\s*(?:%|v\/v|m))?)\s+y\s+(-?\d+(?:[.,]\d+)?(?:\s*(?:%|v\/v|m))?)/g,
     '$1\u0000$2',
   );
   const hasOr = /\s+o\s+/.test(masked) && !/\s+y\s+/.test(masked);
@@ -362,9 +374,9 @@ function parseFilterConditions(expr: string): { combinator: 'and' | 'or'; condit
   for (const rawPart of parts) {
     const part = rawPart.trim();
     if (!part) continue;
-    const between = /^([a-zφ0-9_ ]+?)\s+(?:esta\s+)?entre\s+(-?\d+(?:[.,]\d+)?)\s*(%|v\/v)?\s+y\s+(-?\d+(?:[.,]\d+)?)\s*(%|v\/v)?$/.exec(part);
+    const between = /^([a-zφ0-9_ ]+?)\s+(?:esta\s+)?entre\s+(-?\d+(?:[.,]\d+)?)\s*(%|v\/v|m)?\s+y\s+(-?\d+(?:[.,]\d+)?)\s*(%|v\/v|m)?$/.exec(part);
     if (between) {
-      const curve = resolveCurveToken(between[1]!);
+      const curve = resolveFilterTarget(between[1]!);
       if (!curve) return null;
       let v1 = parseNumberStr(between[2]!);
       let v2 = parseNumberStr(between[4]!);
@@ -375,9 +387,9 @@ function parseFilterConditions(expr: string): { combinator: 'and' | 'or'; condit
       conditions.push({ curve, op: 'between', value: Math.min(v1, v2), valueMax: Math.max(v1, v2) });
       continue;
     }
-    const cmp = /^([a-zφ0-9_ ]+?)\s*(>=|<=|>|<|=|mayor(?: o igual)?(?: que| a)?|menor(?: o igual)?(?: que| a)?|igual a)\s*(-?\d+(?:[.,]\d+)?)\s*(%|v\/v|md|gapi|ohm\.?m|g\/cm3)?$/.exec(part);
+    const cmp = /^([a-zφ0-9_ ]+?)\s*(>=|<=|>|<|=|mayor(?: o igual)?(?: que| a)?|menor(?: o igual)?(?: que| a)?|igual a)\s*(-?\d+(?:[.,]\d+)?)\s*(%|v\/v|md|gapi|ohm\.?m|g\/cm3|m)?$/.exec(part);
     if (!cmp) return null;
-    const curve = resolveCurveToken(cmp[1]!);
+    const curve = resolveFilterTarget(cmp[1]!);
     if (!curve) return null;
     const opRaw = cmp[2]!.trim();
     const op: FilterOperator =

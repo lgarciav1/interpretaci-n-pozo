@@ -11,8 +11,7 @@ async function palette(page,text){await page.keyboard.press('Control+k');await p
  console.log('Paso',new Date().toISOString()); await page.getByTestId('home-load').press('Enter');
  console.log('Paso',new Date().toISOString()); await page.getByRole('button',{name:'Cargar datos del TP',exact:true}).press('Enter');
  console.log('Paso',new Date().toISOString()); await page.getByRole('button',{name:/Siguiente: control de calidad/}).press('Enter');
- console.log('Paso',new Date().toISOString()); await page.getByRole('button',{name:'Cargar',exact:true}).press('Enter');
- console.log('Paso',new Date().toISOString()); await page.getByTestId('home-enter').press('Enter');await page.keyboard.press('Escape');
+ console.log('Paso',new Date().toISOString()); await page.getByRole('button',{name:'Cargar',exact:true}).press('Enter');await page.waitForSelector('[data-testid=home]',{state:'detached'});
  console.log('Abriendo torneo');await palette(page,'Abrir la pestaña Torneo');
  const panel=page.getByTestId('model-tournament');
  await panel.getByRole('button',{name:'Revisar corona',exact:true}).press('Enter');

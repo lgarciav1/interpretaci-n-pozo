@@ -56,7 +56,7 @@ async function main() {
     await button('Cargar datos del TP').press('Enter');
     await button(/Siguiente: control de calidad/).press('Enter');
     await button('Cargar').press('Enter');
-    await button('Entrar al pozo').click();
+    await page.waitForSelector('[data-testid=home]', { state: 'detached' });
     const factoryControls = button('Mostrar banda de incertidumbre', page.locator('[data-track-id="saturation"]'));
     await factoryControls.nth(1).waitFor();
     assert.deepEqual(await factoryControls.evaluateAll(controls => controls.map(control => control.getAttribute('aria-pressed'))),

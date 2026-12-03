@@ -13,7 +13,7 @@
  */
 import { defineModule, input, output, type TableCell } from '../../core/module';
 import { param } from '../../core/params';
-import { netReservoirFlagK, type Cutoffs } from '../../petro/cutoffs';
+import { netReservoirFlagExtra, toExtraCutoffRules, type Cutoffs, type ExtraCutoffRule } from '../../petro/cutoffs';
 import { cutoffSweep, sweepThresholds, type SweepCurves, type SweepGrid, type SweepVariable } from '../../petro/sensitivity';
 import { zoneInPlace } from '../../petro/volumetrics';
 import { SHARED_PARAMS } from '../sharedParams';
@@ -83,7 +83,7 @@ export default defineModule({
       ],
     }),
   },
-  compute({ n, thickness, inputs, params, zones, paramsFor }) {
+  compute({ n, thickness, inputs, params, zones, paramsFor, cutoffFilters }) {
     const steps = Math.round(params.steps);
     const rows: Record<string, TableCell>[] = [];
     // El corte de k (0054), si está activo, es un corte fijo más: no se barre.
@@ -93,8 +93,16 @@ export default defineModule({
       swMax: p.swCutoff,
       ...(p.permCutoffOn && Number.isFinite(p.permCutoff) ? { permMin: p.permCutoff } : {}),
     });
-    const sweep = (c: Cutoffs, v: SweepVariable, grid: SweepGrid, start: number, end: number): SweepCurves =>
-      cutoffSweep(inputs.vsh, inputs.phi, inputs.sw, thickness, c, v, grid, [{ start, end }], inputs.perm);
+    const extraCache = new Map<string | null, ExtraCutoffRule[] | undefined>();
+    const extraFor = (zoneId: string | null): ExtraCutoffRule[] | undefined => {
+      if (!cutoffFilters?.length) return undefined;
+      if (extraCache.has(zoneId)) return extraCache.get(zoneId);
+      const val = toExtraCutoffRules(cutoffFilters, zoneId);
+      extraCache.set(zoneId, val);
+      return val;
+    };
+    const sweep = (c: Cutoffs, v: SweepVariable, grid: SweepGrid, start: number, end: number, extra?: readonly ExtraCutoffRule[]): SweepCurves =>
+      cutoffSweep(inputs.vsh, inputs.phi, inputs.sw, thickness, c, v, grid, [{ start, end }], inputs.perm, extra);
 
     type Vals = Record<'netRes' | 'netPay' | 'noDataPay' | 'hphiSh' | 'ooip' | 'ogip', number | null>;
     const EMPTY: Vals = { netRes: null, netPay: null, noDataPay: null, hphiSh: null, ooip: null, ogip: null };
@@ -116,12 +124,13 @@ export default defineModule({
     // Sin zonas (D6): una serie «Pozo completo» con los cutoffs globales; el volumen necesita zonas.
     if (zones.length === 0) {
       const c = cutoffsOf(params);
+      const extra = extraFor(null);
       const vals = (s: SweepCurves, j: number): Vals => ({ netRes: s.netRes[j]!, netPay: s.netPay[j]!, noDataPay: s.noDataPay[j]!, hphiSh: s.hphiShPay[j]!, ooip: null, ogip: null });
       for (const variable of VARIABLES) {
         const grid = { ...SWEEP_GRIDS[variable], steps };
-        const s = sweep(c, variable, grid, 0, n);
+        const s = sweep(c, variable, grid, 0, n, extra);
         for (let j = 0; j < steps; j++) push(variable, '', 'Pozo completo', s.thresholds[j]!, false, vals(s, j));
-        const cur = sweep(c, variable, exactGrid(c[CUTOFF_KEY[variable]]), 0, n);
+        const cur = sweep(c, variable, exactGrid(c[CUTOFF_KEY[variable]]), 0, n, extra);
         push(variable, '', 'Pozo completo', c[CUTOFF_KEY[variable]], true, vals(cur, 0));
       }
       return { sweep: { rows } };
@@ -130,9 +139,10 @@ export default defineModule({
     // Zonas: ¿hay alguna muestra clasificada (0 o 1) con los cutoffs vigentes de la zona? Si no, queda «sin dato».
     const classified = zones.map((z) => {
       const c = cutoffsOf(paramsFor(z.id));
+      const extra = extraFor(z.id);
       for (let i = z.start; i < z.end; i++) {
         const k = inputs.perm ? inputs.perm[i]! : NaN;
-        if (!Number.isNaN(netReservoirFlagK(inputs.vsh[i]!, inputs.phi[i]!, k, c.vshMax, c.phiMin, c.permMin ?? NaN))) return true;
+        if (!Number.isNaN(netReservoirFlagExtra(inputs.vsh[i]!, inputs.phi[i]!, k, c, extra, i))) return true;
       }
       return false;
     });
@@ -204,13 +214,14 @@ export default defineModule({
             ? { netRes: s.netRes[j]!, netPay: s.netPay[j]!, noDataPay: s.noDataPay[j]!, hphiSh: s.hphiShPay[j]!, ooip: vol.ooip, ogip: vol.ogip }
             : { ...EMPTY, ooip: seal ? 0 : null, ogip: seal ? 0 : null };
         };
-        const s = sweep(c, variable, grid, z.start, z.end);
+        const extra = extraFor(z.id);
+        const s = sweep(c, variable, grid, z.start, z.end, extra);
         for (let j = 0; j < steps; j++) {
           addVolume(tot[j]!, volume(s.hphiShPay[j]!));
           if (ok) addZone(tot[j]!, s.netRes[j]!, s.netPay[j]!, s.noDataPay[j]!, s.hphiShPay[j]!);
           push(variable, z.id, z.name, s.thresholds[j]!, false, valsOf(s, j));
         }
-        const cur = sweep(c, variable, exactGrid(c[CUTOFF_KEY[variable]]), z.start, z.end);
+        const cur = sweep(c, variable, exactGrid(c[CUTOFF_KEY[variable]]), z.start, z.end, extra);
         addVolume(totCur, volume(cur.hphiShPay[0]!));
         if (ok) addZone(totCur, cur.netRes[0]!, cur.netPay[0]!, cur.noDataPay[0]!, cur.hphiShPay[0]!);
         push(variable, z.id, z.name, c[CUTOFF_KEY[variable]], true, valsOf(cur, 0));

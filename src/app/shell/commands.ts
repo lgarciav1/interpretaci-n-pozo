@@ -10,6 +10,7 @@ import { createSnapshot } from '../../core/state/snapshots';
 import { WORKSPACES } from '../../core/workspaces';
 import { getThemePreference, setThemePreference, UI_SCALES, getUiScale, setUiScale, toast, type Command, type CommandSource } from '../../ui';
 import { DEMO_WELL_ID, loadDemoWell } from '../demo/loadDemo';
+import { TP_DEFENSE_WELL_ID } from '../demo/ids';
 import { STEP_STATUS_LABEL } from '../flow/flow';
 import { currentFlow, openStep } from '../flow/useFlow';
 import { useStopwatch } from '../flow/stopwatchStore';
@@ -20,6 +21,7 @@ import { useViewer } from '../store/viewer';
 import { DOCK_PANELS } from './dockPanels';
 import { IS_MAC, REDO_SHORTCUT, redoChange, undoChange } from './historyActions';
 import { pickProjectFile, saveProject } from './projectActions';
+import { PLOT_PANEL_IDS, TASK_SPACES } from './taskSpaces';
 
 const hasWell = () => !!activeWellEntry(useProject.getState().project);
 
@@ -29,7 +31,7 @@ function flowCommands(): Command[] {
     id: `step:${s.def.id}`,
     title: `Ir al paso ${s.def.title}`,
     group: 'Flujo',
-    keywords: [s.def.label, s.def.id, 'paso', 'flujo', ...(s.def.categories ?? []), ...(s.def.targets ?? [])],
+    keywords: [s.def.label, s.def.id, 'paso', 'flujo', ...(s.def.short ? [s.def.short] : []), ...(s.def.keywords ?? []), ...(s.def.categories ?? []), ...(s.def.targets ?? [])],
     icon: 'arrow-right',
     detail: s.def.id === active.def.id ? 'abierto' : STEP_STATUS_LABEL[s.status].toLowerCase(),
     run: () => openStep(s),
@@ -74,12 +76,34 @@ function dockCommands(): Command[] {
         id: `dock:${p.id}`,
         title: `Abrir la pestaña ${p.title}`,
         group: 'Paneles',
-        keywords: ['pestana', 'panel', 'dock', p.id],
+        keywords: ['pestana', 'panel', 'dock', p.id, p.title, ...(p.keywords ?? [])],
         icon: p.icon,
         ...(panelVisible(ui, p.id) ? { detail: 'abierta' } : {}),
         run: () => open(p.id),
       }),
     ),
+    {
+      id: 'library:open',
+      title: 'Abrir la biblioteca de herramientas',
+      group: 'Paneles',
+      keywords: ['biblioteca', 'herramientas', 'mas', 'paneles', 'fijar', 'catalogo'],
+      icon: 'grid',
+      run: () => useUi.getState().openLibrary(),
+    },
+    {
+      id: 'plot:center',
+      title: ui.taskSpace === 'analyze' ? 'Volver el gráfico al panel lateral' : 'Abrir el gráfico al centro',
+      group: 'Paneles',
+      keywords: ['centro', 'agrandar', 'analizar', 'crossplot', 'histograma', 'lorenz', 'superficie', 'grafico'],
+      icon: ui.taskSpace === 'analyze' ? 'restore-view' : 'expand-view',
+      enabled: () => !useUi.getState().presenting && (useUi.getState().sideView === 'step' || PLOT_PANEL_IDS.has(useUi.getState().dockTab)),
+      run: () => {
+        const st = useUi.getState();
+        if (st.taskSpace === 'analyze') st.closeCenteredPlot();
+        else if (st.sideView === 'panels' && PLOT_PANEL_IDS.has(st.dockTab)) st.openCenteredPlot({ kind: 'panel', panelId: st.dockTab });
+        else st.openCenteredPlot({ kind: 'step' });
+      },
+    },
     {
       id: 'layout:reading',
       title: useUi.getState().readingMode ? 'Volver a la disposición anterior' : 'Activar lectura amplia del perfil',
@@ -178,6 +202,7 @@ function projectCommands(): Command[] {
   const s = useProject.getState();
   const wells = s.project.wells;
   const demoLoaded = wells.some((w) => w.well.id === DEMO_WELL_ID);
+  const tpDefenseLoaded = wells.some((w) => w.well.id === TP_DEFENSE_WELL_ID);
   return [
     { id: 'project:save', title: 'Guardar el proyecto', group: 'Proyecto', keywords: ['descargar', 'archivo', 'pozo.json'], icon: 'download', shortcut: { key: 's', mod: true }, run: () => void saveProject() },
     { id: 'project:open', title: 'Abrir un proyecto guardado…', group: 'Proyecto', keywords: ['cargar', 'archivo'], icon: 'folder', shortcut: { key: 'o', mod: true }, run: pickProjectFile },
@@ -199,6 +224,24 @@ function projectCommands(): Command[] {
     },
     { id: 'well:load', title: 'Cargar un pozo…', group: 'Pozo', keywords: ['importar', 'excel', 'las', 'csv', 'xlsx', 'abrir'], icon: 'upload', run: () => useUi.getState().set({ loadDialog: {} }) },
     { id: 'well:tp', title: 'Usar los datos del TP', group: 'Pozo', keywords: ['cargar', 'pozo', 'csv', 'perfiles'], icon: 'table', run: () => useUi.getState().set({ loadDialog: { source: 'tp' } }) },
+    {
+      id: 'well:tp-defense',
+      title: tpDefenseLoaded ? 'Ir al pozo del TP (modo defensa)' : 'Modo defensa: cargar el pozo del TP configurado',
+      group: 'Pozo',
+      keywords: ['defensa', 'tp', 'excel', 'presentacion', 'replica', 'demo'],
+      icon: 'present',
+      run: () => {
+        void import('../demo/loadTpDefense')
+          .then(({ loadTpDefenseWell }) => loadTpDefenseWell())
+          .catch((err) =>
+            toast({
+              title: 'No se pudo abrir el modo defensa',
+              description: err instanceof Error ? err.message : String(err),
+              tone: 'error',
+            }),
+          );
+      },
+    },
     {
       id: 'well:demo',
       title: demoLoaded ? 'Ir al pozo de demostración' : 'Cargar el pozo de demostración',
@@ -230,12 +273,26 @@ function viewCommands(): Command[] {
   const theme = getThemePreference();
   const scale = getUiScale();
   const workspace = useUi.getState().workspace;
+  const taskSpace = useUi.getState().taskSpace;
   const themes = [
     { id: 'system', label: 'del sistema', keywords: ['automatico', 'sistema'] },
     { id: 'light', label: 'claro', keywords: ['dia', 'blanco'] },
     { id: 'dark', label: 'oscuro', keywords: ['noche', 'negro'] },
   ] as const;
   return [
+    ...TASK_SPACES.map(
+      (sp): Command => ({
+        id: `space:${sp.id}`,
+        title: `Disposición: ${sp.label}`,
+        group: 'Vista',
+        keywords: ['espacio', 'tarea', 'disposicion', 'layout', sp.id, sp.label.toLowerCase(), sp.short.toLowerCase()],
+        icon: sp.icon,
+        shortcut: { key: sp.digit, alt: true },
+        ...(taskSpace === sp.id ? { detail: 'activa' } : {}),
+        enabled: () => !useUi.getState().presenting,
+        run: () => useUi.getState().setTaskSpace(sp.id),
+      }),
+    ),
     ...themes.map(
       (t): Command => ({
         id: `theme:${t.id}`,

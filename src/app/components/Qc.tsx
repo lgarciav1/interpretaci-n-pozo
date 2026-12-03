@@ -62,7 +62,7 @@ const COLUMNS: Column<CurveQc>[] = [
     key: 'status',
     header: 'Estado',
     render: (c) => (
-      <span className="qc-status">
+      <span className="qc-status" data-status={c.status}>
         <StatusDot tone={QC_STATUS_TONE[c.status]} label={QC_STATUS_LABEL[c.status]} />
         <span aria-hidden="true">{QC_STATUS_LABEL[c.status]}</span>
       </span>

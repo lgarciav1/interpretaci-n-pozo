@@ -37,21 +37,26 @@ import { VisibleRangeProbe } from './views/DefenseHud';
 import { ViewsDialogs } from './views/ViewsPanel';
 import { SelectionActionDialogs } from './selectionActions/SelectionActionDialogs';
 import { LAYOUT_LIMITS, shellSize, shellSizeCss, useUi, type ShellLayout, type ShellPart } from './store/ui';
+import { ANALYZE_VIEWER_LIMITS } from './shell/taskSpaces';
 import './shell/shell.css';
 
 function useShellVars(ref: RefObject<HTMLDivElement | null>): void {
   useLayoutEffect(() => {
-    const apply = (l: ShellLayout) => {
+    const apply = (l: ShellLayout, analyzeWidth: number) => {
       const el = ref.current;
       if (!el) return;
       // Las medidas se guardan en px de Compacto: el CSS las lleva al tamaño de interfaz actual (y a la ventana).
       el.style.setProperty('--shell-left', shellSizeCss('left', l));
       el.style.setProperty('--shell-right', shellSizeCss('right', l));
       el.style.setProperty('--shell-dock', shellSizeCss('dock', l));
+      el.style.setProperty('--shell-analyze-viewer', `calc(${analyzeWidth}px * var(--ui-scale, 1))`);
     };
-    apply(useUi.getState().layout);
+    const init = useUi.getState();
+    apply(init.layout, init.analyzeViewerWidth);
     return useUi.subscribe((s, prev) => {
-      if (s.layout !== prev.layout) apply(s.layout);
+      if (s.layout !== prev.layout || s.analyzeViewerWidth !== prev.analyzeViewerWidth) {
+        apply(s.layout, s.analyzeViewerWidth);
+      }
     });
   }, [ref]);
 }
@@ -119,6 +124,24 @@ function ShellHandle({ kind }: { kind: HandleKind }) {
   );
 }
 
+function AnalyzeHandle() {
+  const value = useUi((s) => s.analyzeViewerWidth);
+  const setAnalyzeViewerWidth = useUi((s) => s.setAnalyzeViewerWidth);
+  const f = useUiScaleFactor();
+  return (
+    <ResizeHandle
+      orientation="vertical"
+      label="Ancho del visor de referencia"
+      value={Math.round(value * f)}
+      min={Math.round(ANALYZE_VIEWER_LIMITS.min * f)}
+      max={Math.round(ANALYZE_VIEWER_LIMITS.max * f)}
+      invert={false}
+      onChange={(v) => setAnalyzeViewerWidth(Math.round((v / f) * 10) / 10)}
+      onToggle={() => useUi.getState().setLayout({ rightCollapsed: true })}
+    />
+  );
+}
+
 function Rail({ side, onExpand }: { side: 'left' | 'right'; onExpand: () => void }) {
   return (
     <div className={`shell-rail shell-rail--${side}`}>
@@ -132,6 +155,7 @@ export function App() {
   useShellVars(ref);
   const readingMode = useUi((s) => s.readingMode);
   const presenting = useUi((s) => s.presenting);
+  const taskSpace = useUi((s) => s.taskSpace);
   const leftCollapsed = useUi((s) => s.readingMode || s.layout.leftCollapsed);
   const rightCollapsed = useUi((s) => s.readingMode || s.layout.rightCollapsed);
   const dockCollapsed = useUi((s) => s.readingMode || s.layout.dockCollapsed);
@@ -152,7 +176,7 @@ export function App() {
     <div className={`shell${readingMode ? ' is-reading' : ''}${presenting ? ' is-presenting' : ''}`} ref={ref}>
       {!presenting && <TopBar />}
       {!readingMode && !presenting && <FlowBar />}
-      <div className="shell-main">
+      <div className="shell-main" data-task-space={presenting ? undefined : taskSpace}>
         {presenting ? null : toolStringOpen ? (
           <>
             <aside className="shell-side shell-side--left shell-side--builder" aria-label="Sarta de perfilaje">
@@ -200,7 +224,7 @@ export function App() {
         {side ? (
           presenting && rightCollapsed ? null : (
             <>
-              {!rightCollapsed && <ShellHandle kind="right" />}
+              {!rightCollapsed && (taskSpace === 'analyze' && !presenting ? <AnalyzeHandle /> : <ShellHandle kind="right" />)}
               <SidePanel />
             </>
           )

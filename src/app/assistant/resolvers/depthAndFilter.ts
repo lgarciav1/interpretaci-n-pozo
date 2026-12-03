@@ -2,15 +2,21 @@
  * Resolvers por profundidad (@ MD, diagnóstico "¿por qué no es pay?", trazabilidad "Origen")
  * y búsqueda booleana sobre curvas conectada con `PlotSelection` (G02 / enlace visor-gráficos).
  */
+import { interpretationRegistry } from '../../../core/engine/cutoffFilters';
+import type { CutoffFilterRule, CutoffFilterStage } from '../../../core/cutoffFilters';
 import { toEngineWell } from '../../../core/engine/engine';
-import { formulaRegistry } from '../../../core/engine/formulas';
 import { traceSample } from '../../../core/engine/provenance';
 import { formulaModuleId } from '../../../core/formulas';
 import { resolveParamsForModule } from '../../../core/module';
+import { DEPTH_MD_KEY, evalFilterRule3Val, isDepthFilterKey } from '../../../core/plots';
+import { selectDataCurves } from '../../../core/preparation/projection';
 import { projectedEngineCurves } from '../../../core/preparation/plan';
+import { convert, getUnit, sameDimension, unitLabel, type UnitId } from '../../../core/units';
 import { sampleThickness } from '../../../core/well';
 import cutoffsModule from '../../../modules/cutoffs';
+import { FILTER_OP_LABELS } from '../../../plots/filters';
 import { maskCount, maskRuns } from '../../../plots/selection';
+import { formatDepthNumber } from '../../../ui/format';
 import { formatReadout, nearestIndex } from '../../../viewer/readout';
 import {
   activeOutputKeyForPort,
@@ -41,6 +47,156 @@ function cutoffsAtZone(context: AssistantContext, zoneId: string | null) {
     permOn: Boolean(raw['permCutoffOn']),
     permMin: Number(raw['permCutoff']),
   };
+}
+
+const STAGE_SHORT: Readonly<Record<CutoffFilterStage, string>> = {
+  sand: 'Arena',
+  res: 'Reservorio',
+  pay: 'Pay',
+};
+
+interface CheckRow {
+  id?: string;
+  label: string;
+  valueText: string;
+  ruleText: string;
+  status: string;
+  tone: 'ok' | 'error' | 'warn';
+  reason?: string;
+}
+
+function toCanonicalValue(
+  raw: number,
+  fromUnit: string | undefined,
+  role: string | null | undefined,
+  reg: AssistantContext['registry'],
+): { value: number; unit: string } {
+  const from = fromUnit ?? 'unitless';
+  const target = role && reg?.roles.has(role) ? reg.roles.unitOf(role) : from;
+  if (!Number.isFinite(raw) || from === target || !getUnit(from) || !getUnit(target) || !sameDimension(from, target)) {
+    return { value: raw, unit: from };
+  }
+  try {
+    return { value: convert(raw, from, target), unit: target };
+  } catch {
+    return { value: raw, unit: from };
+  }
+}
+
+function unitSuffixOf(unit: string): string {
+  if (!unit || unit === 'unitless') return '';
+  return ` ${getUnit(unit) ? unitLabel(unit as UnitId) : unit}`;
+}
+
+function formatCutoffRuleText(rule: CutoffFilterRule, unit: string, isFlag: boolean): string {
+  if (isFlag && (rule.op === 'eq' || rule.op === 'neq')) {
+    const yes = (rule.op === 'eq' && rule.value === 1) || (rule.op === 'neq' && rule.value === 0);
+    return yes ? '= 1 (Sí)' : '= 0 (No)';
+  }
+  const suffix = unitSuffixOf(unit);
+  const fmt = isDepthFilterKey(rule.curve) ? formatDepthNumber : (v: number) => fmtPlain(v, 3);
+  if (rule.op === 'between') {
+    const hi = rule.max ?? rule.value;
+    return `[${fmt(Math.min(rule.value, hi))}, ${fmt(Math.max(rule.value, hi))}]${suffix}`;
+  }
+  return `${FILTER_OP_LABELS[rule.op]} ${fmt(rule.value)}${suffix}`;
+}
+
+function appendCutoffFilterChecks(
+  context: AssistantContext,
+  well: NonNullable<AssistantContext['well']>,
+  zoneId: string | null,
+  idx: number,
+  checks: CheckRow[],
+): void {
+  const rules = context.interpretation?.cutoffFilters;
+  if (!rules?.length) return;
+  const active = rules.filter((r) => r.enabled && (r.zoneId === undefined || r.zoneId === zoneId));
+  if (active.length === 0) return;
+
+  const n = well.depth.values.length;
+  const eligible =
+    context.interpretation && context.registry
+      ? selectDataCurves(well.curves, context.interpretation, context.registry.tools).eligible
+      : well.curves;
+  const eligibleById = new Map(eligible.map((c) => [c.id, c]));
+  const reg = context.registry;
+
+  for (const rule of active) {
+    let label = rule.curve.slice(2);
+    let val = NaN;
+    let unit = 'unitless';
+    let role: string | null = null;
+
+    if (rule.curve === DEPTH_MD_KEY) {
+      label = 'MD';
+      val = well.depth.values[idx]!;
+      unit = 'm';
+    } else if (rule.curve.startsWith('m:')) {
+      const id = rule.curve.slice(2);
+      const rawCurve = well.curves.find((c) => c.id === id);
+      if (rawCurve) label = rawCurve.mnemonic;
+      const eligibleCurve = eligibleById.get(id);
+      if (eligibleCurve && eligibleCurve.data.length === n) {
+        role = eligibleCurve.role;
+        const conv = toCanonicalValue(eligibleCurve.data[idx]!, eligibleCurve.unit, role, reg);
+        val = conv.value;
+        unit = conv.unit;
+      } else if (rawCurve?.role) {
+        role = rawCurve.role;
+      }
+    } else {
+      role = rule.curve.slice(2);
+      label = role;
+      const src = context.result?.sources?.[role];
+      if (src?.kind !== 'curve' || eligibleById.has(src.curveId)) {
+        const series = resolveCurveSeries(context, rule.curve);
+        if (series) {
+          label = series.key;
+          const conv = toCanonicalValue(series.data[idx]!, series.unit, role, reg);
+          val = conv.value;
+          unit = conv.unit;
+        }
+      }
+    }
+
+    const isFlag = !!role && reg?.roles.get(role)?.family === 'flag';
+    const ruleText = formatCutoffRuleText(rule, unit, isFlag);
+    const stageText = STAGE_SHORT[rule.stage];
+    const fmtScalar = isDepthFilterKey(rule.curve) ? formatDepthNumber : formatReadout;
+    const valueText = Number.isFinite(val) ? `${fmtScalar(val)}${isFlag ? '' : unitSuffixOf(unit)}` : 'sin dato';
+    const eval3 = evalFilterRule3Val(val, rule);
+    if (eval3 === 1) {
+      checks.push({
+        id: `chk-cf-${rule.id}`,
+        label: `${stageText} · ${label}`,
+        valueText,
+        ruleText,
+        status: 'Pasa',
+        tone: 'ok',
+      });
+    } else if (eval3 === 0) {
+      checks.push({
+        id: `chk-cf-${rule.id}`,
+        label: `${stageText} · ${label}`,
+        valueText,
+        ruleText,
+        status: 'Rechaza',
+        tone: 'error',
+        reason: `Filtro ${stageText.toLowerCase()} (${label}: ${valueText} no cumple ${ruleText})`,
+      });
+    } else {
+      checks.push({
+        id: `chk-cf-${rule.id}`,
+        label: `${stageText} · ${label}`,
+        valueText: 'sin dato',
+        ruleText,
+        status: 'Sin dato',
+        tone: 'warn',
+        reason: `falta ${label} (${stageText.toLowerCase()})`,
+      });
+    }
+  }
 }
 
 function zoneAtDepth(zones: readonly ContextZone[], depth: number): ContextZone | undefined {
@@ -91,10 +247,14 @@ function provenanceAtDepth(
       ? projectedEngineCurves(toEngineWell(rawWell), result.preparation.plan, result.preparation.artifacts)
       : rawWell.curves);
   const formulas = context.interpretation?.formulas;
-  const needsFormulaReg = formulas?.length && context.interpretation && formulas.some((f) => !baseReg.get(formulaModuleId(f.mnemonic)));
+  const cutoffFilters = context.interpretation?.cutoffFilters;
+  const needsFormulaReg = !!formulas?.length && formulas.some((f) => !baseReg.get(formulaModuleId(f.mnemonic)));
+  const hasActiveFilters = !!cutoffFilters?.some((r) => r.enabled);
+  const cutoffsMod = baseReg.get('cutoffs');
+  const needsCutoffReg = hasActiveFilters && (!cutoffsMod || !Object.keys(cutoffsMod.inputs).some((k) => k.startsWith('cf_')));
   const activeReg =
-    needsFormulaReg
-      ? formulaRegistry(baseReg, curves, context.interpretation!, []).registry
+    (needsFormulaReg || needsCutoffReg) && context.interpretation
+      ? interpretationRegistry(baseReg, curves, context.interpretation, []).registry
       : baseReg;
 
   const outcome = traceSample(result, activeReg, curves, idx, outputKey);
@@ -216,16 +376,7 @@ export function depthAnswer(context: AssistantContext, intent: Extract<Intent, {
   const wash = valAt(washS);
   const cuts = cutoffsAtZone(context, zone?.id ?? null);
 
-  interface CheckRow {
-    label: string;
-    valueText: string;
-    ruleText: string;
-    status: string;
-    tone: 'ok' | 'error' | 'warn';
-    reason?: string;
-  }
-
-  const checks: CheckRow[] = [];
+  const checks: (CheckRow & { id?: string })[] = [];
   if (!vshS || !Number.isFinite(vsh)) {
     checks.push({ label: 'Vsh', valueText: 'sin dato', ruleText: `≤ ${fmtPlain(cuts.vshMax, 3)}`, status: 'Sin dato', tone: 'warn', reason: 'falta Vsh' });
   } else {
@@ -283,11 +434,12 @@ export function depthAnswer(context: AssistantContext, intent: Extract<Intent, {
       ...(!ok ? { reason: `Sw (${fmtPlain(sw, 3)}) > máx. (${fmtPlain(cuts.swMax, 3)})` } : {}),
     });
   }
+  appendCutoffFilterChecks(context, well, zone?.id ?? null, idx, checks);
 
   const fails = checks.filter((c) => c.tone === 'error').map((c) => c.reason!);
   const missing = checks.filter((c) => c.tone === 'warn').map((c) => c.reason!);
   const isPay = Number.isFinite(netPay) ? netPay >= 0.5 : fails.length === 0 && missing.length === 0;
-  const isRes = Number.isFinite(netRes) ? netRes >= 0.5 : fails.filter((r) => !r.startsWith('Sw')).length === 0;
+  const isRes = Number.isFinite(netRes) ? netRes >= 0.5 : fails.filter((r) => !r.startsWith('Sw') && !r.startsWith('Filtro pay')).length === 0;
   const washNote = Number.isFinite(wash) && wash >= 0.5 ? ' Hay indicador de derrumbe activo en esta muestra.' : '';
 
   const headline =
@@ -310,7 +462,7 @@ export function depthAnswer(context: AssistantContext, intent: Extract<Intent, {
   ];
 
   const rows: AssistantTableRow[] = checks.map((c) => ({
-    id: `chk-${c.label}`,
+    id: c.id ?? `chk-${c.label}`,
     cells: [
       { text: c.label },
       { text: c.valueText, numeric: true },
@@ -345,9 +497,14 @@ export function depthAnswer(context: AssistantContext, intent: Extract<Intent, {
 }
 
 function formatCondExpr(cond: FilterCondition): string {
-  const f1 = fmtPlain(cond.value, 3);
-  if (cond.op === 'between') return `${cond.curve} en [${f1}, ${fmtPlain(cond.valueMax, 3)}]`;
-  return `${cond.curve} ${cond.op} ${f1}`;
+  const isDepth = isDepthFilterKey(cond.curve);
+  const name = isDepth ? cond.curve.slice(2) : cond.curve;
+  const f1 = isDepth ? formatDepthNumber(cond.value) : fmtPlain(cond.value, 3);
+  if (cond.op === 'between') {
+    const f2 = isDepth ? formatDepthNumber(cond.valueMax ?? cond.value) : fmtPlain(cond.valueMax, 3);
+    return `${name} en [${f1}, ${f2}]`;
+  }
+  return `${name} ${cond.op} ${f1}`;
 }
 
 function evalCond(v: number, c: FilterCondition): boolean {
@@ -418,7 +575,10 @@ export function filterSelectAnswer(
           if (v > max) max = v;
         }
       }
-      return `${r.cond.curve} ∈ [${fmtPlain(min, 3)}, ${fmtPlain(max, 3)}] ${r.series!.unit}`;
+      const isDepth = isDepthFilterKey(r.cond.curve);
+      const name = isDepth ? r.cond.curve.slice(2) : r.cond.curve;
+      const fmtVal = isDepth ? formatDepthNumber : (x: number) => fmtPlain(x, 3);
+      return `${name} ∈ [${fmtVal(min)}, ${fmtVal(max)}] ${r.series!.unit}`;
     });
     return textAnswer(
       `Ninguna muestra${zone ? ` en la zona ${zone.name}` : ''} cumple ${labelExpr}. Rangos observados: ${stats.join('; ')}.`,

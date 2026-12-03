@@ -258,7 +258,7 @@ export function traceSample(result: TraceRunResult, registry: Registry, curves: 
     }
     // Igual que `Engine.curveIn`: la curva llega en la unidad canónica del rol del puerto.
     const raw = index < curve.data.length ? curve.data[index]! : NaN;
-    const to = spec.kind === 'curve' && !pinned ? registry.roles.unitOf(spec.role) : curve.unit;
+    const to = spec.kind === 'curve' && (!pinned || spec.canonical) ? registry.roles.unitOf(spec.role) : curve.unit;
     let value = raw;
     let unknownUnit = false;
     if (curve.unit !== to) {

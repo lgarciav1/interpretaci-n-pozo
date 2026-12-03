@@ -98,18 +98,18 @@ Tamaño: **C** chico, **M** mediano, **G** grande. Rol según la tabla de `CLAUD
 
 | Orden | ID | Función | Resuelve | Tam. | Rol autor | ADR | Estado |
 |---|---|---|---|---|---|---|---|
-| 1 | U01 | Tokens «Instrumento» y `--radius-pill` | A3 | M | arquitecto | sí | pendiente |
-| 2 | U02 | Barra de flujo sobria | A4 | M | desarrollador-ui | no | pendiente |
-| 3 | U03 | Inicio sobrio y entrada directa | A1, A2 | M | desarrollador-ui | no | pendiente |
-| 4 | U04 | Nombres coherentes y sin jerga | B3, B5 | C | desarrollador-ui | no | pendiente |
-| 5 | I01 | Biblioteca de herramientas (reemplaza «Más») | B2 | M | desarrollador-ui | sí | pendiente |
+| 1 | U01 | Tokens «Instrumento» y `--radius-pill` | A3 | M | arquitecto | sí | hecha ([ADR 0100](decisiones/0100-instrumento-tokens-ui.md)) |
+| 2 | U02 | Barra de flujo sobria | A4 | M | desarrollador-ui | no | hecha |
+| 3 | U03 | Inicio sobrio y entrada directa | A1, A2 | M | desarrollador-ui | no | hecha |
+| 4 | U04 | Nombres coherentes y sin jerga | B3, B5 | C | desarrollador-ui | no | hecha |
+| 5 | I01 | Biblioteca de herramientas (reemplaza «Más») | B2 | M | desarrollador-ui | sí | hecha ([ADR 0101](decisiones/0101-biblioteca-de-herramientas.md)) |
 | — | — | **Línea de corte para la entrega** | — | — | — | — | — |
-| 6 | U05 | Densidad profesional | A5, C3 | M | arquitecto | no | pendiente |
-| 7 | I02 | Espacios por tarea (layouts) | B1 | G | arquitecto | sí | pendiente |
-| 8 | I03 | Gráficos al centro | B1 | M | arquitecto | no | pendiente |
-| 9 | I04 | Acciones del visor a la vista | B4 | M | desarrollador-ui | no | pendiente |
-| 10 | U06 | Pulido de carga y QC | C1, C2 | C | desarrollador-ui | no | pendiente |
-| 11 | I05 | Cabina de defensa | defensa oral | M | arquitecto | no | pendiente |
+| 6 | U05 | Densidad profesional | A5, C3 | M | arquitecto | no | hecha |
+| 7 | I02 | Espacios por tarea (layouts) | B1 | G | arquitecto | sí | hecha ([ADR 0102](decisiones/0102-espacios-por-tarea.md)) |
+| 8 | I03 | Gráficos al centro | B1 | M | arquitecto | no | hecha |
+| 9 | I04 | Acciones del visor a la vista | B4 | M | desarrollador-ui | no | hecha |
+| 10 | U06 | Pulido de carga y QC | C1, C2 | C | desarrollador-ui | no | hecha |
+| 11 | I05 | Cabina de defensa | defensa oral | M | arquitecto | no | hecha |
 
 Dentro de la cola el orden es el de la tabla: U01 cambia los tokens que heredan todas las demás. Si una función compite con un módulo obligatorio del profesor, gana el módulo (CLAUDE.md).
 

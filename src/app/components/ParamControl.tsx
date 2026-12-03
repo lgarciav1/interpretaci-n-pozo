@@ -3,11 +3,11 @@
  * interruptor, con su ayuda en un tooltip. En modo zona muestra el valor efectivo y si es un override de esa zona.
  * Los parámetros compartidos llevan una insignia con los módulos que los usan.
  */
-import { useId, useRef } from 'react';
+import { useId, useRef, type ReactNode } from 'react';
 import { makeId } from '../../core/state/project';
 import type { ParamSpec, ParamValue } from '../../core/params';
 import { unitLabel } from '../../core/units';
-import { Badge, Field, Select, SliderField, Switch, Tooltip, formatParamValue } from '../../ui';
+import { Badge, Field, NumberField, Select, Slider, Switch, Tooltip, formatParamValue } from '../../ui';
 
 export interface ParamControlProps {
   name: string;
@@ -30,6 +30,63 @@ export function ParamControl({ name, spec, value, overridden, editable, onChange
   const id = useId();
   // Gesto del slider (docs/decisiones/0015): del botón apretado al soltado, aunque se pause, es un solo paso de deshacer.
   const gesture = useRef<string | null>(null);
+  const tooltip = editable ? spec.tooltip : `${spec.tooltip ? `${spec.tooltip} ` : ''}Es único para todo el pozo: editalo en «Global».`;
+
+  let numberControl: ReactNode = null;
+  let body;
+  switch (spec.type) {
+    case 'number': {
+      const unit = spec.unit && spec.unit !== 'unitless' ? unitLabel(spec.unit) : undefined;
+      const emit = (v: number) => (gesture.current ? onChange(v, { group: gesture.current }) : onChange(v));
+      numberControl = (
+        <span className="param__num">
+          <NumberField
+            value={value as number}
+            onChange={emit}
+            min={spec.min}
+            max={spec.max}
+            {...(spec.step !== undefined ? { step: spec.step } : {})}
+            scale={spec.scale ?? 'linear'}
+            unit={unit}
+            disabled={!editable}
+            width={88}
+            size="sm"
+            aria-label={`${spec.label} (número)`}
+          />
+        </span>
+      );
+      body = (
+        <Slider
+          id={id}
+          name={name}
+          aria-label={spec.label}
+          value={value as number}
+          min={spec.min}
+          max={spec.max}
+          {...(spec.step !== undefined ? { step: spec.step } : {})}
+          scale={spec.scale ?? 'linear'}
+          disabled={!editable}
+          mark={{ value: spec.default, label: `Por defecto: ${formatParamValue(spec.default, spec)}` }}
+          formatValue={(v) => `${formatParamValue(v, spec)}${unit ? ` ${unit}` : ''}`}
+          onGestureStart={() => {
+            gesture.current = makeId('param');
+          }}
+          onCommit={() => {
+            gesture.current = null;
+          }}
+          onChange={emit}
+        />
+      );
+      break;
+    }
+    case 'enum':
+      body = <Select id={id} name={name} block value={value as string} disabled={!editable} onChange={onChange} options={spec.options} />;
+      break;
+    case 'boolean':
+      body = <Switch id={id} name={name} checked={value as boolean} disabled={!editable} onChange={onChange} label={value ? 'Sí' : 'No'} />;
+      break;
+  }
+
   const aside = (
     <>
       {spec.shared && (
@@ -47,46 +104,9 @@ export function ParamControl({ name, spec, value, overridden, editable, onChange
           {resetLabel ?? 'restablecer'}
         </button>
       )}
+      {numberControl}
     </>
   );
-  const tooltip = editable ? spec.tooltip : `${spec.tooltip ? `${spec.tooltip} ` : ''}Es único para todo el pozo: editalo en «Global».`;
-
-  let body;
-  switch (spec.type) {
-    case 'number': {
-      const unit = spec.unit && spec.unit !== 'unitless' ? unitLabel(spec.unit) : undefined;
-      body = (
-        <SliderField
-          id={id}
-          name={name}
-          aria-label={spec.label}
-          value={value as number}
-          min={spec.min}
-          max={spec.max}
-          {...(spec.step !== undefined ? { step: spec.step } : {})}
-          scale={spec.scale ?? 'linear'}
-          disabled={!editable}
-          unit={unit}
-          mark={{ value: spec.default, label: `Por defecto: ${formatParamValue(spec.default, spec)}` }}
-          formatValue={(v) => `${formatParamValue(v, spec)}${unit ? ` ${unit}` : ''}`}
-          onGestureStart={() => {
-            gesture.current = makeId('param');
-          }}
-          onCommit={() => {
-            gesture.current = null;
-          }}
-          onChange={(v) => (gesture.current ? onChange(v, { group: gesture.current }) : onChange(v))}
-        />
-      );
-      break;
-    }
-    case 'enum':
-      body = <Select id={id} name={name} block value={value as string} disabled={!editable} onChange={onChange} options={spec.options} />;
-      break;
-    case 'boolean':
-      body = <Switch id={id} name={name} checked={value as boolean} disabled={!editable} onChange={onChange} label={value ? 'Sí' : 'No'} />;
-      break;
-  }
 
   return (
     <Field className="param" label={spec.label} htmlFor={id} tooltip={tooltip} aside={aside} disabled={!editable}>

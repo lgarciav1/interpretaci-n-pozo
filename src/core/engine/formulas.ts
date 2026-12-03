@@ -21,6 +21,9 @@ export function formulaRegistry(
     else byMnemonic.set(key, [curve]);
   }
 
+  const BUILTIN_DEPTH_REFS = new Set(['@MD', '@DEPTH']);
+  const ALIAS_DEPTH_REFS = new Set(['MD', 'DEPTH']);
+
   const usable = formulas.filter(({ mnemonic }) => {
     const moduleId = formulaModuleId(mnemonic);
     if (!base.roles.has(mnemonic) && !base.ports.has(mnemonic) && !base.get(moduleId) && !base.getPanel(moduleId) &&
@@ -34,10 +37,19 @@ export function formulaRegistry(
     const parsed = parseFormula(expression);
     const inputs: Record<string, CurveInputSpec> = {};
     const keys = new Map<string, string>();
+    const depthRefs = new Set<string>();
     for (const [i, ref] of parsed.references.entries()) {
+      if (BUILTIN_DEPTH_REFS.has(ref)) {
+        depthRefs.add(ref);
+        continue;
+      }
       const key = `ref${i}`;
       const role = ref.replace(/^@/, '');
       const matches = ref.startsWith('@') ? [] : byMnemonic.get(ref) ?? [];
+      if (!ref.startsWith('@') && ALIAS_DEPTH_REFS.has(ref) && matches.length === 0 && !base.roles.has(role) && !registered.has(role)) {
+        depthRefs.add(ref);
+        continue;
+      }
       const message = matches.length > 1 ? `La referencia ${ref} es ambigua. Usá @ROL para indicar un rol.`
         : !matches.length && !base.roles.has(role) && !registered.has(role) ? `No existe la referencia ${ref}.`
         : null;
@@ -48,7 +60,7 @@ export function formulaRegistry(
       inputs[key] = matches.length ? { ...input.curve(mnemonic, { label: ref }), curveId: matches[0]!.id } : input.curve(role);
       keys.set(ref, key);
     }
-    if (keys.size !== parsed.references.length) return null;
+    if (keys.size + depthRefs.size !== parsed.references.length) return null;
     expressions.set(id, expression);
     return defineModule({
       id, name: mnemonic, category: 'formulas', categoryLabel: 'Curvas por fórmula',
@@ -58,7 +70,7 @@ export function formulaRegistry(
       compute(ctx) {
         const data = new Float64Array(ctx.n);
         let index = 0;
-        const sample = (ref: string) => ctx.inputs[keys.get(ref)!]?.[index];
+        const sample = (ref: string) => (depthRefs.has(ref) ? ctx.depth[index] : ctx.inputs[keys.get(ref)!]?.[index]);
         for (; index < ctx.n; index++) data[index] = parsed.evaluate(sample);
         return { curve: data };
       },

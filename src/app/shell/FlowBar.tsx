@@ -11,11 +11,11 @@ export function FlowBar() {
   const freeModule = useUi((s) => s.activeStepId === FREE_MODULE_VIEW);
   // Con los paneles al costado y un panel a la vista (Crossplot, Resumen…), ningún paso está abierto: la barra no
   // marca uno como activo (docs/decisiones/0069). Elegir un paso vuelve a su vista.
-  const panelShown = useUi((s) => s.layout.panels === 'side' && s.sideView === 'panels' && !s.layout.rightCollapsed);
+  const panelShown = useUi((s) => s.layout.panels === 'side' && s.sideView !== 'step' && !s.layout.rightCollapsed);
   const { computed, reviewed, total } = flowProgress(states);
   const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-  const counter = `${plural(computed, 'calculado', 'calculados')} · ${plural(reviewed, 'revisado', 'revisados')}`;
-  const counterLong = `${plural(computed, 'paso calculado', 'pasos calculados')} y ${plural(reviewed, 'revisado', 'revisados')}, de ${total}`;
+  const counter = `${reviewed} de ${total} ${reviewed === 1 ? 'revisado' : 'revisados'}`;
+  const counterLong = `${counter} (${plural(computed, 'paso calculado', 'pasos calculados')}). Revisado: cambiaste algo o lo marcaste a mano.`;
   return (
     <div className="shell-flowbar">
       <Stepper
@@ -27,6 +27,7 @@ export function FlowBar() {
           status: s.status,
           // «Revisado» solo importa donde hay resultado o marca: pendiente, sin módulos o bloqueado se ven como siempre.
           ...(s.status === 'done' || s.status === 'partial' || s.status === 'skipped' ? { reviewed: s.reviewed } : {}),
+          warning: s.hasWarnings,
           hint: (
             <>
               <strong>{s.def.title}</strong> · {STEP_STATUS_LABEL[s.status].toLowerCase()}
@@ -45,6 +46,12 @@ export function FlowBar() {
                   </>
                 )
               )}
+              {s.hasWarnings && (
+                <>
+                  <br />
+                  Tiene avisos vigentes.
+                </>
+              )}
             </>
           ),
         }))}
@@ -52,16 +59,15 @@ export function FlowBar() {
         suggestedId={suggested?.def.id ?? null}
         onSelect={(id) => openStep(states.find((s) => s.def.id === id)!)}
       />
-      <Tooltip content={`${counterLong}. Calculado: tiene resultado. Revisado: cambiaste algo o lo marcaste a mano.`} placement="bottom" align="end" describe={false}>
-        <div className="shell-flowbar__progress" role="group" tabIndex={0} aria-label={`${counterLong}. Calculado: tiene resultado. Revisado: cambiaste algo o lo marcaste a mano.`}>
+      <Tooltip content={counterLong} placement="bottom" align="end" describe={false}>
+        <div className="shell-flowbar__progress" role="group" tabIndex={0} aria-label={counterLong}>
           <span className="shell-flowbar__count shell-flowbar__count--long num" aria-hidden="true">
             {counter}
           </span>
           <span className="shell-flowbar__count shell-flowbar__count--short num" aria-hidden="true">
-            {computed} · {reviewed} rev.
+            {reviewed}/{total} rev.
           </span>
           <span className="shell-progress" aria-hidden="true">
-            <span className="shell-progress__computed" style={{ width: `${(Math.max(computed, reviewed) / total) * 100}%` }} />
             <span className="shell-progress__reviewed" style={{ width: `${(reviewed / total) * 100}%` }} />
           </span>
         </div>

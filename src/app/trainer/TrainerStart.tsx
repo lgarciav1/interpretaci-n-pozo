@@ -13,7 +13,7 @@ export function TrainerStart({ disabled }: { disabled: boolean }) {
   const valid = seed === undefined || (/^\d+$/.test(seedText) && seed <= 0xffffffff);
 
   return <>
-    <Button variant="ghost" onClick={() => setOpen(true)} disabled={disabled}>Entrenador</Button>
+    <Button variant="ghost" size="sm" icon="activity" onClick={() => setOpen(true)} disabled={disabled}>Entrenador</Button>
     <Dialog open={open} onClose={() => setOpen(false)} title="Entrenador" size="sm">
       <form className="trainer-start" onSubmit={event => {
         event.preventDefault();

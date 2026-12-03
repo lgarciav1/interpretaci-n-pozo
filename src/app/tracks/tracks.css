@@ -146,14 +146,14 @@
   max-width: 100%;
   overflow: hidden;
   padding: 0 calc(5px * var(--ui-scale));
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-pill);
   background: var(--color-accent-soft);
   color: var(--color-accent-text);
   font-size: calc(10px * var(--ui-scale));
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.tb-tag { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; padding: 0 calc(5px * var(--ui-scale)); border-radius: var(--radius-full); background: var(--color-surface-active); color: var(--color-text-muted); font-size: calc(10px * var(--ui-scale)); font-weight: var(--weight-medium); white-space: nowrap; }
+.tb-tag { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; padding: 0 calc(5px * var(--ui-scale)); border-radius: var(--radius-pill); background: var(--color-surface-active); color: var(--color-text-muted); font-size: calc(10px * var(--ui-scale)); font-weight: var(--weight-medium); white-space: nowrap; }
 .tb-tag--computed { background: var(--color-accent-soft); color: var(--color-accent-text); }
 
 /* Botón de plantillas en la barra del visor */

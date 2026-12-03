@@ -35,6 +35,15 @@ export function formatNumber(v: number | null | undefined, opts: FormatOptions =
   return formatter({ minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: grouping }).format(v);
 }
 
+/** Formatea una profundidad en metros sin separador de miles y con 0–2 decimales según precisión real. */
+export function formatDepthNumber(v: number): string {
+  if (!Number.isFinite(v)) return '—';
+  const r = Math.round(v * 100) / 100;
+  const digits =
+    Math.abs(r - Math.round(r)) <= 1e-9 ? 0 : Math.abs(r * 10 - Math.round(r * 10)) <= 1e-8 ? 1 : 2;
+  return formatNumber(r, { digits, grouping: false });
+}
+
 /** Cantidad de decimales que implica un paso (0,01 → 2; 0,5 → 1; 5 → 0). */
 export function decimalsForStep(step: number | undefined): number {
   if (!step || !Number.isFinite(step) || step >= 1) return 0;

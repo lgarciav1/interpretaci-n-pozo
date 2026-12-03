@@ -25,6 +25,7 @@ import { registry } from '../../modules';
 import { Badge, Button, Callout, DataTable, Dialog, Field, FileDrop, Icon, Section, Select, Spinner, TextField, Tooltip, WizardSteps, type Column, type SelectOption, type Tone } from '../../ui';
 import { useProject } from '../store/project';
 import { computeQc, setWellQc } from '../store/qc';
+import { closeHome } from '../home/actions';
 import { BoreholeSummary, QcCounts, QcCurveTable } from './Qc';
 import './load-well.css';
 
@@ -179,6 +180,7 @@ export function LoadWellDialog({ onClose, initialSource }: { onClose: () => void
     // El último paso del asistente es el control de calidad: el paso "Revisar calidad" queda revisado.
     commit(`Cargar ${well.name}`, (p) => setStepMark(setActiveWell(addWell(p, well, result.zones), well.id), well.id, 'qc', 'done'));
     onClose();
+    closeHome();
   };
 
   const unitOptions = (m: ColumnMapping): UnitId[] => {

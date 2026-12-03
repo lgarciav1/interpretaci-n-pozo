@@ -23,6 +23,8 @@ describe('tokens', () => {
     expect(css).toContain('--dur-fast: 120ms;');
     expect(css).toContain('--weight-semibold: 600;');
     expect(css).toContain('--space-0: 0;');
+    expect(css).toContain('--radius-pill: 6px;');
+    expect(BASE_TOKENS.radius.pill).toBe(6);
     expect(css).toContain(`--viewer-track-bg: ${THEMES.dark.viewer.trackBg};`);
     expect(css).toMatch(/\[data-theme="dark"\] \{[^}]*color-scheme: dark;/);
     expect(css).toMatch(/prefers-reduced-motion: reduce[\s\S]*--dur-base: 0ms;/);
@@ -51,14 +53,32 @@ describe('tokens', () => {
     expect(Object.keys(CSS_FILES).length).toBeGreaterThan(8);
   });
 
-  it('contraste de texto: principal ≥ 7, secundario ≥ 4,5 y acento como texto ≥ 4,5 en ambos temas', () => {
+  it('contraste de texto: principal ≥ 7, secundario ≥ 4,5, acento ≥ 4,5 y foco ≥ 3 en ambos temas', () => {
     for (const t of Object.values(THEMES)) {
       expect(contrastRatio(t.color.text, t.color.surface), t.name).toBeGreaterThanOrEqual(7);
       expect(contrastRatio(t.color.textMuted, t.color.surface), t.name).toBeGreaterThanOrEqual(4.5);
       expect(contrastRatio(t.color.textMuted, t.color.bg), t.name).toBeGreaterThanOrEqual(4.5);
       expect(contrastRatio(t.color.accentText, t.color.surface), t.name).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(t.color.accentText, t.color.bg), t.name).toBeGreaterThanOrEqual(4.5);
       expect(contrastRatio(t.color.textOnAccent, t.color.accent), t.name).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(t.color.textOnAccent, t.color.accentHover), `${t.name} hover`).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(t.color.textOnAccent, t.color.accentActive), `${t.name} active`).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(t.color.focus, t.color.surface), `${t.name} focus`).toBeGreaterThanOrEqual(3);
       for (const k of ['okText', 'warnText', 'errorText', 'infoText'] as const) expect(contrastRatio(t.color[k], t.color.surface), `${t.name} ${k}`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('el acento violeta anterior no queda en CSS ni en los tokens de tema (U01)', () => {
+    const oldAccent = /#4f55d8|#5e64e6|#a5aaff|rgba\(110,\s*118,\s*255/i;
+    for (const [file, css] of Object.entries(CSS_FILES)) {
+      expect(css, file).not.toMatch(oldAccent);
+    }
+    for (const t of Object.values(THEMES)) {
+      for (const group of ['color', 'viewer', 'scene'] as const) {
+        for (const [k, v] of Object.entries(t[group])) {
+          expect(String(v), `${t.name}.${group}.${k}`).not.toMatch(oldAccent);
+        }
+      }
     }
   });
 
@@ -73,6 +93,8 @@ describe('tokens', () => {
     const inc = (o: Record<string, number>) => Object.values(o).every((v, i, a) => i === 0 || v > a[i - 1]!);
     expect(inc(BASE_TOKENS.text)).toBe(true);
     expect(inc(BASE_TOKENS.z)).toBe(true);
+    const r = BASE_TOKENS.radius;
+    expect(inc({ xs: r.xs, sm: r.sm, md: r.md, lg: r.lg, xl: r.xl, full: r.full })).toBe(true);
     // Espaciado: la clave es el múltiplo de 4 px ('2-5' = 2,5 × 4 = 10 px).
     for (const [k, v] of Object.entries(BASE_TOKENS.space)) expect(v, k).toBe(Number(k.replace('-', '.')) * 4);
   });

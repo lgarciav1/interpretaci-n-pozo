@@ -4,9 +4,11 @@
  * profundidad de un conjunto de muestras (para marcarlos en el visor).
  */
 import type { SourceRef } from '../core/interpretation';
+import { DEPTH_MD_KEY, DEPTH_TVDSS_KEY } from '../core/plots';
 import type { HiddenCurve } from '../core/toolString';
 import { unitLabel, type UnitId } from '../core/units';
 import { layoutZones, type Zone } from '../core/well';
+import { wellTvdss } from '../viewer/depthColumns';
 import { curveSeriesProvider, type SeriesContext } from './trend/series';
 
 export interface PlotCurve {
@@ -64,6 +66,44 @@ export function hiddenCurveOfRole(ctx: Pick<SeriesContext, 'hidden'>, role: stri
 /** Curva de una clave, o null si ya no existe (curva borrada, rol sin fuente todavía). */
 export function resolvePlotCurve(ctx: SeriesContext, key: string | null): PlotCurve | null {
   if (!key) return null;
+  if (key === DEPTH_MD_KEY) {
+    const d = ctx.well.depth.values;
+    if (d.length === 0) return null;
+    return {
+      key,
+      short: 'MD',
+      label: 'MD · Profundidad medida',
+      role: null,
+      unit: 'm',
+      unitText: 'm',
+      data: d,
+      scale: 'linear',
+      typical: { min: d[0]!, max: d[d.length - 1]! },
+    };
+  }
+  if (key === DEPTH_TVDSS_KEY) {
+    const tvdss = wellTvdss(ctx.well);
+    if (!tvdss || tvdss.length !== ctx.well.depth.values.length) return null;
+    let min = Infinity;
+    let max = -Infinity;
+    for (let i = 0; i < tvdss.length; i++) {
+      const v = tvdss[i]!;
+      if (!Number.isFinite(v)) continue;
+      if (v < min) min = v;
+      if (v > max) max = v;
+    }
+    return {
+      key,
+      short: 'TVDSS',
+      label: 'TVDSS · Profundidad vertical (b.n.m.)',
+      role: null,
+      unit: 'm',
+      unitText: 'm',
+      data: tvdss,
+      scale: 'linear',
+      ...(min < max ? { typical: { min, max } } : {}),
+    };
+  }
   const s = curveSeriesProvider.resolve(ctx, key);
   if (!s || !(s.y instanceof Float64Array)) return null;
   const role = roleOfKey(ctx, key);
