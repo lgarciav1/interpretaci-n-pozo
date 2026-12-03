@@ -33,6 +33,8 @@ export interface ViewsUiState {
   renaming: { id: string; name: string } | null;
   /** Modo defensa (null = no se está presentando). */
   defense: DefenseState | null;
+  /** Cabina de defensa: indicadores por zona ocultos para mostrar las curvas sin nada encima (tecla «I»). */
+  kpisHidden: boolean;
   set(patch: Partial<Omit<ViewsUiState, 'set'>>): void;
 }
 
@@ -40,6 +42,7 @@ export const useViewsUi = create<ViewsUiState>()((set) => ({
   saving: false,
   renaming: null,
   defense: null,
+  kpisHidden: false,
   set: (patch) => set(patch),
 }));
 

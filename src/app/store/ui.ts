@@ -277,6 +277,25 @@ function snapshotSpaceMemory(s: Pick<UiStore, 'taskSpace' | 'layout' | 'analyzeV
 }
 
 const initialTaskSpaces = loadTaskSpaceMap();
+
+/**
+ * Puro: la disposición con la que arranca un espacio, igual que al elegirlo con `setTaskSpace` (ADR 0102). La app abre
+ * en «Interpretar»: sin esto la columna del pozo seguía la regla de ancho de ventana y el primer cambio de espacio
+ * guardaba esa disposición como la de «Interpretar», que nunca llegaba a plegar la columna.
+ */
+export function layoutForSpace(base: ShellLayout, space: TaskSpaceId, stored: TaskSpaceMap): ShellLayout {
+  const mem: TaskSpaceMemory = { ...defaultMemoryFor(space), ...stored[space] };
+  return {
+    ...base,
+    ...(typeof mem.leftWidth === 'number' ? { leftWidth: mem.leftWidth } : {}),
+    ...(typeof mem.rightWidth === 'number' ? { rightWidth: mem.rightWidth } : {}),
+    ...(typeof mem.leftAuto === 'boolean' ? { leftAuto: mem.leftAuto } : {}),
+    ...(typeof mem.rightAuto === 'boolean' ? { rightAuto: mem.rightAuto } : {}),
+    ...(typeof mem.leftCollapsed === 'boolean' ? { leftCollapsed: mem.leftCollapsed } : {}),
+    ...(typeof mem.rightCollapsed === 'boolean' ? { rightCollapsed: mem.rightCollapsed } : {}),
+  };
+}
+
 const initialAnalyzeWidth = clampAnalyzeViewerWidth(initialTaskSpaces.analyze?.analyzeViewerWidth ?? ANALYZE_VIEWER_LIMITS.default);
 
 export const useUi = create<UiStore>()((set, get) => ({
@@ -305,7 +324,7 @@ export const useUi = create<UiStore>()((set, get) => ({
   analyzeViewerWidth: initialAnalyzeWidth,
   assistantModeRequest: null,
   centeredReturnSpace: null,
-  layout: loadLayout(),
+  layout: layoutForSpace(loadLayout(), 'interpret', initialTaskSpaces),
   set: (patch) => set((s) => ({
     ...patch,
     // Abrir un editor o un paso debe recuperar sus paneles antes de trabajar.

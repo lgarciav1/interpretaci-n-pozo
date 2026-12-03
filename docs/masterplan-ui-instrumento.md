@@ -244,3 +244,18 @@ Estas funciones son las que hacen que la app se sienta más moderna que el softw
 - **Regresiones visuales:** U01 toca 92 usos de radio. El revisor compara capturas de las pantallas de la sección 2 antes y después.
 - **Recorridos automáticos:** U03 e I02 cambian la navegación que usan `scripts/qa/*.cjs`. Actualizá los scripts en el mismo PR.
 - **Contraste:** los valores de la sección 3 ya están medidos; si U01 los ajusta, el test de contraste tiene que seguir en verde.
+
+---
+
+## 9. Revisión posterior (3 de diciembre de 2026)
+
+Con las 11 fichas integradas se repitió el recorrido de la sección 2 a 1920 × 1080 y 1366 × 768, en claro y oscuro. La interfaz pasó de «aniñada» a una herramienta sobria y con carácter, sin errores de consola. Quedaron siete detalles, resueltos en el PR de revisión. Las capturas están en [`docs/capturas/revision-ui-instrumento/`](capturas/revision-ui-instrumento/).
+
+| Hallazgo | Arreglo |
+|---|---|
+| «Interpretar» no plegaba la columna del pozo al entrar | Se aplica la memoria del espacio al iniciar (`layoutForSpace`, ADR 0102 punto 6) |
+| Ayuda «Clic derecho…» recortada; leyenda de Banderas cortada; nombre del pozo en «p…» en la barra del visor | Texto de la ayuda según el ancho de la pista; nombres de Banderas alineados a la izquierda y partidos; herramientas del visor a ícono desde 80 em |
+| Inicio con la tarjeta flotando abajo y sin jerarquía | Tarjeta y sarta con el mismo alto y bordes; la frase principal como titular; accesos secundarios al pie |
+| En 1366 los selectores de dominio y de tarea quedaban solo con íconos | Primero se ocultan el nombre del proyecto y «Inicio»; los rótulos de los espacios se mantienen hasta 88 em; una línea separa dominio de tarea |
+| Tarjetas de la cabina sobre el GR y la resistividad | Tarjetas compactas (2 × 2), translúcidas y en el tope de cada zona; botón «Indicadores» y tecla «I» para ocultarlas |
+| En Analizar los controles separaban el gráfico del visor; la pista angosta se cortaba a la mitad | Orden visor · gráfico · controles; el borde del visor angosto se desvanece |

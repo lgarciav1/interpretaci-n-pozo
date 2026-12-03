@@ -54,6 +54,25 @@
   .plot-panel__aside { grid-area: aside; min-height: 0; overflow: auto; border-top: 0; border-left: 1px solid var(--color-border-subtle); }
 }
 
+/*
+ * Analizar (ADR 0102, I03): el gráfico va pegado al visor enlazado y los controles a la derecha. En el resto de los
+ * lugares (dock, panel lateral) se mantiene «controles · gráfico · aparte».
+ */
+@container (min-width: 40em) {
+  .shell-main[data-task-space='analyze'] .plot-panel {
+    grid-template-columns: minmax(0, 1fr) calc(228px * var(--ui-scale));
+    grid-template-areas: 'main side';
+  }
+  .shell-main[data-task-space='analyze'] .plot-panel__side { border-right: 0; border-left: 1px solid var(--color-border-subtle); }
+}
+@container (min-width: 64em) {
+  .shell-main[data-task-space='analyze'] .plot-panel {
+    grid-template-columns: minmax(0, 1fr) calc(228px * var(--ui-scale)) calc(232px * var(--ui-scale));
+    grid-template-areas: 'main controls aside';
+  }
+  .shell-main[data-task-space='analyze'] .plot-panel__controls { border-right: 0; border-left: 1px solid var(--color-border-subtle); }
+}
+
 .plot-group { display: flex; flex-direction: column; gap: var(--space-1-5); }
 .plot-group__head { display: flex; align-items: center; gap: var(--space-2); min-height: calc(18px * var(--ui-scale)); }
 .plot-group__head > :first-child { flex: 1; }

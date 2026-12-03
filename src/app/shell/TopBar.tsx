@@ -205,7 +205,7 @@ export function TopBar() {
           aria-label="Espacio de trabajo"
           value={workspace}
           onChange={(w) => setUi({ workspace: w, activeModuleId: null, activeStepId: null })}
-          options={WORKSPACES.map((w) => ({ value: w.id, label: w.label, icon: WORKSPACE_ICON[w.id] }))}
+          options={WORKSPACES.map((w) => ({ value: w.id, label: w.label, icon: WORKSPACE_ICON[w.id], title: `Dominio: ${w.label}` }))}
         />
       </div>
       <div className="shell-taskspace" data-testid="task-space-switcher">

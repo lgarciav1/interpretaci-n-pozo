@@ -17,6 +17,7 @@ import { useResults } from '../store/results';
 import { useUi } from '../store/ui';
 import { useViewer } from '../store/viewer';
 import { activeDefenseZoneId, buildDefenseZoneKpis, pickDefenseQuestion, zoneBandGeometry } from './defenseCockpitModel';
+import { useViewsUi } from './store';
 
 const fmt = (v: number | null, digits: number) => (v !== null && Number.isFinite(v) ? formatNumber(v, { digits }) : '—');
 
@@ -35,8 +36,9 @@ export function DefenseZoneStrip() {
     [eff, freshResult, zones],
   );
   const activeZid = useMemo(() => activeDefenseZoneId(editingZoneId, visible, zones), [editingZoneId, visible, zones]);
+  const kpisHidden = useViewsUi((s) => s.kpisHidden);
 
-  if (!entry || !eff) return null;
+  if (!entry || !eff || kpisHidden) return null;
 
   if (kpis.computing) {
     return (
@@ -60,7 +62,7 @@ export function DefenseZoneStrip() {
           <div
             key={z.zoneId}
             className={`defense-zone-kpi${isActive ? ' is-active' : ''}`}
-            style={{ top: `${Math.min(92, Math.max(8, geom.midPct))}%` }}
+            style={{ top: `${Math.min(88, Math.max(0, geom.topPct))}%` }}
             data-testid="defense-zone-kpi"
             data-zone-id={z.zoneId}
             data-active={isActive ? '' : undefined}

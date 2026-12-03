@@ -177,6 +177,17 @@ interface Target {
   hit: OverlayHit & { key: string };
 }
 
+/**
+ * Puro: texto de la pista «clic derecho» según el ancho de la pista en px de pantalla y el factor de interfaz. Sin
+ * espacio para la versión corta no se muestra: un texto sin cortar dentro de la pista y nunca uno recortado.
+ */
+export function contextHintText(trackPx: number, uiFactor = 1): string | null {
+  const css = trackPx / Math.max(uiFactor, 0.01);
+  if (css >= 190) return 'Clic derecho para más opciones';
+  if (css >= 112) return 'Clic derecho: más';
+  return null;
+}
+
 function TrackColorLegend({ legend }: { legend: OverlayColorLegend }) {
   return (
     <div className="wv-head__color-legend" aria-label={legend.title}>
@@ -1935,9 +1946,9 @@ export function WellViewer(props: WellViewerProps) {
                     curvesHead(t)
                   )}
                   {colorLegends[ti] && <TrackColorLegend legend={colorLegends[ti]} />}
-                  {!props.presenting && !layoutEdit && t.kind !== 'depth' && (
+                  {!props.presenting && !layoutEdit && t.kind !== 'depth' && contextHintText(layout.boxes[ti]?.width ?? 0, ui) && (
                     <span className="wv-head__ctx-hint" aria-hidden="true">
-                      Clic derecho para más opciones
+                      {contextHintText(layout.boxes[ti]?.width ?? 0, ui)}
                     </span>
                   )}
                   {layoutEdit && t.fixed === undefined && layout.boxes[ti] && (

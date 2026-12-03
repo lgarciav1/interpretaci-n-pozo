@@ -6,7 +6,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Button, Icon, IconButton } from '../../ui';
 import { useViewer } from '../store/viewer';
-import { exitDefense, nextDefenseView, prevDefenseView } from './actions';
+import { exitDefense, nextDefenseView, prevDefenseView, toggleDefenseKpis } from './actions';
 import { useViewsUi } from './store';
 import './views.css';
 
@@ -60,6 +60,7 @@ function useIdle(resetKey: unknown): boolean {
 
 export function DefenseHud() {
   const defense = useViewsUi((s) => s.defense);
+  const kpisHidden = useViewsUi((s) => s.kpisHidden);
   const ref = useRef<HTMLDivElement>(null);
   useVisibleRangeAttrs(ref);
   const idle = useIdle(defense?.index);
@@ -93,6 +94,17 @@ export function DefenseHud() {
       </div>
       <IconButton icon="chevron-right" label="Vista siguiente" hint="→" size="sm" disabled={index >= total - 1} onClick={nextDefenseView} data-testid="defense-next" />
       <span className="defense-hud__divider" aria-hidden="true" />
+      <Button
+        size="sm"
+        variant="ghost"
+        icon={kpisHidden ? 'eye-off' : 'eye'}
+        aria-pressed={!kpisHidden}
+        onClick={toggleDefenseKpis}
+        data-testid="defense-kpis-toggle"
+        title={kpisHidden ? 'Mostrar los indicadores por zona (I)' : 'Ocultar los indicadores por zona para ver las curvas (I)'}
+      >
+        Indicadores <kbd className="ui-kbd">I</kbd>
+      </Button>
       <Button size="sm" variant="ghost" className="defense-hud__exit" onClick={() => exitDefense()} data-testid="defense-exit" title="Salir del modo defensa y volver a la disposición anterior">
         Salir <kbd className="ui-kbd">Esc</kbd>
       </Button>
