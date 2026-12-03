@@ -282,7 +282,7 @@ export function enterDefense(startIndex = 0): void {
   stopTrendTool();
   if (ui.trackBuilder || ui.toolStringOpen || ui.zoneMarking || ui.curtain) useUi.setState({ trackBuilder: false, toolStringOpen: false, zoneMarking: false, curtain: null });
   const photo = takePhoto(useUi.getState(), useViewer.getState().visible, entry.well.id);
-  useViewsUi.getState().set({ defense: { viewIds: views.map((v) => v.id), index: 0, name: '', issues: [], tracks: null, photo } });
+  useViewsUi.getState().set({ defense: { viewIds: views.map((v) => v.id), index: 0, name: '', issues: [], tracks: null, photo }, kpisHidden: false });
   useUi.setState({ presenting: true });
   if (typeof window !== 'undefined') window.addEventListener('keydown', onDefenseKey, true);
   showDefenseView(startIndex);

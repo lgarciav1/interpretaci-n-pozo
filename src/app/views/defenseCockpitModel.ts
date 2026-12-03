@@ -105,6 +105,27 @@ export function zoneBandGeometry(zone: { top: number; base: number }, visible: {
   return { topPct, heightPct, midPct: topPct + heightPct / 2, visible: true };
 }
 
+/**
+ * Puro: posiciones verticales (px) de las tarjetas de KPI sin superponerse. Cada tarjeta quiere ir al tope de su banda
+ * (`wanted`, en orden de profundidad); si la anterior todavía ocupa ese lugar baja hasta debajo de ella, y si el
+ * apilado se pasa del fondo del visor se corre hacia arriba conservando el orden. Con zonas finas las tarjetas quedan
+ * apiladas en vez de taparse.
+ */
+export function stackCardTops(wanted: readonly number[], cardH: number, gap: number, containerH: number): number[] {
+  const n = wanted.length;
+  if (n === 0) return [];
+  const step = cardH + gap;
+  const out = wanted.map((w) => Math.max(0, w));
+  for (let i = 1; i < n; i++) out[i] = Math.max(out[i]!, out[i - 1]! + step);
+  let limit = Math.max(0, containerH - cardH);
+  for (let i = n - 1; i >= 0; i--) {
+    if (out[i]! > limit) out[i] = limit;
+    limit = out[i]! - step;
+  }
+  for (let i = 0; i < n; i++) out[i] = Math.max(out[i]!, i === 0 ? 0 : out[i - 1]! + step);
+  return out;
+}
+
 export interface PickedDefenseGroup {
   scopeLabel: string;
   zoneId: string | null;

@@ -56,6 +56,17 @@
 .wv-toolbar__zoom { display: flex; align-items: center; gap: 1px; padding-left: var(--space-1); border-left: 1px solid var(--color-border-subtle); }
 
 .wv-main { position: relative; display: flex; flex: 1; min-height: 0; min-width: 0; }
+.wv-main[data-more-right]::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: var(--wv-fade-right, 0px);
+  width: 28px;
+  background: linear-gradient(to right, transparent, var(--color-surface));
+  pointer-events: none;
+  z-index: 1;
+}
 .wv-scroll { display: flex; flex-direction: column; flex: 1; min-height: 0; min-width: 0; overflow-x: auto; overflow-y: hidden; }
 .wv-inner { position: relative; display: flex; flex-direction: column; flex: 1; min-height: 0; min-width: 100%; }
 
@@ -130,6 +141,8 @@
 .wv-head__hint { color: var(--color-text-subtle); font-size: var(--text-xs); line-height: var(--leading-tight); }
 .wv-head--flags { padding-inline: var(--space-1-5); }
 /* Banderas: los nombres se parten dentro de la pista y se alinean a la izquierda; centrados, una pista angosta los cortaba. */
+/* Mismo peso que la regla general de leyendas sin escala (más abajo) para ganarle y alinear las banderas a la izquierda. */
+.wv-head.wv-head--flags .ui-curve-legend--noscale .ui-curve-legend__mid,
 .wv-head--flags .ui-curve-legend__mid { justify-content: flex-start; height: auto; min-height: calc(18px * var(--ui-scale)); }
 .wv-head--flags .ui-curve-legend__label { flex-wrap: wrap; min-width: 0; }
 .wv-head--flags .ui-curve-legend__name { flex: 0 1 auto; min-width: 0; white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }

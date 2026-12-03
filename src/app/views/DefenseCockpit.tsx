@@ -2,7 +2,7 @@
  * Cabina de defensa (I05): extiende el modo defensa (`F07`) con una franja de KPIs por zona alineada a las bandas del
  * visor y la pregunta de defensa activa de esa zona, en modo de solo lectura.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { sameContext } from '../../core/engine/context';
 import { toEngineWell } from '../../core/engine/engine';
 import { interpretationRegistry } from '../../core/engine/cutoffFilters';
@@ -16,7 +16,7 @@ import { selectActiveEntry, useProject } from '../store/project';
 import { useResults } from '../store/results';
 import { useUi } from '../store/ui';
 import { useViewer } from '../store/viewer';
-import { activeDefenseZoneId, buildDefenseZoneKpis, pickDefenseQuestion, zoneBandGeometry } from './defenseCockpitModel';
+import { activeDefenseZoneId, buildDefenseZoneKpis, pickDefenseQuestion, stackCardTops, zoneBandGeometry } from './defenseCockpitModel';
 import { useViewsUi } from './store';
 
 const fmt = (v: number | null, digits: number) => (v !== null && Number.isFinite(v) ? formatNumber(v, { digits }) : '—');
@@ -38,6 +38,38 @@ export function DefenseZoneStrip() {
   const activeZid = useMemo(() => activeDefenseZoneId(editingZoneId, visible, zones), [editingZoneId, visible, zones]);
   const kpisHidden = useViewsUi((s) => s.kpisHidden);
 
+  // Alto de la franja y de la tarjeta más alta, medidos: las tarjetas se apilan sin taparse en zonas finas.
+  const stripRef = useRef<HTMLDivElement>(null);
+  const [box, setBox] = useState({ h: 0, cardH: 0 });
+  const shown = useMemo(() => {
+    if (!visible || kpis.computing) return [];
+    return kpis.items.flatMap((z) => {
+      const geom = zoneBandGeometry(z, visible);
+      return geom.visible && geom.heightPct >= 4 ? [{ z, geom }] : [];
+    });
+  }, [kpis, visible]);
+  useLayoutEffect(() => {
+    const strip = stripRef.current;
+    if (!strip) return;
+    const measure = () => {
+      const cards = strip.querySelectorAll<HTMLElement>('[data-testid=defense-zone-kpi]');
+      let cardH = 0;
+      cards.forEach((c) => (cardH = Math.max(cardH, c.offsetHeight)));
+      const next = { h: strip.clientHeight, cardH };
+      setBox((b) => (b.h === next.h && b.cardH === next.cardH ? b : next));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(strip);
+    strip.querySelectorAll('[data-testid=defense-zone-kpi]').forEach((c) => ro.observe(c));
+    return () => ro.disconnect();
+  }, [shown.length, kpisHidden]);
+  const GAP = 4;
+  const tops = useMemo(
+    () => (box.h > 0 && box.cardH > 0 ? stackCardTops(shown.map((s) => (s.geom.topPct / 100) * box.h + GAP), box.cardH, GAP, box.h) : null),
+    [shown, box],
+  );
+
   if (!entry || !eff || kpisHidden) return null;
 
   if (kpis.computing) {
@@ -50,19 +82,18 @@ export function DefenseZoneStrip() {
     );
   }
 
-  if (!visible || kpis.items.length === 0) return null;
+  if (shown.length === 0) return null;
 
   return (
-    <div className="defense-strip" aria-label="Indicadores por zona en pantalla" data-testid="defense-zone-strip">
-      {kpis.items.map((z) => {
-        const geom = zoneBandGeometry(z, visible);
-        if (!geom.visible || geom.heightPct < 4) return null;
+    <div ref={stripRef} className="defense-strip" aria-label="Indicadores por zona en pantalla" data-testid="defense-zone-strip">
+      {shown.map(({ z, geom }, i) => {
         const isActive = z.zoneId === activeZid;
+        const top = tops?.[i];
         return (
           <div
             key={z.zoneId}
             className={`defense-zone-kpi${isActive ? ' is-active' : ''}`}
-            style={{ top: `${Math.min(88, Math.max(0, geom.topPct))}%` }}
+            style={{ top: top !== undefined ? `${top}px` : `${Math.min(88, Math.max(0, geom.topPct))}%` }}
             data-testid="defense-zone-kpi"
             data-zone-id={z.zoneId}
             data-active={isActive ? '' : undefined}

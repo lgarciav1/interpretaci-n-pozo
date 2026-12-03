@@ -5,7 +5,7 @@
 La interfaz ya distingue dos **espacios de trabajo de dominio** (`workspace` en `src/core/workspaces.ts`: `petrophysics` y `geology`), que seleccionan qué flujo guiado y qué plantillas de pistas se muestran. Sin embargo, dentro de un mismo dominio la disposición física del armazón (qué paneles quedan abiertos, qué ancho ocupa el visor y qué panel está al frente) responde al **momento de trabajo**:
 
 1. **Cargar y QC (`load`)**: columna de curvas abierta, visor y control de calidad.
-2. **Interpretar (`interpret`, por defecto)**: visor ancho, panel del paso activo a la derecha y columna de curvas plegada en notebooks.
+2. **Interpretar (`interpret`, por defecto)**: visor ancho, panel del paso activo a la derecha y columna de curvas plegada (se abre con un clic y la elección queda guardada para este espacio).
 3. **Analizar (`analyze`)**: gráfico principal (crossplot, histograma, MDT, corona, distribuciones, tendencias) ocupando el centro grande, con el visor angosto como pista de referencia enlazada.
 4. **Defender (`defend`)**: sumario, Asistente (pestaña Defensa) y vistas guardadas junto al visor a la izquierda.
 

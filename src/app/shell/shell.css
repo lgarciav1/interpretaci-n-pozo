@@ -70,9 +70,9 @@
 }
 .shell-context__project { flex: 0 4 auto; min-width: 0; max-width: calc(200px * var(--ui-scale)); overflow: hidden; text-overflow: ellipsis; }
 .shell-context__sep { color: var(--color-text-subtle); flex: none; }
-.shell-context__well { display: inline-flex; align-items: center; flex: 0 1 auto; gap: var(--space-1-5); min-width: 0; color: var(--color-text); font-weight: var(--weight-medium); overflow: hidden; }
+.shell-context__well { display: inline-flex; align-items: center; flex: 0 1 auto; gap: var(--space-1-5); min-width: 13ch; color: var(--color-text); font-weight: var(--weight-medium); overflow: hidden; }
 .shell-context__well > .ui-icon { flex: none; }
-.shell-context__well-name { min-width: min(11ch, 100%); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.shell-context__well-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .shell-engine {
   display: inline-flex;
   align-items: center;
@@ -235,11 +235,6 @@
   padding-right: var(--space-2);
 }
 .shell-main[data-task-space='analyze'] .wv-header { display: none; }
-/* Visor angosto de referencia: el borde derecho se desvanece para indicar que las pistas siguen (se desplaza a lo ancho). */
-.shell-main[data-task-space='analyze'] .shell-center .wv-scroll {
-  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
-  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
-}
 .shell-main[data-task-space='analyze'] .shell-side--panels:not(.is-collapsed) {
   flex: 1 1 0;
   width: auto;

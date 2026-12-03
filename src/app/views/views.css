@@ -149,7 +149,6 @@
 .defense-zone-kpi {
   position: absolute;
   left: var(--space-2);
-  margin-top: var(--space-1);
   display: inline-flex;
   flex-direction: column;
   gap: 2px;
