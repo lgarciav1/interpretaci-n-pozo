@@ -72,6 +72,9 @@ import { BAND_LABELS, bandCurve, useCurveBands, withCurveBands } from '../curveB
 import { DefenseQuestionCard, DefenseZoneStrip } from '../views/DefenseCockpit';
 import { DefenseHud } from '../views/DefenseHud';
 
+/** Ancho mínimo de pista (px CSS a escala 1) en la cabina de defensa con la columna de zonas. */
+const DEFENSE_MIN_TRACK_WIDTH = 80;
+
 /**
  * Devuelve el foco después de mover con el teclado: el elemento enfocado puede volver a montarse en otra pista (una
  * curva que cambia de pista) o desaparecer (una pista quitada). Se busca por sus atributos `data-` en el cuadro
@@ -140,11 +143,16 @@ export function ViewerSlot() {
   // Pistas propias con escala según los datos (presiones MDT) y los ajustes guardados (unidad).
   // Estilo del visor (docs/decisiones/0067): perfil clásico de fábrica o «Moderno»; elige también la plantilla de fábrica.
   const lookId = display.look ?? DEFAULT_LOOK;
-  const look = lookOf(lookId);
+  const baseLook = lookOf(lookId);
   // Modo defensa: las pistas de la vista reemplazan a las propias del espacio (null = las de fábrica), sin tocar el proyecto.
   const defense = useViewsUi((s) => s.defense);
   const presenting = defense !== null;
   const kpisHidden = useViewsUi((s) => s.kpisHidden);
+  // Con la columna de zonas de la cabina, las pistas pueden angostarse un poco más para que entren todas.
+  const look = useMemo(
+    () => (presenting && !kpisHidden ? { ...baseLook, minTrackWidth: Math.min(baseLook.minTrackWidth, DEFENSE_MIN_TRACK_WIDTH) } : baseLook),
+    [baseLook, presenting, kpisHidden],
+  );
   const defenseTracks = defense ? defense.tracks : undefined;
   const layouts = useMemo(() => (defenseTracks === undefined ? display.layouts : defenseTracks ? { [workspace]: defenseTracks } : {}), [defenseTracks, display.layouts, workspace]);
   const layoutSpec = useMemo(
@@ -715,7 +723,7 @@ export function ViewerSlot() {
         toolbarEnd={presenting ? undefined : toolbarEnd}
         compactHeads={compactHeads}
         onToggleCompactHeads={() => useUi.getState().setLayout({ compactHeads: !compactHeads })}
-        header={showHeader ? <WellHeader well={well} zones={data.zones} computedCount={computed.filter((c) => c.active).length} onZone={showZone} /> : undefined}
+        header={presenting ? <DefenseHud bar /> : showHeader ? <WellHeader well={well} zones={data.zones} computedCount={computed.filter((c) => c.active).length} onZone={showZone} /> : undefined}
         notice={
           marking ? (
             <>
@@ -802,7 +810,6 @@ export function ViewerSlot() {
       {editing && editingCurve && <CurveEditor key={`${editing.trackId}|${editing.key}`} wellId={well.id} curve={editingCurve} anchorRef={anchorRef} onClose={() => setEditing(null)} />}
       <SaveTemplateDialog workspace={workspace} overlays={OVERLAYS} />
       <RenameDialogs editor={editor} />
-      {presenting && <DefenseHud />}
       <div id="tb-live" className="ui-visually-hidden" aria-live="polite" />
     </div>
 

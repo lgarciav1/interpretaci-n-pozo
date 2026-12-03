@@ -430,6 +430,8 @@
   pointer-events: none;
 }
 .wv-target:focus { opacity: 1; outline: 2px solid var(--color-focus); outline-offset: 2px; }
+/* Sin foco el botón no ocupa lugar: si no, su rótulo estiraba el área desplazable y simulaba pistas a la derecha. */
+.wv-target:not(:focus) { max-width: 1px; overflow: hidden; padding: 0; }
 
 /* Encabezado de pozo (franja bajo la barra) */
 .wv-header { flex: none; border-bottom: 1px solid var(--color-border-subtle); background: var(--color-surface-subtle); }
