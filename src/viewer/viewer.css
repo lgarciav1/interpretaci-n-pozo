@@ -56,6 +56,25 @@
 .wv-toolbar__zoom { display: flex; align-items: center; gap: 1px; padding-left: var(--space-1); border-left: 1px solid var(--color-border-subtle); }
 
 .wv-main { position: relative; display: flex; flex: 1; min-height: 0; min-width: 0; }
+/* Columna propia a la izquierda de las pistas (cabina de defensa): las pistas se reparten el ancho restante. */
+.wv-main.has-gutter { padding-left: var(--wv-gutter); }
+.wv-gutter-head,
+.wv-gutter {
+  position: absolute;
+  left: 0;
+  width: var(--wv-gutter);
+  border-right: 1px solid var(--viewer-track-border);
+  background: var(--viewer-track-bg-alt);
+}
+.wv-gutter-head {
+  top: 0;
+  z-index: var(--z-raised);
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-1-5);
+  border-bottom: 1px solid var(--viewer-track-border);
+}
+.wv-gutter { overflow: hidden; }
 .wv-main[data-more-right]::after {
   content: '';
   position: absolute;
@@ -113,6 +132,9 @@
 .wv-head--curves { container-type: inline-size; }
 /* En em (relativo al texto del encabezado): el umbral sigue al tamaño de interfaz. 12.9em = 168 px en Compacto. */
 @container (max-width: 12.9em) {
+  .wv[data-reading] .ui-curve-legend--classic:not(.ui-curve-legend--noscale) .ui-curve-legend__lo,
+  .wv[data-reading] .ui-curve-legend--classic:not(.ui-curve-legend--noscale) .ui-curve-legend__hi { visibility: hidden; }
+  .wv[data-reading] .ui-curve-legend--classic:not(.ui-curve-legend--noscale) > .ui-curve-legend__sample { grid-column: 1 / -1; }
   .wv[data-reading] .ui-curve-legend--inline .ui-curve-legend__lo,
   .wv[data-reading] .ui-curve-legend--inline .ui-curve-legend__hi { display: none; }
   .wv[data-reading] .ui-curve-legend--inline .ui-curve-legend__mid { grid-column: 1 / -1; grid-row: 1; }
@@ -187,6 +209,7 @@
 .wv[data-heads='compact'] .wv-head__overflow-names,
 .wv[data-heads='compact'] .wv-head__hint,
 .wv[data-heads='compact'] .wv-stack-item__value { display: none; }
+.wv[data-heads='compact'] .ui-curve-legend--classic { display: flex; }
 .wv[data-heads='compact'] .ui-curve-legend--classic .ui-curve-legend__row,
 .wv[data-heads='compact'] .ui-curve-legend--inline { display: block; }
 .wv[data-heads='compact'] .ui-curve-legend__sample { height: calc(5px * var(--ui-scale)); }
@@ -651,6 +674,10 @@
   outline: 2px solid var(--color-focus);
 }
 
+/* Interruptores de banda de incertidumbre: en columna junto al título, sin sumar renglones al encabezado. */
+.wv-head__ctl { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 2px; flex: none; margin-left: auto; }
+.wv-head__ctl .wv-head__band { height: calc(15px * var(--ui-scale)); padding: 0 1px; font-size: calc(9px * var(--ui-scale)); }
+.wv-head__top:has(> .wv-head__ctl) .wv-head__title { flex: 1 1 3.4em; min-width: 3.4em; hyphens: manual; }
 .wv-head__band {
   display: inline-flex;
   align-items: center;

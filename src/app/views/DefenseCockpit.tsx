@@ -21,7 +21,10 @@ import { useViewsUi } from './store';
 
 const fmt = (v: number | null, digits: number) => (v !== null && Number.isFinite(v) ? formatNumber(v, { digits }) : '—');
 
-/** Franja de KPIs alineada a las bandas de zona dentro del cuerpo del visor (solo lectura). */
+/**
+ * Franja de KPIs por zona (solo lectura) en la columna propia del visor: cada tarjeta se centra en su zona, se apila
+ * sin taparse cuando las zonas son finas y una línea guía la une a la banda real de la zona en el borde de la columna.
+ */
 export function DefenseZoneStrip() {
   const entry = useProject(selectActiveEntry);
   const { busy, result } = useResults();
@@ -40,12 +43,12 @@ export function DefenseZoneStrip() {
 
   // Alto de la franja y de la tarjeta más alta, medidos: las tarjetas se apilan sin taparse en zonas finas.
   const stripRef = useRef<HTMLDivElement>(null);
-  const [box, setBox] = useState({ h: 0, cardH: 0 });
+  const [box, setBox] = useState({ h: 0, w: 0, cardH: 0 });
   const shown = useMemo(() => {
     if (!visible || kpis.computing) return [];
     return kpis.items.flatMap((z) => {
       const geom = zoneBandGeometry(z, visible);
-      return geom.visible && geom.heightPct >= 4 ? [{ z, geom }] : [];
+      return geom.visible && geom.heightPct >= 0.5 ? [{ z, geom }] : [];
     });
   }, [kpis, visible]);
   useLayoutEffect(() => {
@@ -55,8 +58,8 @@ export function DefenseZoneStrip() {
       const cards = strip.querySelectorAll<HTMLElement>('[data-testid=defense-zone-kpi]');
       let cardH = 0;
       cards.forEach((c) => (cardH = Math.max(cardH, c.offsetHeight)));
-      const next = { h: strip.clientHeight, cardH };
-      setBox((b) => (b.h === next.h && b.cardH === next.cardH ? b : next));
+      const next = { h: strip.clientHeight, w: strip.clientWidth, cardH };
+      setBox((b) => (b.h === next.h && b.w === next.w && b.cardH === next.cardH ? b : next));
     };
     measure();
     const ro = new ResizeObserver(measure);
@@ -66,9 +69,12 @@ export function DefenseZoneStrip() {
   }, [shown.length, kpisHidden]);
   const GAP = 4;
   const tops = useMemo(
-    () => (box.h > 0 && box.cardH > 0 ? stackCardTops(shown.map((s) => (s.geom.topPct / 100) * box.h + GAP), box.cardH, GAP, box.h) : null),
+    () => (box.h > 0 && box.cardH > 0 ? stackCardTops(shown.map((s) => (s.geom.midPct / 100) * box.h - box.cardH / 2), box.cardH, GAP, box.h) : null),
     [shown, box],
   );
+  // Geometría de la columna: tarjeta a la izquierda, banda de la zona sobre el borde derecho (CSS: `.defense-strip`).
+  const cardRight = box.w - 16;
+  const leaderEnd = box.w - 7;
 
   if (!entry || !eff || kpisHidden) return null;
 
@@ -86,6 +92,30 @@ export function DefenseZoneStrip() {
 
   return (
     <div ref={stripRef} className="defense-strip" aria-label="Indicadores por zona en pantalla" data-testid="defense-zone-strip">
+      {shown.map(({ z, geom }) => (
+        <span
+          key={`bar-${z.zoneId}`}
+          className={`defense-zone-bar${z.zoneId === activeZid ? ' is-active' : ''}`}
+          style={{ top: `${geom.topPct}%`, height: `${geom.heightPct}%`, background: z.color }}
+          aria-hidden="true"
+        />
+      ))}
+      {tops && box.w > 0 && (
+        <svg className="defense-strip__leaders" width={box.w} height={box.h} aria-hidden="true">
+          {shown.map(({ z, geom }, i) => {
+            const cy = tops[i]! + box.cardH / 2;
+            const zy = (geom.midPct / 100) * box.h;
+            return (
+              <path
+                key={z.zoneId}
+                d={`M ${cardRight} ${cy} H ${cardRight + 4} L ${leaderEnd} ${zy}`}
+                stroke={z.color}
+                className={z.zoneId === activeZid ? 'is-active' : undefined}
+              />
+            );
+          })}
+        </svg>
+      )}
       {shown.map(({ z, geom }, i) => {
         const isActive = z.zoneId === activeZid;
         const top = tops?.[i];
@@ -131,6 +161,8 @@ export function DefenseQuestionCard() {
   const editingZoneId = useUi((s) => s.editingZoneId);
   const [cardIdx, setCardIdx] = useState(0);
   const [collapsed, setCollapsed] = useState(false);
+  // El detalle (resumen y fuente) es para quien presenta: se abre a pedido para no tapar el perfil.
+  const [detail, setDetail] = useState(false);
 
   const freshResult = !busy && result && entry && result.wellId === entry.well.id ? result : null;
   const eff = useMemo(() => (entry ? effectiveWell(entry.well, freshResult) : null), [entry, freshResult]);
@@ -200,8 +232,11 @@ export function DefenseQuestionCard() {
             <Icon name="help" size={14} className="defense-qcard__qicon" />
             <span>{card.question}</span>
           </div>
-          <p className="defense-qcard__summary">{card.summary}</p>
-          {card.sources.length > 0 && <div className="defense-qcard__src">Fuente · {card.sources.join(' · ')}</div>}
+          {detail && <p className="defense-qcard__summary">{card.summary}</p>}
+          {detail && card.sources.length > 0 && <div className="defense-qcard__src">Fuente · {card.sources.join(' · ')}</div>}
+          <button type="button" className="defense-qcard__more" aria-expanded={detail} onClick={() => setDetail((d) => !d)} data-testid="defense-qcard-detail">
+            {detail ? 'Ocultar detalle' : 'Ver detalle'}
+          </button>
         </div>
       )}
     </aside>
