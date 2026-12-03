@@ -177,6 +177,22 @@ interface Target {
   hit: OverlayHit & { key: string };
 }
 
+/**
+ * Puro: texto de la pista «clic derecho» según el ancho de la pista en px de pantalla y el factor de interfaz. Sin
+ * espacio para la versión corta no se muestra: un texto sin cortar dentro de la pista y nunca uno recortado.
+ */
+/** Puro: hay contenido del visor fuera de la vista a la derecha (tolerancia de 1 px por redondeo). */
+export function hasMoreRight(scrollLeft: number, clientWidth: number, scrollWidth: number): boolean {
+  return scrollLeft + clientWidth < scrollWidth - 1;
+}
+
+export function contextHintText(trackPx: number, uiFactor = 1): string | null {
+  const css = trackPx / Math.max(uiFactor, 0.01);
+  if (css >= 190) return 'Clic derecho para más opciones';
+  if (css >= 112) return 'Clic derecho: más';
+  return null;
+}
+
 function TrackColorLegend({ legend }: { legend: OverlayColorLegend }) {
   return (
     <div className="wv-head__color-legend" aria-label={legend.title}>
@@ -624,6 +640,29 @@ export function WellViewer(props: WellViewerProps) {
     if (heads) ro.observe(heads);
     return () => ro.disconnect();
   }, []);
+
+  // Pistas que siguen a la derecha (visor angosto): el contenedor marca `data-more-right` y una capa fuera del
+  // desplazamiento desvanece el borde; desaparece al llegar al final, sin tapar tooltip, lupa ni cortina.
+  useEffect(() => {
+    const scroll = scrollRef.current;
+    const host = scroll?.parentElement;
+    if (!scroll || !host) return;
+    const update = () => {
+      const more = hasMoreRight(scroll.scrollLeft, scroll.clientWidth, scroll.scrollWidth);
+      host.toggleAttribute('data-more-right', more);
+      // La capa termina en el borde del área desplazable, no sobre la minipista del pozo que va a su derecha.
+      if (more) host.style.setProperty('--wv-fade-right', `${Math.max(0, host.clientWidth - scroll.offsetLeft - scroll.clientWidth)}px`);
+    };
+    update();
+    scroll.addEventListener('scroll', update, { passive: true });
+    const ro = new ResizeObserver(update);
+    ro.observe(scroll);
+    if (scroll.firstElementChild) ro.observe(scroll.firstElementChild);
+    return () => {
+      scroll.removeEventListener('scroll', update);
+      ro.disconnect();
+    };
+  }, [layout]);
 
   // Pozo nuevo → ver todo y animar la carga. Alto nuevo → conservar tope y zoom.
   const wellKeyRef = useRef<string | null>(null);
@@ -1935,9 +1974,9 @@ export function WellViewer(props: WellViewerProps) {
                     curvesHead(t)
                   )}
                   {colorLegends[ti] && <TrackColorLegend legend={colorLegends[ti]} />}
-                  {!props.presenting && !layoutEdit && t.kind !== 'depth' && (
+                  {!props.presenting && !layoutEdit && t.kind !== 'depth' && contextHintText(layout.boxes[ti]?.width ?? 0, ui) && (
                     <span className="wv-head__ctx-hint" aria-hidden="true">
-                      Clic derecho para más opciones
+                      {contextHintText(layout.boxes[ti]?.width ?? 0, ui)}
                     </span>
                   )}
                   {layoutEdit && t.fixed === undefined && layout.boxes[ti] && (

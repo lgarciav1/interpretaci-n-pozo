@@ -59,6 +59,8 @@
 
 /* ── Composición centrada de dos columnas ─────────────────────────────────────────────────────────────────────── */
 .home__layout {
+  /* Alto común de la tarjeta y la sarta: comparten bordes sin dejar un hueco grande en la tarjeta. */
+  --home-panel-h: clamp(360px, 44vh, 460px);
   position: relative;
   display: grid;
   grid-template-columns: minmax(380px, 500px) minmax(260px, 1fr);
@@ -114,7 +116,25 @@
   box-shadow: var(--shadow-xs);
   transition: opacity var(--dur-slow) var(--ease-exit), transform var(--dur-slow) var(--ease-exit);
 }
-.home__lead { margin: 0; color: var(--color-text); font-size: var(--text-md); font-weight: var(--weight-medium); line-height: var(--leading-normal); }
+/*
+ * Tarjeta y sarta comparten alto y bordes (antes cada una se centraba por su cuenta y la tarjeta flotaba más abajo):
+ * la tarjeta toma el alto mínimo de la sarta y los accesos secundarios bajan al pie.
+ */
+@media (min-width: 861px) {
+  .home__copy { min-height: var(--home-panel-h); }
+  .home__actions { flex: 1; }
+  .home__aux { margin-top: auto; padding-top: var(--space-3); border-top: 1px solid var(--color-border-subtle); }
+}
+/* La frase principal es el titular de la pantalla: ordena la columna y la ancla arriba. */
+.home__lead {
+  margin: 0;
+  color: var(--color-text);
+  font-size: clamp(20px, 1.55vw, 26px);
+  font-weight: var(--weight-semibold);
+  line-height: 1.22;
+  letter-spacing: var(--tracking-tight);
+  text-wrap: balance;
+}
 .home__empty { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); line-height: var(--leading-normal); }
 
 .home__well {
@@ -222,7 +242,7 @@
   justify-content: space-between;
   align-self: center;
   gap: var(--space-3);
-  min-height: clamp(380px, 56vh, 540px);
+  min-height: var(--home-panel-h);
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);

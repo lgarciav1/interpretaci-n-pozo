@@ -235,6 +235,12 @@ export function onDefenseKey(e: KeyboardEvent): void {
     exitDefense();
     return;
   }
+  if ((e.key === 'i' || e.key === 'I') && !e.shiftKey && !inText(e.target)) {
+    e.preventDefault();
+    e.stopPropagation();
+    toggleDefenseKpis();
+    return;
+  }
   if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !e.shiftKey && !inControl(e.target)) {
     e.preventDefault();
     e.stopPropagation();
@@ -276,7 +282,7 @@ export function enterDefense(startIndex = 0): void {
   stopTrendTool();
   if (ui.trackBuilder || ui.toolStringOpen || ui.zoneMarking || ui.curtain) useUi.setState({ trackBuilder: false, toolStringOpen: false, zoneMarking: false, curtain: null });
   const photo = takePhoto(useUi.getState(), useViewer.getState().visible, entry.well.id);
-  useViewsUi.getState().set({ defense: { viewIds: views.map((v) => v.id), index: 0, name: '', issues: [], tracks: null, photo } });
+  useViewsUi.getState().set({ defense: { viewIds: views.map((v) => v.id), index: 0, name: '', issues: [], tracks: null, photo }, kpisHidden: false });
   useUi.setState({ presenting: true });
   if (typeof window !== 'undefined') window.addEventListener('keydown', onDefenseKey, true);
   showDefenseView(startIndex);
@@ -350,4 +356,10 @@ export function exitDefense(opts: { restoreRange?: boolean } = {}): void {
 export function toggleDefense(): void {
   if (useViewsUi.getState().defense) exitDefense();
   else enterDefense(0);
+}
+
+/** Muestra u oculta los indicadores por zona de la cabina de defensa (botón del indicador y tecla «I»). */
+export function toggleDefenseKpis(): void {
+  const ui = useViewsUi.getState();
+  ui.set({ kpisHidden: !ui.kpisHidden });
 }

@@ -70,9 +70,9 @@
 }
 .shell-context__project { flex: 0 4 auto; min-width: 0; max-width: calc(200px * var(--ui-scale)); overflow: hidden; text-overflow: ellipsis; }
 .shell-context__sep { color: var(--color-text-subtle); flex: none; }
-.shell-context__well { display: inline-flex; align-items: center; flex: 0 1 auto; gap: var(--space-1-5); min-width: 0; color: var(--color-text); font-weight: var(--weight-medium); overflow: hidden; }
+.shell-context__well { display: inline-flex; align-items: center; flex: 0 1 auto; gap: var(--space-1-5); min-width: 13ch; color: var(--color-text); font-weight: var(--weight-medium); overflow: hidden; }
 .shell-context__well > .ui-icon { flex: none; }
-.shell-context__well-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.shell-context__well-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .shell-engine {
   display: inline-flex;
   align-items: center;
@@ -127,6 +127,9 @@
 }
 .shell-topbar__divider { flex: none; width: 1px; height: calc(20px * var(--ui-scale)); background: var(--color-border); }
 .shell-workspace, .shell-taskspace, .shell-engine, .shell-history, .shell-actions { flex: none; }
+/* Dominio (Petrofísica/Geología) y tarea (Cargar…Defender) son dos ejes distintos: una línea los separa. */
+.shell-taskspace { display: flex; align-items: center; gap: var(--space-2); }
+.shell-taskspace::before { content: ''; width: 1px; height: calc(20px * var(--ui-scale)); background: var(--color-border); }
 .shell-prefs { display: flex; align-items: center; flex: none; gap: var(--space-1); }
 .shell-prefs-pop { display: flex; flex-direction: column; gap: var(--space-2-5); padding: var(--space-3); }
 .shell-prefs-pop__row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
@@ -137,7 +140,8 @@
  * Barra angosta (1920 px con todos los selectores + acciones, ventana chica o tamaño Normal/Grande): se compacta por
  * etapas según el ancho real en em de la barra. Con .shell-taskspace (~394 px), en 146 em (~1900 px en Compacto o ~2130 px
  * en Normal) pasan primero a ícono las acciones secundarias y textos de estado, evitando empujar preferencias fuera de 1920 px;
- * luego el selector Petrofísica/Geología (112 em) y las etiquetas del selector de disposición (92 em).
+ * luego el nombre del proyecto y el selector Petrofísica/Geología (112 em) y, recién al final, las etiquetas del selector de
+ * disposición por tarea (88 em), que es la navegación principal y en 1366 px sigue con rótulos.
  */
 @container topbar (max-width: 152em) { .shell-brand__name { display: none; } .shell-brand__home { display: inline; } }
 @container topbar (max-width: 146em) {
@@ -149,12 +153,16 @@
   .shell-autosave { position: relative; padding-inline: var(--space-2) 0; }
 }
 @container topbar (max-width: 112em) {
+  /* El nombre del proyecto cede su lugar antes que los rótulos de los espacios por tarea (siguen en el título). */
+  .shell-context__project,
+  .shell-context__project + .shell-context__sep,
+  .shell-brand__home { display: none; }
   .shell-workspace .ui-seg__item > span,
   .shell-actions .ui-btn--primary .ui-btn__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .shell-workspace .ui-seg__item,
   .shell-actions .ui-btn--primary { position: relative; --btn-px: var(--space-2); }
 }
-@container topbar (max-width: 92em) {
+@container topbar (max-width: 88em) {
   .shell-taskspace .ui-seg__item > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .shell-taskspace .ui-seg__item { position: relative; --btn-px: var(--space-2); }
 }

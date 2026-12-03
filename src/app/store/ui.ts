@@ -277,6 +277,30 @@ function snapshotSpaceMemory(s: Pick<UiStore, 'taskSpace' | 'layout' | 'analyzeV
 }
 
 const initialTaskSpaces = loadTaskSpaceMap();
+
+/**
+ * Puro: la disposición de un espacio (ADR 0102): la memoria guardada o el valor de fábrica, más las reglas fijas del
+ * espacio («Cargar y QC» abre la columna del pozo; «Analizar» y «Defender» la pliegan y usan el panel lateral). Es la
+ * única fuente: la usan `setTaskSpace` y el arranque de la app, que abre en «Interpretar». Antes del arranque con esta
+ * función, la columna seguía la regla de ancho de ventana y el primer cambio de espacio guardaba esa disposición como
+ * la de «Interpretar», que nunca llegaba a plegar la columna.
+ */
+export function layoutForSpace(base: ShellLayout, space: TaskSpaceId, stored: TaskSpaceMap): ShellLayout {
+  const mem: TaskSpaceMemory = { ...defaultMemoryFor(space), ...stored[space] };
+  const out: ShellLayout = {
+    ...base,
+    ...(typeof mem.leftWidth === 'number' ? { leftWidth: mem.leftWidth } : {}),
+    ...(typeof mem.rightWidth === 'number' ? { rightWidth: mem.rightWidth } : {}),
+    ...(typeof mem.leftAuto === 'boolean' ? { leftAuto: mem.leftAuto } : {}),
+    ...(typeof mem.rightAuto === 'boolean' ? { rightAuto: mem.rightAuto } : {}),
+    ...(typeof mem.leftCollapsed === 'boolean' ? { leftCollapsed: mem.leftCollapsed } : {}),
+    ...(typeof mem.rightCollapsed === 'boolean' ? { rightCollapsed: mem.rightCollapsed } : {}),
+  };
+  if (space === 'load') return { ...out, leftCollapsed: false, rightCollapsed: false };
+  if (space === 'analyze' || space === 'defend') return { ...out, panels: 'side', leftCollapsed: true, rightCollapsed: false };
+  return out;
+}
+
 const initialAnalyzeWidth = clampAnalyzeViewerWidth(initialTaskSpaces.analyze?.analyzeViewerWidth ?? ANALYZE_VIEWER_LIMITS.default);
 
 export const useUi = create<UiStore>()((set, get) => ({
@@ -305,7 +329,7 @@ export const useUi = create<UiStore>()((set, get) => ({
   analyzeViewerWidth: initialAnalyzeWidth,
   assistantModeRequest: null,
   centeredReturnSpace: null,
-  layout: loadLayout(),
+  layout: layoutForSpace(loadLayout(), 'interpret', initialTaskSpaces),
   set: (patch) => set((s) => ({
     ...patch,
     // Abrir un editor o un paso debe recuperar sus paneles antes de trabajar.
@@ -335,22 +359,10 @@ export const useUi = create<UiStore>()((set, get) => ({
     };
     if (!s.presenting) saveTaskSpaceMap(nextMap);
 
-    const baseMem = defaultMemoryFor(space);
     const storedMem = nextMap[space];
-    const mem: TaskSpaceMemory = { ...baseMem, ...storedMem };
-    const nextLayout: ShellLayout = {
-      ...s.layout,
-      ...(typeof mem.leftWidth === 'number' ? { leftWidth: mem.leftWidth } : {}),
-      ...(typeof mem.rightWidth === 'number' ? { rightWidth: mem.rightWidth } : {}),
-      ...(typeof mem.leftAuto === 'boolean' ? { leftAuto: mem.leftAuto } : {}),
-      ...(typeof mem.rightAuto === 'boolean' ? { rightAuto: mem.rightAuto } : {}),
-      ...(typeof mem.leftCollapsed === 'boolean' ? { leftCollapsed: mem.leftCollapsed } : {}),
-      ...(typeof mem.rightCollapsed === 'boolean' ? { rightCollapsed: mem.rightCollapsed } : {}),
-    };
+    const nextLayout = layoutForSpace(s.layout, space, nextMap);
 
     if (space === 'load') {
-      nextLayout.leftCollapsed = false;
-      nextLayout.rightCollapsed = false;
       return {
         taskSpace: space,
         centeredReturnSpace: null,
@@ -362,8 +374,6 @@ export const useUi = create<UiStore>()((set, get) => ({
     }
 
     if (space === 'interpret') {
-      nextLayout.leftCollapsed = typeof storedMem?.leftCollapsed === 'boolean' ? storedMem.leftCollapsed : true;
-      nextLayout.rightCollapsed = typeof storedMem?.rightCollapsed === 'boolean' ? storedMem.rightCollapsed : false;
       return {
         taskSpace: space,
         centeredReturnSpace: null,
@@ -375,9 +385,6 @@ export const useUi = create<UiStore>()((set, get) => ({
     }
 
     if (space === 'analyze') {
-      nextLayout.panels = 'side';
-      nextLayout.leftCollapsed = true;
-      nextLayout.rightCollapsed = false;
       const nextTab = opts?.panelId ?? pickAnalyzePanel(s.dockTab, storedMem?.dockTab);
       const nextAnalyzeW = clampAnalyzeViewerWidth(storedMem?.analyzeViewerWidth ?? s.analyzeViewerWidth);
       return {
@@ -392,9 +399,6 @@ export const useUi = create<UiStore>()((set, get) => ({
     }
 
     // defend
-    nextLayout.panels = 'side';
-    nextLayout.leftCollapsed = true;
-    nextLayout.rightCollapsed = false;
     const defendAllowed = storedMem?.dockTab && (storedMem.dockTab === 'assistant' || storedMem.dockTab === 'glance' || storedMem.dockTab === 'views' || storedMem.dockTab === 'results');
     const nextTab = opts?.panelId ?? (defendAllowed ? storedMem.dockTab! : 'assistant');
     return {
