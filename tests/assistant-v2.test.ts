@@ -160,7 +160,7 @@ describe('Asistente v2 — volumetría, comparación multi-zona y memoria corta'
     expect(ooip.sources.join(' ')).toContain('VOLUMETRICS');
 
     const best = answerQuestion('¿Qué zona tiene más pay?', richCtx);
-    expect(best.text).toMatch(/La zona [A-E] tiene el mayor pay neto:/);
+    expect(best.text).toMatch(/La zona [A-E] tiene el mayor espesor útil:/);
     expect(best.table?.rows[0]?.action?.kind).toBe('depth');
 
     const pair = answerQuestion('Compará zona B vs zona D', richCtx);
@@ -177,10 +177,10 @@ describe('Asistente v2 — volumetría, comparación multi-zona y memoria corta'
     expect(q1.intent?.kind).toBe('summary');
 
     const f1 = answerQuestion('¿y en la zona E?', { ...richCtx, previousIntent: q1.intent });
-    expect(f1.text).toMatch(/^Zona E\. Pay neto:/);
+    expect(f1.text).toMatch(/^Zona E\. Espesor útil:/);
 
     const fTotal = answerQuestion('¿y en el total?', { ...richCtx, previousIntent: q1.intent });
-    expect(fTotal.text).toMatch(/^Total de las zonas\. Pay neto:/);
+    expect(fTotal.text).toMatch(/^Total de las zonas\. Espesor útil:/);
 
     const v1 = answerQuestion('¿Cuánto petróleo in situ hay en zona D?', richCtx);
     const vGas = answerQuestion('¿y para gas?', { ...richCtx, previousIntent: v1.intent });
@@ -276,7 +276,7 @@ describe('Asistente v2 — profundidad @ MD, trazabilidad y filtro booleano cone
     expect(whyFail.table?.rows.some((r) => r.cells.some((c) => c.tone === 'error'))).toBe(true);
 
     const whyPass = answerQuestion(`¿Por qué a ${passDepth.toFixed(1)} m no es pay?`, richCtx);
-    expect(whyPass.text).toContain('SÍ clasifica como pay neto');
+    expect(whyPass.text).toContain('SÍ clasifica como espesor útil');
 
     const prov = answerQuestion(`¿De dónde sale PHIE a ${passDepth.toFixed(1)} m?`, richCtx);
     expect(prov.text).toContain('PHIE a');

@@ -39,8 +39,9 @@ export const FILTER_OP_LABELS: Readonly<Record<PlotFilterOp, string>> = {
 
 /** Etiquetas cortas y legibles para banderas conocidas. */
 const FLAG_SHORT_NAMES: Readonly<Record<string, string>> = {
-  NET_PAY: 'Pay neto',
-  NET_RES: 'Reservorio neto',
+  NET_PAY: 'Espesor útil',
+  NET_RES: 'Espesor permeable',
+  NET_SAND: 'Espesor de Arena',
   IND_WASHOUT: 'Derrumbe',
   IND_NMR_DEFICIT: 'Déficit RMN',
 };
@@ -56,8 +57,8 @@ export interface FilterPreset {
 }
 
 export const FILTER_PRESETS: readonly FilterPreset[] = [
-  { id: 'netPay', label: 'Pay neto', title: 'Solo muestras con bandera de pay neto (NET_PAY = 1)', curve: 'r:NET_PAY', op: 'eq', value: 1 },
-  { id: 'netRes', label: 'Reservorio neto', title: 'Solo muestras con bandera de reservorio neto (NET_RES = 1)', curve: 'r:NET_RES', op: 'eq', value: 1 },
+  { id: 'netPay', label: 'Espesor útil', title: 'Solo muestras con bandera de espesor útil (NET_PAY = 1)', curve: 'r:NET_PAY', op: 'eq', value: 1 },
+  { id: 'netRes', label: 'Espesor permeable', title: 'Solo muestras con bandera de espesor permeable (NET_RES = 1)', curve: 'r:NET_RES', op: 'eq', value: 1 },
   { id: 'noWashout', label: 'Sin derrumbe', title: 'Excluir muestras con derrumbe (IND_WASHOUT = 0)', curve: 'r:IND_WASHOUT', op: 'eq', value: 0 },
 ];
 

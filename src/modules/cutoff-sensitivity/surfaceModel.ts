@@ -108,7 +108,7 @@ export interface BuildSurfaceOptions {
 }
 
 const METRIC_LABELS: Record<SurfaceViewMetric, string> = {
-  netPay: 'Neto pay',
+  netPay: 'Espesor útil',
   hphiShPay: 'h·φ·Sh pay',
   ooip: 'Petróleo in situ',
   ogip: 'Gas in situ',
@@ -632,7 +632,7 @@ export function sampleViewSurface2D(view: Pick<CutoffSurfaceView, 'xThresholds' 
 /** Parámetros disponibles de métrica para el selector del panel según volúmenes presentes. */
 export function availableSurfaceMetrics(hasOil: boolean, hasGas: boolean): { value: SurfaceViewMetric; label: string }[] {
   const opts: { value: SurfaceViewMetric; label: string }[] = [
-    { value: 'netPay', label: 'Neto pay' },
+    { value: 'netPay', label: 'Espesor útil' },
     { value: 'hphiShPay', label: 'h·φ·Sh' },
   ];
   if (hasOil) opts.push({ value: 'ooip', label: 'Petróleo' });

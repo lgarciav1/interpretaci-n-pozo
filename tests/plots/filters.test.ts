@@ -111,7 +111,7 @@ describe('evaluatePlotFilters', () => {
     expect(res.passed).toBe(2); // índices 0 y 4
     expect([0, 1, 2, 3, 4, 5].map((i) => res.include(i))).toEqual([true, false, false, false, true, false]);
     expect(res.summary).toContain('VSH');
-    expect(res.summary).toContain('Pay neto = Sí');
+    expect(res.summary).toContain('Espesor útil = Sí');
   });
 
   it('permite filtrar por NO pay neto (NET_PAY = 0) y respeta reglas apagadas', () => {
@@ -123,7 +123,7 @@ describe('evaluatePlotFilters', () => {
     const res = evaluatePlotFilters(ctx, rules);
     expect(res.activeCount).toBe(1);
     expect(res.passed).toBe(4); // índices 1, 2, 3, 5
-    expect(formatFilterRule(rules[0]!, null, true)).toBe('Pay neto = No');
+    expect(formatFilterRule(rules[0]!, null, true)).toBe('Espesor útil = No');
   });
 
   it('omite reglas cuya curva no existe sin vaciar el gráfico y combina con baseInclude', () => {

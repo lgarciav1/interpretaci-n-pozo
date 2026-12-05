@@ -98,7 +98,7 @@ export function buildAutocomplete(draft: string, context: AssistantContext): Aut
 
   // Zonas concretas del pozo
   for (const z of zones.slice(0, 6)) {
-    catalog.push({ id: `z-pay-${z.id}`, text: `Pay neto en zona ${z.name}`, category: `Zona ${z.name}` });
+    catalog.push({ id: `z-pay-${z.id}`, text: `Espesor útil en zona ${z.name}`, category: `Zona ${z.name}` });
     catalog.push({ id: `z-poco-${z.id}`, text: `¿Por qué la zona ${z.name} tiene poco pay?`, category: `Zona ${z.name}` });
   }
 

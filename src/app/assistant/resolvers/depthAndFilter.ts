@@ -445,11 +445,11 @@ export function depthAnswer(context: AssistantContext, intent: Extract<Intent, {
   const headline =
     intent.mode === 'why-pay'
       ? isPay
-        ? `A ${fmtDepth(actualDepth)} MD (${zone ? `zona ${zone.name}` : 'fuera de zonas'}) la muestra SÍ clasifica como pay neto (pasa todos los cortes).`
+        ? `A ${fmtDepth(actualDepth)} MD (${zone ? `zona ${zone.name}` : 'fuera de zonas'}) la muestra SÍ clasifica como espesor útil (pasa todos los cortes).`
         : fails.length > 0
           ? `A ${fmtDepth(actualDepth)} MD (${zone ? `zona ${zone.name}` : 'fuera de zonas'}) NO es pay (${isRes ? 'sí es reservorio neto' : 'tampoco alcanza reservorio neto'}): ${fails.join('; ')}.${missing.length ? ` Además: ${missing.join(', ')}.` : ''}${washNote}`
           : `A ${fmtDepth(actualDepth)} MD (${zone ? `zona ${zone.name}` : 'fuera de zonas'}) queda sin dato de pay porque ${missing.join(', ')}.${washNote}`
-      : `Muestra a ${fmtDepth(actualDepth)} MD (${zone ? `zona ${zone.name}` : 'fuera de zonas'}). Pay neto: ${Number.isFinite(netPay) ? (isPay ? 'sí' : 'no') : 'sin dato'}.` +
+      : `Muestra a ${fmtDepth(actualDepth)} MD (${zone ? `zona ${zone.name}` : 'fuera de zonas'}). Espesor útil: ${Number.isFinite(netPay) ? (isPay ? 'sí' : 'no') : 'sin dato'}.` +
         (grS ? ` GR=${formatReadout(grS.data[idx]!)} ${grS.unit}.` : '') +
         (rtS ? ` RT=${formatReadout(rtS.data[idx]!)} ${rtS.unit}.` : '') +
         washNote;

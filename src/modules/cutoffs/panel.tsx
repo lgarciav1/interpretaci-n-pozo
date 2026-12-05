@@ -39,9 +39,9 @@ import './panel.css';
 const GLOBAL_SCOPE = '@global';
 
 const STAGE_OPTIONS: readonly { value: CutoffFilterStage; label: string; title: string }[] = [
-  { value: 'sand', label: 'Arena', title: 'Restringe arena neta, reservorio neto y pay neto' },
-  { value: 'res', label: 'Reservorio', title: 'Restringe reservorio neto y pay neto' },
-  { value: 'pay', label: 'Pay', title: 'Restringe solo pay neto' },
+  { value: 'sand', label: 'Arena', title: 'Restringe espesor de Arena, permeable y útil' },
+  { value: 'res', label: 'Permeable', title: 'Restringe espesor permeable y útil' },
+  { value: 'pay', label: 'Útil', title: 'Restringe solo el espesor útil' },
 ];
 
 const OP_OPTIONS: readonly { value: PlotFilterOp; label: string }[] = [

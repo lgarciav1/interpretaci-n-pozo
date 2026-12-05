@@ -26,7 +26,7 @@ export interface PlotFilterControlsProps {
   rules: readonly PlotFilterRule[] | undefined;
   evaluated: EvaluatedPlotFilters;
   onChange(next: PlotFilterRule[] | undefined, label: string): void;
-  /** Mostrar los atajos de un clic (Pay neto, Reservorio neto, Sin derrumbe). Por defecto true. */
+  /** Mostrar los atajos de un clic (Espesor útil, Espesor permeable, Sin derrumbe). Por defecto true. */
   showPresets?: boolean;
   /** Título del grupo de controles. Por defecto «Filtros». */
   title?: string;

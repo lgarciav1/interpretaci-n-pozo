@@ -116,8 +116,8 @@ export const BUILTIN_ROLES: readonly RoleDef[] = [
   { id: 'R35', label: 'Radio de garganta R35 (Winland)', unit: 'um', family: 'permeability', origin: 'computed', display: { color: '#7c3aed', scale: 'log', min: 0.01, max: 100 } },
   { id: 'ROCK_TYPE', label: 'Tipo de roca', unit: 'unitless', family: 'lithology', origin: 'computed', display: { color: '#3e4989', scale: 'linear', min: 0, max: 6 } },
   { id: 'PERM', label: 'Permeabilidad', unit: 'mD', family: 'permeability', origin: 'computed', display: { color: '#ff7f0e', scale: 'log', min: 0.01, max: 10000 } },
-  { id: 'NET_RES', label: 'Bandera de reservorio neto', unit: 'unitless', family: 'flag', origin: 'computed', display: { color: '#f1c40f', scale: 'linear', min: 0, max: 1 } },
-  { id: 'NET_PAY', label: 'Bandera de pay neto', unit: 'unitless', family: 'flag', origin: 'computed', display: { color: '#e74c3c', scale: 'linear', min: 0, max: 1 } },
+  { id: 'NET_RES', label: 'Bandera de espesor permeable', unit: 'unitless', family: 'flag', origin: 'computed', display: { color: '#f1c40f', scale: 'linear', min: 0, max: 1 } },
+  { id: 'NET_PAY', label: 'Bandera de espesor útil', unit: 'unitless', family: 'flag', origin: 'computed', display: { color: '#e74c3c', scale: 'linear', min: 0, max: 1 } },
   { id: 'LITHO', label: 'Clase litológica', unit: 'unitless', family: 'lithology', origin: 'computed', display: { color: '#555555', scale: 'linear' } },
 ];
 

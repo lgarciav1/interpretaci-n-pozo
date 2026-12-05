@@ -95,21 +95,21 @@ function ZoneCardView({ card, phi, sw, phiScale, swScale, colors }: { card: Zone
         </Tooltip>
       </span>
       <span className="zc-range num">
-        {m(card.top)} – {m(card.base)} m · <strong>{m(card.gross)} m</strong> brutos
+        {m(card.top)} – {m(card.base)} m · <strong>{m(card.gross)} m</strong> totales
       </span>
       <span className="zc-body">
         <dl className="zc-stats">
           {card.netSand !== null && (
             <>
-              <dt>Arena neta</dt>
+              <dt>Espesor de Arena</dt>
               <dd className="num">{m(card.netSand)} m</dd>
             </>
           )}
-          <dt>Neto reservorio</dt>
+          <dt>Espesor permeable</dt>
           <dd className="num">{m(card.netRes)} m</dd>
-          <dt>Neto pay</dt>
+          <dt>Espesor útil</dt>
           <dd className="num">{m(card.netPay)} m</dd>
-          <dt>N/G pay</dt>
+          <dt>N/G útil</dt>
           <dd className="num">{pct(card.ntgPay, 0)} %</dd>
           <dt>φ pay</dt>
           <dd className="num">{pct(card.phiPay)} %</dd>

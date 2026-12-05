@@ -21,11 +21,11 @@ import {
 import type { Action, Answer, AssistantContext, AssistantTableRow, CompareMetric, ContextZone, Intent, Metric } from '../types';
 
 const METRIC: Record<Metric, readonly [label: string, unit: string]> = {
-  gross: ['Espesor bruto', 'm'],
-  netSand: ['Arena neta', 'm'],
-  netRes: ['Reservorio neto', 'm'],
-  netPay: ['Pay neto', 'm'],
-  ntgPay: ['N/G de pay', 'v/v'],
+  gross: ['Espesor total', 'm'],
+  netSand: ['Espesor de Arena', 'm'],
+  netRes: ['Espesor permeable', 'm'],
+  netPay: ['Espesor útil', 'm'],
+  ntgPay: ['N/G útil', 'v/v'],
   phiPay: ['φ media del pay', 'v/v'],
   swPay: ['Sw media del pay', 'v/v'],
   vshPay: ['Vsh media del pay', 'v/v'],
@@ -46,8 +46,8 @@ export function payAnswer(context: AssistantContext, zone: ContextZone): Answer 
   }
   const sealNote = row.kind === 'Sello' ? ' Está marcada como zona sello.' : '';
   return textAnswer(
-    `Zona ${zone.name}.${sealNote} De ${fmt(row.gross)} de espesor bruto, el sumario clasifica ${fmt(row.netRes)} como reservorio neto y ${fmt(row.netPay)} como pay. ` +
-      `Reservorio sin dato para clasificar pay: ${fmt(row.noDataPay)}. Revisá qué filtros están activos y el barrido de cada cutoff.`,
+    `Zona ${zone.name}.${sealNote} De ${fmt(row.gross)} de espesor total, el sumario clasifica ${fmt(row.netRes)} como espesor permeable y ${fmt(row.netPay)} como espesor útil. ` +
+      `Permeable sin dato para clasificar útil: ${fmt(row.noDataPay)}. Revisá qué filtros están activos y el barrido de cada cutoff.`,
     [SUMMARY_SRC],
     [summaryAction, cutoffAction],
   );
@@ -141,11 +141,11 @@ export function volumeAnswer(
 }
 
 const COMPARE_META: Readonly<Record<CompareMetric, { label: string; unit: string; digits: number; source: 'sum' | 'ooip' | 'ogip' }>> = {
-  gross: { label: 'Espesor bruto', unit: 'm', digits: 2, source: 'sum' },
-  netSand: { label: 'Arena neta', unit: 'm', digits: 2, source: 'sum' },
-  netRes: { label: 'Reservorio neto', unit: 'm', digits: 2, source: 'sum' },
-  netPay: { label: 'Pay neto', unit: 'm', digits: 2, source: 'sum' },
-  ntgPay: { label: 'N/G de pay', unit: 'v/v', digits: 3, source: 'sum' },
+  gross: { label: 'Espesor total', unit: 'm', digits: 2, source: 'sum' },
+  netSand: { label: 'Espesor de Arena', unit: 'm', digits: 2, source: 'sum' },
+  netRes: { label: 'Espesor permeable', unit: 'm', digits: 2, source: 'sum' },
+  netPay: { label: 'Espesor útil', unit: 'm', digits: 2, source: 'sum' },
+  ntgPay: { label: 'N/G útil', unit: 'v/v', digits: 3, source: 'sum' },
   phiPay: { label: 'φ media del pay', unit: 'v/v', digits: 3, source: 'sum' },
   swPay: { label: 'Sw media del pay', unit: 'v/v', digits: 3, source: 'sum' },
   vshPay: { label: 'Vsh media del pay', unit: 'v/v', digits: 3, source: 'sum' },
@@ -177,10 +177,10 @@ export function compareAnswer(context: AssistantContext, intent: Extract<Intent,
     const vA = volByName.get(zA.name);
     const vB = volByName.get(zB.name);
     const rowsSpec: { label: string; a: number; b: number; unit: string; digits: number }[] = [
-      { label: 'Bruto', a: cellNum(sA.gross), b: cellNum(sB.gross), unit: 'm', digits: 2 },
-      { label: 'Reservorio neto', a: cellNum(sA.netRes), b: cellNum(sB.netRes), unit: 'm', digits: 2 },
-      { label: 'Pay neto', a: cellNum(sA.netPay), b: cellNum(sB.netPay), unit: 'm', digits: 2 },
-      { label: 'N/G pay', a: cellNum(sA.ntgPay), b: cellNum(sB.ntgPay), unit: 'v/v', digits: 3 },
+      { label: 'Espesor total', a: cellNum(sA.gross), b: cellNum(sB.gross), unit: 'm', digits: 2 },
+      { label: 'Espesor permeable', a: cellNum(sA.netRes), b: cellNum(sB.netRes), unit: 'm', digits: 2 },
+      { label: 'Espesor útil', a: cellNum(sA.netPay), b: cellNum(sB.netPay), unit: 'm', digits: 2 },
+      { label: 'N/G útil', a: cellNum(sA.ntgPay), b: cellNum(sB.ntgPay), unit: 'v/v', digits: 3 },
       { label: 'φ del pay', a: cellNum(sA.phiPay), b: cellNum(sB.phiPay), unit: 'v/v', digits: 3 },
       { label: 'Sw del pay', a: cellNum(sA.swPay), b: cellNum(sB.swPay), unit: 'v/v', digits: 3 },
       { label: 'h·φ·Sh pay', a: cellNum(sA.hphiShPay), b: cellNum(sB.hphiShPay), unit: 'm', digits: 3 },
@@ -209,10 +209,10 @@ export function compareAnswer(context: AssistantContext, intent: Extract<Intent,
     const dPay = cellNum(sB.netPay) - cellNum(sA.netPay);
     const payLead = Number.isFinite(dPay)
       ? dPay > 0
-        ? `La zona ${zB.name} supera a ${zA.name} por ${fmtPlain(dPay, 2)} m de pay neto.`
+        ? `La zona ${zB.name} supera a ${zA.name} por ${fmtPlain(dPay, 2)} m de espesor útil.`
         : dPay < 0
-          ? `La zona ${zA.name} supera a ${zB.name} por ${fmtPlain(-dPay, 2)} m de pay neto.`
-          : `Ambas zonas tienen exactamente ${fmtPlain(sA.netPay, 2)} m de pay neto.`
+          ? `La zona ${zA.name} supera a ${zB.name} por ${fmtPlain(-dPay, 2)} m de espesor útil.`
+          : `Ambas zonas tienen exactamente ${fmtPlain(sA.netPay, 2)} m de espesor útil.`
       : `Comparativa entre zona ${zA.name} y zona ${zB.name}.`;
 
     const actions: Action[] = [
@@ -281,7 +281,7 @@ export function compareAnswer(context: AssistantContext, intent: Extract<Intent,
           columns: [
             { label: 'Zona' },
             { label: `${meta.label} (${meta.unit})`, numeric: true },
-            { label: 'Pay (m)', numeric: true },
+            { label: 'Útil (m)', numeric: true },
             { label: 'N/G', numeric: true },
           ],
           rows: tableRows,
@@ -317,9 +317,9 @@ export function compareAnswer(context: AssistantContext, intent: Extract<Intent,
       table: {
         columns: [
           { label: 'Zona' },
-          { label: 'Bruto (m)', numeric: true },
-          { label: 'Res. (m)', numeric: true },
-          { label: 'Pay (m)', numeric: true },
+          { label: 'Total (m)', numeric: true },
+          { label: 'Permeable (m)', numeric: true },
+          { label: 'Útil (m)', numeric: true },
           { label: 'N/G', numeric: true },
           { label: 'φ', numeric: true },
           { label: 'Sw', numeric: true },

@@ -222,8 +222,9 @@ const FILTER_OP_SYMBOLS: Readonly<Record<PlotFilterOp, string>> = {
 };
 
 const FILTER_FLAG_NAMES: Readonly<Record<string, string>> = {
-  NET_PAY: 'Pay neto',
-  NET_RES: 'Reservorio neto',
+  NET_PAY: 'Espesor útil',
+  NET_RES: 'Espesor permeable',
+  NET_SAND: 'Espesor de Arena',
   IND_WASHOUT: 'Derrumbe',
   IND_NMR_DEFICIT: 'Déficit RMN',
 };

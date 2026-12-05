@@ -361,8 +361,8 @@ describe('G01 — Ficha TSV, notas en el intervalo y superposición en canvas', 
     expect(tsv).toContain('Tope MD\t');
     expect(tsv).toContain('Base MD\t');
     expect(tsv).toContain('Espesor MD\t');
-    expect(tsv).toContain('Reservorio neto (NET_RES)\t');
-    expect(tsv).toContain('Pay neto (NET_PAY)\t');
+    expect(tsv).toContain('Espesor permeable (NET_RES)\t');
+    expect(tsv).toContain('Espesor útil (NET_PAY)\t');
     expect(tsv).toContain('NTG pay\t');
     expect(tsv).toContain('φe media en reservorio\t');
     expect(tsv).toContain('Sw media en pay (pond. φ·h)\t');

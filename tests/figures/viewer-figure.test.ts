@@ -114,7 +114,7 @@ describe('qué se dibuja', () => {
     const summary: ExportSummary = {
       columns: [
         { key: 'zone', label: 'Zona', kind: 'text' },
-        { key: 'gross', label: 'Espesor bruto', unit: 'm' },
+        { key: 'gross', label: 'Espesor total', unit: 'm' },
         { key: 'phi', label: 'φ prom.', unit: 'v/v' },
       ],
       rows: [
@@ -129,7 +129,7 @@ describe('qué se dibuja', () => {
     expect(layout.summaryHeight).toBe(34 + 2 * 18);
     expect(layout.height).toBeGreaterThan(base.height + layout.summaryHeight - 5);
     const texts = checkXml(svg).elements.filter((e) => e.name === 'text').map((e) => e.text);
-    for (const s of ['Zona', 'Espesor bruto', '(m)', 'φ prom.', '(v/v)', 'A', '91,1', '0,1234', 'B', '181,5', '—']) expect(texts, s).toContain(s);
+    for (const s of ['Zona', 'Espesor total', '(m)', 'φ prom.', '(v/v)', 'A', '91,1', '0,1234', 'B', '181,5', '—']) expect(texts, s).toContain(s);
   });
 
   it('el pie y el título se omiten si la plantilla no los pide', () => {

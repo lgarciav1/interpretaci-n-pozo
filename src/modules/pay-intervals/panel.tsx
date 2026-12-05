@@ -131,7 +131,7 @@ function PayIntervalsPanel({ module, interpretation, result }: ModulePanelProps)
       key: 'net',
       header: 'Neto',
       align: 'num',
-      title: anyGaps ? 'Espesor de pay neto (m); debajo, el bruto con las intercalaciones unidas' : 'Espesor de pay neto (m)',
+      title: anyGaps ? 'Espesor útil (m); debajo, el total con las intercalaciones unidas' : 'Espesor útil (m)',
       render: (r) => (
         <span className="pay-stack">
           <span>{fmt(r.net, 2)}</span>
@@ -185,7 +185,7 @@ function PayIntervalsPanel({ module, interpretation, result }: ModulePanelProps)
           <div className="pay-kpi__sub">{sum.hasPerm ? 'orden por k·h' : 'orden por h·φ'}</div>
         </div>
         <div className="pay-kpi">
-          <div className="pay-kpi__label" title="Suma del espesor de pay neto de los tramos listados">Σ pay neto</div>
+          <div className="pay-kpi__label" title="Suma del espesor útil de los tramos listados">Σ espesor útil</div>
           <div className="pay-kpi__value num" data-testid="pay-net">
             {fmt(sum.net, 2)} <span className="pay-kpi__unit">m</span>
           </div>

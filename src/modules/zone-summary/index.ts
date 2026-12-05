@@ -36,7 +36,7 @@ const PAY_GAP_WARN = 0.05;
 export default defineModule({
   id: 'zone-summary',
   name: 'Sumario por zona',
-  description: 'Espesor bruto, arena neta, reservorio neto y pay neto, relación neto/bruto, porosidad, saturación de agua y arcillosidad promedio por zona y en total.',
+  description: 'Espesor total, espesor de Arena, espesor permeable y espesor útil, relación neto/bruto, porosidad, saturación de agua y arcillosidad promedio por zona y en total.',
   category: 'summary',
   workspace: 'petrophysics',
   inputs: {
@@ -58,11 +58,11 @@ export default defineModule({
         { key: 'kind', label: 'Tipo', kind: 'text' },
         { key: 'top', label: 'Tope', unit: 'm' },
         { key: 'base', label: 'Base', unit: 'm' },
-        { key: 'gross', label: 'Bruto', unit: 'm' },
-        { key: 'netRes', label: 'Reservorio neto (permeable)', unit: 'm' },
-        { key: 'netPay', label: 'Pay neto (útil)', unit: 'm' },
-        { key: 'ntgRes', label: 'N/G reservorio', unit: 'v/v' },
-        { key: 'ntgPay', label: 'N/G pay', unit: 'v/v' },
+        { key: 'gross', label: 'Espesor total', unit: 'm' },
+        { key: 'netRes', label: 'Espesor permeable', unit: 'm' },
+        { key: 'netPay', label: 'Espesor útil', unit: 'm' },
+        { key: 'ntgRes', label: 'N/G permeable', unit: 'v/v' },
+        { key: 'ntgPay', label: 'N/G útil', unit: 'v/v' },
         { key: 'phiRes', label: 'φ reservorio', unit: 'v/v' },
         { key: 'swRes', label: 'Sw reservorio', unit: 'v/v' },
         { key: 'phiPay', label: 'φ pay', unit: 'v/v' },
@@ -74,13 +74,13 @@ export default defineModule({
         { key: 'hphiShPay', label: 'h·φ·Sh pay', unit: 'm' },
         { key: 'noData', label: 'Sin dato', unit: 'm' },
         { key: 'noDataPay', label: 'Sin dato pay', unit: 'm' },
-        { key: 'netSand', label: 'Arena neta', unit: 'm' },
+        { key: 'netSand', label: 'Espesor de Arena', unit: 'm' },
         { key: 'ntgSand', label: 'N/G arena', unit: 'v/v' },
       ],
     }),
-    netPayH: output.zoneScalar('NET_PAY_H', { label: 'Neto pay', unit: 'm' }),
+    netPayH: output.zoneScalar('NET_PAY_H', { label: 'Espesor útil', unit: 'm' }),
     hphiSh: output.zoneScalar('HPHISH_PAY', { label: 'h·φ·Sh pay', unit: 'm' }),
-    netPayTotal: output.scalar('NET_PAY_TOTAL', { label: 'Neto pay total', unit: 'm' }),
+    netPayTotal: output.scalar('NET_PAY_TOTAL', { label: 'Espesor útil total', unit: 'm' }),
     hphiShTotal: output.scalar('HPHISH_TOTAL', { label: 'h·φ·Sh total', unit: 'm' }),
   },
   compute({ n, depth, thickness, inputs, zones, warn }) {
@@ -166,7 +166,7 @@ export default defineModule({
   },
   docs: {
     summary:
-      'Sumario por zona de lo que dejan los cutoffs: espesor bruto, arena neta (solo Vsh), reservorio neto o permeable (además φ y, si se usa, k) y pay neto o útil (además Sw), relación neto/bruto, porosidad y saturación de agua promedio, arcillosidad y permeabilidad del pay, capacidad de flujo y espesor equivalente de hidrocarburo.',
+      'Sumario por zona de lo que dejan los cutoffs: espesor total, espesor de Arena (solo Vsh), espesor permeable (además φ y, si se usa, k) y espesor útil (además Sw), relación neto/bruto, porosidad y saturación de agua promedio, arcillosidad y permeabilidad del pay, capacidad de flujo y espesor equivalente de hidrocarburo.',
     equations: [
       { latex: '\\bar\\phi = \\frac{\\sum h_i\\,\\phi_i}{\\sum h_i}', description: 'Sobre el espesor neto.' },
       { latex: '\\bar S_w = \\frac{\\sum h_i\\,\\phi_i\\,S_{w,i}}{\\sum h_i\\,\\phi_i}', description: 'Ponderada por volumen poral.' },

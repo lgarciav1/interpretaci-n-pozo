@@ -179,10 +179,10 @@ export function measurementSheetText(x: Measurement, summary?: DepthIntervalSumm
 
   lines.push(`Muestras\t${formatNumber(summary.sampleCount, { digits: 0, grouping: false })}`);
   if (summary.hasNetRes) {
-    if (Number.isFinite(summary.netRes)) lines.push(`Reservorio neto (NET_RES)\t${formatNumber(summary.netRes, { digits: 2 })} m`);
+    if (Number.isFinite(summary.netRes)) lines.push(`Espesor permeable (NET_RES)\t${formatNumber(summary.netRes, { digits: 2 })} m`);
     if (Number.isFinite(summary.ntgRes)) lines.push(`N/G reservorio\t${formatNumber(summary.ntgRes, { digits: 2 })} v/v`);
     if (summary.hasNetPay && Number.isFinite(summary.netPay)) {
-      lines.push(`Pay neto (NET_PAY)\t${formatNumber(summary.netPay, { digits: 2 })} m`);
+      lines.push(`Espesor útil (NET_PAY)\t${formatNumber(summary.netPay, { digits: 2 })} m`);
     }
     if (summary.hasNetPay && Number.isFinite(summary.ntgPay)) {
       lines.push(`NTG pay\t${formatNumber(summary.ntgPay, { digits: 2 })} v/v`);

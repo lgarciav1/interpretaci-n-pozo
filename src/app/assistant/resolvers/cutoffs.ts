@@ -62,7 +62,7 @@ function f26CutoffFallback(
     : `Con el cutoff vigente de ${variable} en ${fmt(current.threshold, 'v/v')}`;
   const scope = zonedTotal ? ' aplicado a todas las zonas' : '';
   return textAnswer(
-    `${subject}. ${baseline}, el barrido da ${fmt(current.netPay)} de pay neto. ` +
+    `${subject}. ${baseline}, el barrido da ${fmt(current.netPay)} de espesor útil. ` +
       `En el punto evaluado más próximo para ${variable}, ${fmt(nearest.threshold, 'v/v')}${scope}, da ${fmt(nearest.netPay)}. Los demás cortes se mantienen fijos.`,
     [SWEEP_SRC],
     [cutoffAction],
@@ -118,7 +118,7 @@ function exactSimulationAnswer(
     {
       id: 'netRes',
       cells: [
-        { text: 'Reservorio neto (m)' },
+        { text: 'Espesor permeable (m)' },
         { text: fmtPlain(sim.baseline.netRes, 2), numeric: true },
         { text: fmtPlain(sim.proposed.netRes, 2), numeric: true },
         {
@@ -133,7 +133,7 @@ function exactSimulationAnswer(
     {
       id: 'netPay',
       cells: [
-        { text: 'Pay neto (m)' },
+        { text: 'Espesor útil (m)' },
         { text: fmtPlain(bPay, 2), numeric: true },
         { text: fmtPlain(pPay, 2), numeric: true },
         {
@@ -218,7 +218,7 @@ function exactSimulationAnswer(
   ];
 
   return textAnswer(
-    `${subject}. Simulación exacta con ${desc}${scopeText}: el pay neto pasa de ${fmt(bPay)} a ${fmt(pPay)}` +
+    `${subject}. Simulación exacta con ${desc}${scopeText}: el espesor útil pasa de ${fmt(bPay)} a ${fmt(pPay)}` +
       (Number.isFinite(dPay) ? ` (${sign}${fmtPlain(dPay, 2)} m${Number.isFinite(relPct) ? `, ${sign}${fmtPlain(relPct, 1)} %` : ''}). ` : '. ') +
       `En ese punto, la estabilidad 2D es ${stabMeta.label.toLowerCase()}${stabVar}.${overrideNote} Podés aplicar los cortes con deshacer atómico (Ctrl+Z).`,
     ['Simulación exacta de cutoffs · evalCutoffPairPoint'],

@@ -368,8 +368,8 @@ export function MgtPanel({
                   })}
                   {(
                     [
-                      ["netRes", "Reservorio neto · m (total zonas)"],
-                      ["netPay", "Pay neto · m (total zonas)"],
+                      ["netRes", "Espesor permeable · m (total zonas)"],
+                      ["netPay", "Espesor útil · m (total zonas)"],
                     ] as const
                   ).map(([key, label]) => (
                     <tr key={key}>

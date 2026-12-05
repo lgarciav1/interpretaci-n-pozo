@@ -189,17 +189,17 @@ function ZoneSummaryPanel({ module, result, interpretation }: ModulePanelProps) 
     <div className="zsum">
       {total && (
         <div className="zsum-kpis">
-          <div className="zsum-kpi" title={`Neto pay ${fmt(total.netPay, 1)} m de ${fmt(total.gross, 1)} m brutos`}>
-            <div className="zsum-kpi__label">Neto pay</div>
+          <div className="zsum-kpi" title={`Espesor útil ${fmt(total.netPay, 1)} m de ${fmt(total.gross, 1)} m totales`}>
+            <div className="zsum-kpi__label">Espesor útil</div>
             <div className="zsum-kpi__value num">
               {fmt(total.netPay, 1)} <span className="zsum-kpi__unit">m</span>
             </div>
-            <div className="zsum-kpi__sub num">de {fmt(total.gross, 1)} m brutos</div>
+            <div className="zsum-kpi__sub num">de {fmt(total.gross, 1)} m totales</div>
           </div>
-          <div className="zsum-kpi" title={`N/G pay ${fmt(total.ntgPay, 2)} · reservorio ${fmt(total.ntgRes, 2)}`}>
-            <div className="zsum-kpi__label">N/G pay</div>
+          <div className="zsum-kpi" title={`N/G útil ${fmt(total.ntgPay, 2)} · permeable ${fmt(total.ntgRes, 2)}`}>
+            <div className="zsum-kpi__label">N/G útil</div>
             <div className="zsum-kpi__value num">{fmt(total.ntgPay, 2)}</div>
-            <div className="zsum-kpi__sub num">reservorio {fmt(total.ntgRes, 2)}</div>
+            <div className="zsum-kpi__sub num">permeable {fmt(total.ntgRes, 2)}</div>
           </div>
           <div className="zsum-kpi" title={`h·φ·Sh pay ${fmt(total.hphiShPay, 2)} m · φ ${fmt(total.phiPay, 3)} · Sw ${fmt(total.swPay, 3)}`}>
             <div className="zsum-kpi__label">h·φ·Sh pay</div>
@@ -226,11 +226,11 @@ function ZoneSummaryPanel({ module, result, interpretation }: ModulePanelProps) 
           rowProps={rowProps}
           columns={[
             zoneCol,
-            numCol('gross', 'Bruto', 1),
-            ...(hasSand ? [numCol('netSand', 'Arena', 1, 'Arena neta: Vsh no mayor que el corte.')] : []),
-            numCol('netRes', 'Res.', 1, 'Reservorio neto (permeable): arena con porosidad y, si se usa, permeabilidad sobre el corte.'),
-            numCol('netPay', 'Pay', 1, 'Pay neto (útil): reservorio con Sw no mayor que el corte.'),
-            numCol('ntgPay', 'N/G pay', 2),
+            numCol('gross', 'Total', 1, 'Espesor total (bruto) de la zona.'),
+            ...(hasSand ? [numCol('netSand', 'Arena', 1, 'Espesor de Arena: Vsh no mayor que el corte.')] : []),
+            numCol('netRes', 'Permeable', 1, 'Espesor permeable: arena con porosidad y, si se usa, permeabilidad sobre el corte.'),
+            numCol('netPay', 'Útil', 1, 'Espesor útil: permeable con Sw no mayor que el corte.'),
+            numCol('ntgPay', 'N/G útil', 2),
             numCol('noData', 'Sin dato', 1),
             ...(hasGap ? [gapCol] : []),
           ]}
@@ -310,7 +310,7 @@ function ZoneSummaryPanel({ module, result, interpretation }: ModulePanelProps) 
       </section>
       {hasGap && <p className="zsum-note">Sin dato pay: reservorio al que le falta Sw. No se cuenta como no pay; los promedios y el h·φ·Sh usan el resto.</p>}
       <p className="zsum-note">
-        {hasSand ? 'Arena neta ⊇ reservorio neto (permeable) ⊇ pay neto (útil). ' : ''}Sw ponderada por volumen poral. Pasá el mouse (o Tab) sobre un valor subrayado para ver P10, P50, P90 y los nulos. La tabla completa (reservorio, kh, h·φ) está en Resultados.
+        {hasSand ? 'Espesor de Arena ⊇ Espesor permeable ⊇ Espesor útil. ' : ''}Sw ponderada por volumen poral. Pasá el mouse (o Tab) sobre un valor subrayado para ver P10, P50, P90 y los nulos. La tabla completa (permeable, kh, h·φ) está en Resultados.
       </p>
       <div className="zsum-more">
         <Button size="sm" variant="secondary" icon="boxplot" onClick={openZoneDistribution} data-testid="zone-summary-distributions">

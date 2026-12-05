@@ -38,8 +38,8 @@ export interface DecisionOutcomeRow {
 }
 
 export const BASIS_METRICS: readonly { id: BasisMetricId; label: string; unit: string; digits: number; summary: 'netRes' | 'netPay' | 'phi' | 'sw' | 'vsh' | 'ooip' | 'ogip' }[] = [
-  { id: 'netRes', label: 'Neto reservorio', unit: 'm', digits: 1, summary: 'netRes' },
-  { id: 'netPay', label: 'Neto pay', unit: 'm', digits: 1, summary: 'netPay' },
+  { id: 'netRes', label: 'Espesor permeable', unit: 'm', digits: 1, summary: 'netRes' },
+  { id: 'netPay', label: 'Espesor útil', unit: 'm', digits: 1, summary: 'netPay' },
   { id: 'phiPay', label: 'φe del pay', unit: 'v/v', digits: 3, summary: 'phi' },
   { id: 'swPay', label: 'Sw del pay', unit: 'v/v', digits: 3, summary: 'sw' },
   { id: 'vshPay', label: 'Vsh del pay', unit: 'v/v', digits: 3, summary: 'vsh' },
