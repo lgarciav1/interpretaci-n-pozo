@@ -318,7 +318,7 @@ function ImpactView({ depth, scenario, impact }: { depth: Float64Array; scenario
           <thead>
             <tr>
               <th scope="col">Zona</th>
-              <th scope="col" className="is-num">Neto pay (m)</th>
+              <th scope="col" className="is-num">Espesor útil (m)</th>
               <th scope="col" className="is-num" title="Media del pay ponderada por volumen poral (h·φ), como el sumario">Sw pay</th>
               <th scope="col" className="is-num" title="Media de toda la zona ponderada por espesor, sobre las muestras con dato">Sw zona</th>
               {volume && <th scope="col" className="is-num">{impact.hasOil ? 'Petróleo' : 'Gas'} in situ</th>}
@@ -565,7 +565,7 @@ export function ScenariosPanel({ entry }: { entry: WellEntry }) {
                   <thead>
                     <tr>
                       <th scope="col">Escenario</th>
-                      <th scope="col" className="is-num">Neto pay (m)</th>
+                      <th scope="col" className="is-num">Espesor útil (m)</th>
                       <th scope="col" className="is-num">Sw zona</th>
                       <th scope="col" className="is-num">Volumen</th>
                       <th scope="col" className="is-num">Reclasif. (m)</th>

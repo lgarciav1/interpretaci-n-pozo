@@ -257,8 +257,8 @@ export const FILL_PALETTE: Readonly<Record<FillId, FillEntry>> = {
   movableHydrocarbon: { label: 'Hidrocarburo móvil', light: '#22c55e', dark: '#2ecc71', alpha: 0.65 },
   residualHydrocarbon: { label: 'Hidrocarburo residual', light: '#c85a32', dark: '#cf6b42', alpha: 0.65 },
   washout: { label: 'Derrumbe', light: '#9aa1ab', dark: '#5b626b', alpha: 0.35 },
-  netReservoir: { label: 'Reservorio neto', light: '#f0c43c', dark: '#c79f2c', alpha: 0.8 },
-  netPay: { label: 'Pay neto', light: '#e0453f', dark: '#d0423c', alpha: 0.8 },
+  netReservoir: { label: 'Espesor permeable', light: '#f0c43c', dark: '#c79f2c', alpha: 0.8 },
+  netPay: { label: 'Espesor útil', light: '#e0453f', dark: '#d0423c', alpha: 0.8 },
   /** Banda entre la mínima y la máxima de varios modelos de la misma magnitud (modelos de Sw lado a lado). */
   curveUncertainty: { label: 'Incertidumbre P10–P90', light: '#6050aa', dark: '#a89cf0', alpha: 0.22 },
   modelSpread: { label: 'Dispersión entre modelos', light: '#7c6bd6', dark: '#a99bf0', alpha: 0.5 },

@@ -407,7 +407,7 @@ function SweepChart({ def, spec, grid, current, cutoff, volume, volumeUnit, over
         aria-valuemin={spec.min}
         aria-valuemax={spec.max}
         aria-valuenow={shown}
-        aria-valuetext={`${def.symbol} ${def.op} ${formatParamValue(shown, spec)}: neto pay ${fmtM(at.netPay)} m`}
+        aria-valuetext={`${def.symbol} ${def.op} ${formatParamValue(shown, spec)}: espesor útil ${fmtM(at.netPay)} m`}
         onKeyDown={onKeyDown}
       >
         <canvas
@@ -426,11 +426,11 @@ function SweepChart({ def, spec, grid, current, cutoff, volume, volumeUnit, over
               {def.symbol} {def.op} {formatNumber(tip.t, { digits: def.variable === 'phi' ? 3 : 2 })}
             </div>
             <div className="cs-tip__row">
-              <span>Neto pay</span>
+              <span>Espesor útil</span>
               <span>{fmtM(tip.netPay)} m</span>
             </div>
             <div className="cs-tip__row">
-              <span>Neto reservorio</span>
+              <span>Espesor permeable</span>
               <span>{fmtM(tip.netRes)} m</span>
             </div>
             {vol && (
@@ -1282,7 +1282,7 @@ function SensitivityPanel({ module, interpretation, zoneId, setParam, result }: 
           <div className="cs-legend">
             <span className="cs-legend__item">
               <span className="cs-legend__area" style={{ background: withAlpha(pay, 0.25), borderTopColor: pay }} aria-hidden />
-              Neto pay (m)
+              Espesor útil (m)
             </span>
             {volume && (
               <span className="cs-legend__item">

@@ -347,8 +347,8 @@ export function XrdCutoffPanel({
                 <tbody>
                   {(
                     [
-                      ["netRes", "Reservorio neto · m"],
-                      ["netPay", "Pay neto · m"],
+                      ["netRes", "Espesor permeable · m"],
+                      ["netPay", "Espesor útil · m"],
                       ["noDataPay", "Reservorio sin Sw · m"],
                       ["ooip", "Petróleo in situ · m³"],
                       ["ogip", "Gas in situ · m³"],

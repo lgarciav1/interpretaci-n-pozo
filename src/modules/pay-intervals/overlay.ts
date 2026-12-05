@@ -58,7 +58,7 @@ function labelOf(r: PayRow): string {
   const lines = [
     `Punzado sugerido · tramo ${r.rank}${r.zone ? ` · ${r.zone}` : ''}`,
     `${depthText(r.top)}–${depthText(r.base)} m`,
-    `Pay neto ${fmt(r.net, 2)} m${r.gaps > 0 ? ` (bruto ${fmt(r.gross, 2)} m)` : ''} · φ ${fmt(r.phi, 3)} · Sw ${fmt(r.sw, 2)}`,
+    `Espesor útil ${fmt(r.net, 2)} m${r.gaps > 0 ? ` (total ${fmt(r.gross, 2)} m)` : ''} · φ ${fmt(r.phi, 3)} · Sw ${fmt(r.sw, 2)}`,
   ];
   if (Number.isFinite(r.kh)) lines.push(`k·h ${fmt(r.kh, r.kh >= 100 ? 0 : 1)} mD·m${Number.isFinite(r.khPct) ? ` (${fmt(r.khPct, 0)} % del total)` : ''}`);
   return lines.join('\n');

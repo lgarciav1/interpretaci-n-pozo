@@ -10,11 +10,11 @@ import { SHARED_PARAMS } from '../sharedParams';
 export default defineModule({
   id: 'cutoffs',
   name: 'Cutoffs de reservorio y pay',
-  description: 'Marca la arena neta (poco arcillosa), dentro de ella el reservorio neto (poroso y, si se pide, permeable) y, dentro de él, el pay neto (con poca agua).',
+  description: 'Marca el espesor de Arena (poco arcillosa), dentro de él el espesor permeable (poroso y, si se pide, con k) y, dentro de él, el espesor útil (con poca agua).',
   category: 'cutoffs',
   workspace: 'petrophysics',
   roles: [
-    { id: 'NET_SAND', label: 'Bandera de arena neta', unit: 'unitless', family: 'flag', origin: 'computed', display: { color: '#b89a6a', scale: 'linear', min: 0, max: 1 } },
+    { id: 'NET_SAND', label: 'Bandera de espesor de Arena', unit: 'unitless', family: 'flag', origin: 'computed', display: { color: '#b89a6a', scale: 'linear', min: 0, max: 1 } },
   ],
   inputs: {
     vsh: input.curve('VSH'),
@@ -85,7 +85,7 @@ export default defineModule({
   },
   docs: {
     summary:
-      'Arena neta: Vsh no mayor que el máximo. Reservorio neto (permeable): arena neta con porosidad no menor que el mínimo y, si se activa el corte de permeabilidad, k no menor que el mínimo. Pay neto (útil): reservorio neto con Sw no mayor que el máximo. Además admite filtros condicionales adicionales por curva o bandera del motor en cualquier etapa (arena, reservorio o pay), de alcance global o por zona. Los cortes son inclusivos y pueden cambiar por zona. Si una curva o condición conocida no pasa su corte, la muestra no clasifica aunque falte otra; solo queda sin dato si ninguna la descarta y falta alguna.',
+      'Espesor de Arena: Vsh no mayor que el máximo. Espesor permeable: arena con porosidad no menor que el mínimo y, si se activa el corte de permeabilidad, k no menor que el mínimo. Espesor útil: permeable con Sw no mayor que el máximo. Además admite filtros condicionales adicionales por curva o bandera del motor en cualquier etapa (arena, permeable o útil), de alcance global o por zona. Los cortes son inclusivos y pueden cambiar por zona. Si una curva o condición conocida no pasa su corte, la muestra no clasifica aunque falte otra; solo queda sin dato si ninguna la descarta y falta alguna.',
     equations: [
       { latex: 'NET_{arena} = 1 \\iff V_{sh} \\le V_{sh,max}', description: 'Si no, 0.' },
       {

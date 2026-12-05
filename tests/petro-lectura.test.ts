@@ -277,7 +277,7 @@ describe('lectura del pozo: contactos aparentes y líneas generales', () => {
     expect(g.kind).toBe('summary');
     expect(g.top).toBeCloseTo(top(10), 9);
     expect(g.base).toBeCloseTo(base(29), 9);
-    expect(g.text).toBe('Se identificó 1 tramo candidato a hidrocarburo en la zona C (1 de gas), con 10 m de pay neto en total; el más importante es 1.004,8–1.014,8 m, probable gas.');
+    expect(g.text).toBe('Se identificó 1 tramo candidato a hidrocarburo en la zona C (1 de gas), con 10 m de espesor útil en total; el más importante es 1.004,8–1.014,8 m, probable gas.');
   });
 
   it('línea de calidad: confianza baja por derrumbe y evidencia que falta; como mucho 3 líneas', () => {

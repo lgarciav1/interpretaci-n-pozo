@@ -218,7 +218,7 @@ describe('sumario por zona', () => {
   const summary: ExportSummary = {
     columns: [
       { key: 'zone', label: 'Zona', kind: 'text' },
-      { key: 'gross', label: 'Bruto', unit: 'm' },
+      { key: 'gross', label: 'Espesor total', unit: 'm' },
       { key: 'phiPay', label: 'φ pay', unit: 'v/v' },
       { key: 'khPay', label: 'kh pay (mD·m)', unit: 'unitless' },
     ],
@@ -229,12 +229,12 @@ describe('sumario por zona', () => {
   };
   it('CSV con rótulos y unidades; sin dato vacío; texto con coma entre comillas', () => {
     const t = writeSummaryCsv(summary);
-    expect(t.split('\n')).toEqual(['Zona,Bruto (m),φ pay (v/v),kh pay (mD·m)', '"A, norte",12.5,0.123,40', 'Total,12.5,,', '']);
+    expect(t.split('\n')).toEqual(['Zona,Espesor total (m),φ pay (v/v),kh pay (mD·m)', '"A, norte",12.5,0.123,40', 'Total,12.5,,', '']);
   });
   it('xlsx: hoja Sumario legible con nuestro lector', () => {
     const bytes = writeXlsx(inputOf(tp.well, [], { summary }));
     const t = parseTable(bytes, 'a.xlsx', { sheet: 'Sumario', requireDepth: false });
-    expect(t.columns.map((c) => c.name)).toEqual(['Zona', 'Bruto', 'φ pay', 'kh pay']);
+    expect(t.columns.map((c) => c.name)).toEqual(['Zona', 'Espesor total', 'φ pay', 'kh pay']);
     expect(t.columns[0]!.text).toEqual(['A, norte', 'Total']);
     expect(Array.from(t.columns[2]!.numbers!)[0]).toBe(0.123);
   });

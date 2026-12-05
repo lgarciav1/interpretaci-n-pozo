@@ -621,7 +621,7 @@ function generalLines(
       kind: 'summary',
       top: NaN,
       base: NaN,
-      text: `No se encontraron tramos candidatos a hidrocarburo con los criterios actuales (pay neto de al menos ${trimmed(p.minThickness, 1)} m)${waterAll.length ? `; sí ${waterAll.length === 1 ? 'un tramo acuífero' : `${waterAll.length} tramos acuíferos`}` : ''}.`,
+      text: `No se encontraron tramos candidatos a hidrocarburo con los criterios actuales (espesor útil de al menos ${trimmed(p.minThickness, 1)} m)${waterAll.length ? `; sí ${waterAll.length === 1 ? 'un tramo acuífero' : `${waterAll.length} tramos acuíferos`}` : ''}.`,
     });
   } else {
     const count = (f: WellReadingFluid) => hcAll.filter((c) => c.fluid === f).length;
@@ -643,7 +643,7 @@ function generalLines(
       kind: 'summary',
       top: Math.min(...hcAll.map((c) => c.top)),
       base: Math.max(...hcAll.map((c) => c.base)),
-      text: `${nTxt} a hidrocarburo en ${zTxt} (${listText(kinds)}), con ${trimmed(total, 1)} m de pay neto en total; el más importante es ${depthText(best.top)}–${depthText(best.base)} m, ${FLUID_PHRASE[best.fluid]}${shownTxt}.`,
+      text: `${nTxt} a hidrocarburo en ${zTxt} (${listText(kinds)}), con ${trimmed(total, 1)} m de espesor útil en total; el más importante es ${depthText(best.top)}–${depthText(best.base)} m, ${FLUID_PHRASE[best.fluid]}${shownTxt}.`,
     });
   }
 

@@ -192,7 +192,7 @@ describe('estado revisado (0073)', () => {
   it('usa nombres legibles en español y ningún id de puerto con guion bajo en reason (U04)', () => {
     const by = byId(loaded());
     expect(by['summary']!.reason).toBe('Listo: sumario por zona.');
-    expect(by['cutoffs']!.reason).toBe('Listo: pay neto.');
+    expect(by['cutoffs']!.reason).toBe('Listo: espesor útil.');
     for (const s of Object.values(by)) {
       expect(s.reason, s.def.id).not.toMatch(/\b[A-Z]+_[A-Z_]+\b/);
     }

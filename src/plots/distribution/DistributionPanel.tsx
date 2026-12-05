@@ -590,8 +590,8 @@ export function DistributionPanel({ ctx, wellName, config, onChange, series, onG
               onChange={(v) => onChange({ filter: v }, 'Cambiar el filtro de las distribuciones')}
               options={[
                 { value: 'all', label: 'Zona', title: 'Todas las muestras de la zona' },
-                { value: 'netRes', label: 'Reservorio', title: avail.netRes ? 'Solo reservorio neto (cutoffs de Vsh y φ)' : 'Falta la bandera de reservorio neto (módulo de cutoffs)', disabled: !avail.netRes },
-                { value: 'netPay', label: 'Pay', title: avail.netPay ? 'Solo pay neto (además Sw)' : 'Falta la bandera de pay neto (módulo de cutoffs)', disabled: !avail.netPay },
+                { value: 'netRes', label: 'Permeable', title: avail.netRes ? 'Solo espesor permeable (cutoffs de Vsh y φ)' : 'Falta la bandera de espesor permeable (módulo de cutoffs)', disabled: !avail.netRes },
+                { value: 'netPay', label: 'Útil', title: avail.netPay ? 'Solo espesor útil (además Sw)' : 'Falta la bandera de espesor útil (módulo de cutoffs)', disabled: !avail.netPay },
               ]}
             />
             <Checkbox checked={config.reservoirOnly} onChange={(on) => onChange({ reservoirOnly: on }, on ? 'Solo zonas de reservorio' : 'Todas las zonas')} label="Solo zonas de reservorio" />
@@ -982,7 +982,7 @@ function ZoneRowView({ row, cells, styles, axis, labels, mean, unit, ui, hover, 
               </span>
             )}
             {showPay && (
-              <span title="Pay neto del sumario por zona (se actualiza cuando el motor recalcula)" data-testid={`zdist-pay-${row.name}`}>
+              <span title="Espesor útil del sumario por zona (se actualiza cuando el motor recalcula)" data-testid={`zdist-pay-${row.name}`}>
                 pay {formatNumber(cut!.pay, { digits: 1 })} m
               </span>
             )}

@@ -291,7 +291,7 @@ function plugTooltip(head: string, c: DistributionCell, mean: DistributionMean, 
 
 // ── CSV ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-export const FILTER_LABEL: Record<DistributionFilter, string> = { all: 'Toda la zona', netRes: 'Reservorio neto', netPay: 'Pay neto' };
+export const FILTER_LABEL: Record<DistributionFilter, string> = { all: 'Toda la zona', netRes: 'Espesor permeable', netPay: 'Espesor útil' };
 
 // 10 cifras significativas: sin el ruido de coma flotante de las sumas de espesores (57,7596 y no 57,75960000000123).
 const n = (v: number) => (Number.isFinite(v) ? numText(+v.toPrecision(10)) : '');

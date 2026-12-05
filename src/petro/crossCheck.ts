@@ -476,7 +476,7 @@ function evalSwVsSwi(
       zoneName: zone.name,
       status: 'unsupported',
       headline: 'Sin pay',
-      detail: `No hay muestras de pay neto en la zona para auditar Sw vs. Swi.${allNote}`,
+      detail: `No hay muestras de espesor útil en la zona para auditar Sw vs. Swi.${allNote}`,
       focusRange: paddedRange(zone.top, zone.base),
       action,
       metrics: { nEvaluated: 0, nBelow: 0, pctBelow: null, nAllBoth, nAllBelow, tolerance: tol, usedPayMask: true, outOfRangePct },
@@ -1034,7 +1034,7 @@ function evalMdtVsSw(
 
   const issues: string[] = [];
   if (payBelowSamples > 0) {
-    issues.push(`${fmt(payBelowThk, 1)} m de pay neto por debajo de ${contact.kind} + ${fmt(t.marginM, 0)} m (${fmtPct(payBelowPct, 0)} del pay)`);
+    issues.push(`${fmt(payBelowThk, 1)} m de espesor útil por debajo de ${contact.kind} + ${fmt(t.marginM, 0)} m (${fmtPct(payBelowPct, 0)} del útil)`);
   }
   if (wetAboveSamples > 0 && (wetAbovePct >= t.wetAboveWarnPct || wetAboveThk >= t.wetAboveWarnM)) {
     issues.push(`${fmt(wetAboveThk, 1)} m (${fmtPct(wetAbovePct, 0)}) de arena limpia con Sw > 0,80 por encima de ${contact.kind} − ${fmt(t.marginM, 0)} m`);

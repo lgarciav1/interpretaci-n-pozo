@@ -15,8 +15,8 @@ type FilterKind = 'all' | 'netRes' | 'netPay';
 
 const FILTER_LABEL: Record<FilterKind, string> = {
   all: 'Todo el tramo',
-  netRes: 'Reservorio neto',
-  netPay: 'Pay neto',
+  netRes: 'Espesor permeable',
+  netPay: 'Espesor útil',
 };
 
 const num = (x: number): TableCell => (Number.isFinite(x) ? x : null);
@@ -37,7 +37,7 @@ export default defineModule({
   params: {
     filter: param.enum({
       label: 'Tramos considerados',
-      tooltip: 'Qué muestras entran al cálculo: todas, solo el reservorio neto o solo el pay neto (según los cutoffs).',
+      tooltip: 'Qué muestras entran al cálculo: todas, solo el espesor permeable o solo el espesor útil (según los cutoffs).',
       options: [
         { value: 'netRes', label: FILTER_LABEL.netRes },
         { value: 'netPay', label: FILTER_LABEL.netPay },

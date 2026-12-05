@@ -263,7 +263,7 @@ describe('petro/crossCheck: incoherencia de contacto MDT vs. Sw', () => {
 
     expect(check.status).toBe('tension');
     expect(Number(check.metrics.payBelowThkM)).toBeGreaterThan(CROSS_CHECK_THRESHOLDS.mdtVsSw.payBelowTensionM);
-    expect(check.detail).toMatch(/pay neto por debajo/i);
+    expect(check.detail).toMatch(/espesor útil por debajo/i);
     expect(check.focusRange).not.toBeNull();
   });
 

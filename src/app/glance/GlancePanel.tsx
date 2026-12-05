@@ -336,7 +336,7 @@ function ZoneBoxes({ ctx, rows, zone }: { ctx: SeriesContext; rows: readonly Zon
     },
     [model, rows],
   );
-  const filterText = model?.filter === 'netPay' ? 'pay neto' : model?.filter === 'netRes' ? 'reservorio neto' : 'toda la zona';
+  const filterText = model?.filter === 'netPay' ? 'espesor útil' : model?.filter === 'netRes' ? 'espesor permeable' : 'toda la zona';
   return (
     <section className="glance-block" aria-label="Cajas por zona">
       <header className="glance-block__head">

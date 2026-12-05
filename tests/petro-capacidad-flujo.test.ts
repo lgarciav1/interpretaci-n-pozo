@@ -265,7 +265,7 @@ describe('módulo flow-capacity', () => {
     const sum = rowsOf(r, 'FLOW_SUMMARY');
     expect(sum.map((x) => x.zone)).toEqual([ZONES[0]!.name, ZONES[2]!.name, 'Total']);
     const za = sum[0]!;
-    expect(za).toMatchObject({ units: 4, noData: 0, filter: 'Reservorio neto' });
+    expect(za).toMatchObject({ units: 4, noData: 0, filter: 'Espesor permeable' });
     expect(za.phiH).toBeCloseTo(1, 12);
     expect(za.kH).toBeCloseTo(300, 12);
     expect(za.lc).toBeCloseTo(277 / 750, 12);
