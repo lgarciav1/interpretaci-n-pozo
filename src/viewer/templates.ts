@@ -3,8 +3,8 @@
  * Las del usuario (fase 7) se guardan en `Project.display.layouts[espacio]` y reemplazan a estas.
  *
  * Convenciones de lectura (docs/decisiones/0004 D4 y 0005):
- * - Correlación: GR con relleno arcilla (del borde izquierdo a la curva: crece con GR, como IGR y VSH) y arena (de la
- *   curva al borde derecho), y curva de respaldo; caliper vs. trépano con relleno de derrumbe comparando VALORES
+ * - Correlación: GR con relleno solo dentro de la curva (del borde izquierdo al valor), arena o arcilla según el
+ *   corte, y curva de respaldo; caliper vs. trépano con relleno de derrumbe comparando VALORES
  *   (CALI > BS), que sigue bien aunque el usuario cambie la escala de una de las dos.
  * - Resistividad en log 0,2–2000 por décadas; profunda roja (encima de las demás).
  * - Dos juegos: `BUILTIN_LAYOUTS` (perfil clásico, el de fábrica) y `MODERN_LAYOUTS` (estilo «Moderno»), ver abajo.
@@ -24,6 +24,12 @@ const RESISTIVITY_SCALE = { kind: 'log', min: 0.2, max: 2000 } as const;
  * sigue bien aunque el usuario cambie la escala de una de las dos. Opacidad moderada: no tapa las curvas ni la grilla.
  */
 export const R0_FILL: FillSpec = { kind: 'between', a: 'R0', b: 'RT', aLeft: 'hydrocarbon', compare: 'value', opacity: 0.6 };
+
+/**
+ * GR de correlación: solo el interior de la curva (borde izquierdo → valor). Arena si la lectura queda del lado
+ * limpio del corte y arcilla si queda del lado sucio. El otro lado de la pista queda vacío.
+ */
+export const GR_LITHOLOGY_FILL: FillSpec = { kind: 'lithology', curve: 'GR', side: 'left', clean: 'sand', dirty: 'shale', opacity: 1 };
 
 /**
  * Columna volumétrica (de izquierda a derecha, como ELAN/Techlog): arcilla = VSH, matriz = 1 − VSH − PHIE y la
@@ -101,8 +107,9 @@ export const NMR_TRACK: TrackSpec = {
 export const STACK_ROLE_HINTS: Readonly<Record<string, string>> = { VSH: 'paso Arcilla', PHIE: 'paso Porosidad', SW: 'paso Saturación' };
 
 /**
- * Plantillas del estilo «Moderno» (docs/decisiones/0067): las de fábrica hasta la versión con perfil clásico, sin
- * cambios (GR con arcilla y arena, Sw con hidrocarburo en la misma pista que PHIE y BVW).
+ * Plantillas del estilo «Moderno» (docs/decisiones/0067): las de fábrica hasta la versión con perfil clásico, salvo
+ * el GR de Correlación, que en los dos estilos pinta solo dentro de la curva. Sw con hidrocarburo en la misma pista
+ * que PHIE y BVW.
  */
 export const MODERN_LAYOUTS: Readonly<Record<WorkspaceId, readonly TrackSpec[]>> = {
   petrophysics: [
@@ -112,8 +119,7 @@ export const MODERN_LAYOUTS: Readonly<Record<WorkspaceId, readonly TrackSpec[]>>
       kind: 'curves',
       curves: [{ select: { role: 'BS' } }, { select: { role: 'CALI' } }, { select: { role: 'SP' } }, { select: { role: 'GR' }, style: { wrap: true } }],
       fills: [
-        { kind: 'edge', curve: 'GR', side: 'left', fill: 'shale', opacity: 0.32 },
-        { kind: 'edge', curve: 'GR', side: 'right', fill: 'sand', opacity: 0.45 },
+        GR_LITHOLOGY_FILL,
         { kind: 'between', a: 'BS', b: 'CALI', aLeft: 'washout', compare: 'value', opacity: 1 },
       ],
       emptyHint: 'Asigná GR, SP o caliper a alguna curva del pozo.',
@@ -213,8 +219,7 @@ const modernPetro = MODERN_LAYOUTS.petrophysics;
 
 /**
  * Plantillas de FÁBRICA: perfil clásico (docs/decisiones/0067). Las mismas pistas que «Moderno» salvo:
- * - Correlación: del borde izquierdo al GR, arcilla; de la curva al borde derecho, arena. El tramo limpio
- *   queda mayormente arena y el sucio, mayormente arcilla.
+ * - Correlación: el mismo relleno que «Moderno» (solo dentro de la curva, arena o arcilla según el corte).
  * - Interpretación: solo el relleno de arcilla de VSH (sin el de IGR debajo).
  * - «Porosidad · Sw» con el relleno clásico de BVW: entre PHIE y BVW, hidrocarburo; entre BVW y cero, agua (en lugar
  *   del relleno de hidrocarburo de Sw de «Moderno»). Compara VALORES (sigue bien si el usuario cambia la escala de una);
@@ -228,8 +233,7 @@ export const BUILTIN_LAYOUTS: Readonly<Record<WorkspaceId, readonly TrackSpec[]>
       return [{
         ...t,
         fills: [
-          { kind: 'edge', curve: 'GR', side: 'left', fill: 'shale', opacity: 1 },
-          { kind: 'edge', curve: 'GR', side: 'right', fill: 'sand', opacity: 1 },
+          GR_LITHOLOGY_FILL,
           { kind: 'between', a: 'BS', b: 'CALI', aLeft: 'washout', compare: 'value', opacity: 1 },
         ],
       }];

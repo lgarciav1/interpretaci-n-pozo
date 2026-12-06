@@ -117,12 +117,12 @@ describe('recetas de pistas', () => {
   });
 
   it('mover una curva entre pistas: los rellenos de una curva viajan; los de dos se copian si quedan las dos', () => {
-    // GR sale de Correlación con su arcilla/arena; el derrumbe (BS–CALI) se queda.
+    // GR sale de Correlación con su relleno (solo dentro de la curva); el derrumbe (BS–CALI) se queda.
     const a = moveCurveEntry(PETRO, 'correlation', 3, 'sonic');
     expect(sel(track(a, 'correlation'))).toEqual(['BS', 'CALI', 'SP']);
     expect(track(a, 'correlation').fills!.map((f) => f.kind)).toEqual(['between']);
     expect(sel(track(a, 'sonic'))).toEqual(['DT', 'DTS', 'GR']);
-    expect(track(a, 'sonic').fills!.filter((f) => f.kind === 'edge' && f.curve === 'GR')).toHaveLength(2);
+    expect(track(a, 'sonic').fills!.filter((f) => f.kind === 'lithology' && f.curve === 'GR')).toHaveLength(1);
     expect(track(a, 'sonic').curves!.at(-1)!.style).toEqual({ wrap: true });
 
     // NPHI a una pista con RHOB: el cruce se copia; en el origen queda latente (vuelve si vuelve NPHI).
@@ -332,7 +332,7 @@ describe('catálogo de herramientas y curvas', () => {
 
   it('una curva suelta lleva su selector, estilo y rellenos propios; en una pista nueva se ve como en la de fábrica', () => {
     const gr = find('r:GR')!;
-    expect(curveEntryOf(gr)).toMatchObject({ select: { role: 'GR' }, style: { wrap: true }, fills: [expect.objectContaining({ side: 'left' }), expect.objectContaining({ side: 'right' })] });
+    expect(curveEntryOf(gr)).toMatchObject({ select: { role: 'GR' }, style: { wrap: true }, fills: [expect.objectContaining({ kind: 'lithology', side: 'left', clean: 'sand', dirty: 'shale' })] });
     expect(trackForCurve(gr, 'GR')).toMatchObject({ kind: 'curves', curves: [{ select: { role: 'GR' }, style: { wrap: true } }] });
     expect(trackForCurve(find('c:AT30')!, 'AT30').scale).toEqual({ kind: 'log', min: 0.2, max: 2000 });
     expect(trackForCurve(find('r:NET_PAY')!, 'Pay').kind).toBe('flags');

@@ -55,10 +55,11 @@ Una pista es un `TrackSpec` (`src/core/display.ts`, JSON puro que se guarda en e
   `{ unassigned: 'resistivity' }` (medidas sin rol de esa magnitud).
 - `collect: 'computed' | 'flags'`: la pista se queda con las calculadas (o banderas) que nadie ubicó. Un módulo nuevo
   se ve sin tocar el visor.
-- Rellenos (`FILL_PALETTE`): `edge` (curva ↔ borde), `between` (curva ↔ curva; `compare: 'screen'` por posición
-  en pantalla —densidad–neutrón— o `'value'` por valor —caliper vs. trépano—), `baseline` (curva ↔ valor). GR:
-  arcilla del borde izquierdo a la curva, arena de la curva al borde derecho. `style: { wrap: true }` dibuja la
-  curva de respaldo (GR). Si en la pista hay una medida y una calculada del mismo rol, el relleno usa la calculada.
+- Rellenos (`FILL_PALETTE`): `edge` (curva ↔ borde), `lithology` (solo el interior de la curva, arena o arcilla
+  según el corte de Vsh), `between` (curva ↔ curva; `compare: 'screen'` por posición en pantalla —densidad–neutrón—
+  o `'value'` por valor —caliper vs. trépano—), `baseline` (curva ↔ valor). El GR de Correlación usa `lithology`.
+  `style: { wrap: true }` dibuja la curva de respaldo (GR). Si en la pista hay una medida y una calculada del mismo
+  rol, el relleno usa la calculada.
 - `{ kind: 'overlay', overlayId }`: pista propia de una superposición (la agregan solas las que declaran `track`).
 - `{ kind: 'stack', stack }`: columna apilada que cierra a 1 (D9). Componentes por rol, de izquierda a derecha:
 

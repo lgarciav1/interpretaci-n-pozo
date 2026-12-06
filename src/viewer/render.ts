@@ -9,6 +9,7 @@
  * fila (sobre fracciones precalculadas en caché) y buffers reusados: no se asigna memoria por curva y por cuadro
  * salvo los Path2D de los rellenos.
  */
+import { emptyParamState } from '../core/params';
 import { mix, withAlpha } from '../ui/color';
 import { FILL_PALETTE, fillColor, type FillId, type PaletteVariant } from '../ui/curves';
 import { formatNumber } from '../ui/format';
@@ -16,6 +17,7 @@ import { BASE_TOKENS, scalePx, type ThemeTokens } from '../ui/tokens';
 import { blockSummary, decimateWithBounds, DECIMATE_THRESHOLD, ensureRowBuffers, ROW_DATA, ROW_GAP, rowBounds, visibleRange, type RowBuffers } from './decimate';
 import { tvdssTicks } from './depthColumns';
 import { fillBetween, fillPatternRect, tilePattern } from './fills';
+import { grLithologyDiff } from './lithologyFill';
 import { lithologyTile, patternOpacity, patternPhase } from './lithology';
 import { ENVELOPE_ALPHA, strokeMode, VIEWER_LOOKS, type ViewerLook } from './look';
 import type { TrackBox } from './layout';
@@ -147,6 +149,9 @@ export class ViewerRenderer {
   private xb = new Float32Array(1024);
   private va = new Float32Array(1024);
   private vb = new Float32Array(1024);
+  /** GR − corte de arena, largo del pozo. Se reescribe cada cuadro (el resumen por bloques no se cachea). */
+  private lithBuf: Float64Array | null = null;
+  private lithRows: RowBuffers | undefined;
   /** Prefijo de las claves de buffers mientras se dibuja el lado «antes» de la cortina. */
   private keyPrefix = '';
 
@@ -192,6 +197,25 @@ export class ViewerRenderer {
     const b = decimateWithBounds(values, s.bounds!, s.rows, ensureRowBuffers(this.rowBufs.get(key), s.rows), blockSummary(values));
     this.rowBufs.set(key, b);
     return b;
+  }
+
+  /**
+   * GR − corte de arena en los puntos del perfil. No usa el resumen por bloques: el buffer se reescribe cada cuadro
+   * y ese resumen queda pegado al array.
+   */
+  private lithologyValues(c: ResolvedCurve, f: FrameInput, s: Sampling, out: Float32Array): void {
+    const n = c.data.length;
+    if (!this.lithBuf || this.lithBuf.length !== n) this.lithBuf = new Float64Array(n);
+    const data = f.data;
+    const zones = data && Array.isArray(data.zones) ? data.zones : [];
+    const params = data?.interpretation?.params ?? emptyParamState();
+    grLithologyDiff(c.data, f.depth, zones, params, this.lithBuf);
+    if (s.decimated && s.bounds) {
+      this.lithRows = decimateWithBounds(this.lithBuf, s.bounds, s.rows, this.lithRows);
+      for (let r = 0; r < s.rows; r++) out[r] = this.lithRows.state[r] === ROW_DATA ? this.lithRows.mean[r]! : NaN;
+    } else {
+      for (let k = 0; k < s.n; k++) out[k] = this.lithBuf[s.i0 + k]!;
+    }
   }
 
   /** Valores de la curva (unidad de la curva) en los puntos del perfil, en `out`. */
@@ -271,19 +295,23 @@ export class ViewerRenderer {
       if (fill.kind === 'between' && fill.b) {
         this.profile(fill.b, box, s, this.xb);
         xb = this.xb;
-      } else if (fill.kind === 'edge') {
+      } else if (fill.kind === 'edge' || fill.kind === 'lithology') {
         xb = fill.side === 'left' ? box.x : box.x + box.width;
-      } else {
+      } else if (fill.kind === 'baseline') {
         const bf = valueToFraction(fill.baseline ?? NaN, fill.a.axis);
         if (!Number.isFinite(bf)) continue;
         xb = box.x + Math.min(1, Math.max(0, bf)) * box.width;
-      }
+      } else continue;
       let diff: Float32Array | undefined;
       if (fill.kind === 'between' && fill.b && fill.compare === 'value') {
         // Lado por VALOR (a − b), no por posición: correcto aunque las dos curvas tengan escalas distintas.
         this.values(fill.a, s, this.va);
         this.values(fill.b, s, this.vb);
         for (let k = 0; k < s.n; k++) this.va[k] = this.va[k]! - this.vb[k]!;
+        diff = this.va;
+      } else if (fill.kind === 'lithology') {
+        // El interior (borde → curva) se pinta arena o arcilla según el corte, no según de qué lado quedó la curva.
+        this.lithologyValues(fill.a, f, s, this.va);
         diff = this.va;
       }
       const aPath = fill.aLeft ? new Path2D() : null;

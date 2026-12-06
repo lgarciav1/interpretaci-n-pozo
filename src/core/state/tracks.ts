@@ -44,6 +44,7 @@ export const layoutsEqual = (a: readonly TrackSpec[], b: readonly TrackSpec[]): 
  */
 export function fillKey(f: FillSpec): string {
   if (f.kind === 'edge') return `edge:${f.curve}:${f.side}`;
+  if (f.kind === 'lithology') return `lithology:${f.curve}:${f.side}`;
   if (f.kind === 'baseline') return `baseline:${f.curve}:${f.value}`;
   if (f.kind === 'range') return `range:${f.curve}`;
   return `between:${[f.a, f.b].sort().join(':')}`;
