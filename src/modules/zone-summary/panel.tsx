@@ -11,13 +11,18 @@ import type { Well } from '../../core/well';
 import type { Interpretation } from '../../core/interpretation';
 import type { IntervalSummary, SampleDistribution, SummaryInput } from '../../petro/summary';
 import type { PositiveMeans } from '../../petro/stats';
+import { IntervalControls } from '../../app/interval/IntervalControls';
+import { depthIntervalInputOf } from '../../app/interval/curves';
+import { useWorkInterval } from '../../app/interval/store';
 import { computedCurves } from '../../app/computed';
 import { plotContextOf } from '../../app/plots/context';
 import { effectiveWell } from '../../app/preparation/data';
 import { selectActiveEntry, useProject } from '../../app/store/project';
 import { engineInputData } from '../../plots/data';
 import { thicknessOf } from '../../plots/distribution/series';
+import { summarizeDepthInterval } from '../../petro/summary';
 import { Button, DataTable, EmptyState, Tooltip, formatNumber, type Column } from '../../ui';
+import { ThicknessNest } from '../../ui/components/ThicknessNest';
 import type { ModulePanel, ModulePanelProps } from '../../ui/modulePanel';
 import { openZoneDistribution } from '../zone-distribution/dock';
 import { openCrossCheck } from '../cross-check/dock';
@@ -167,6 +172,14 @@ function ZoneSummaryPanel({ module, result, interpretation }: ModulePanelProps) 
   const out = result?.outputs.find((o) => o.moduleId === module.id && o.port === 'ZONE_SUMMARY');
   const rows = (out?.value as TableValue | undefined)?.rows;
   const stats = useZoneStats(result, interpretation);
+  const well = useProject((s) => selectActiveEntry(s)?.well);
+  const top = useWorkInterval((s) => s.top);
+  const base = useWorkInterval((s) => s.base);
+  const interval = useMemo(() => {
+    if (!well || top == null || base == null) return null;
+    const input = depthIntervalInputOf(well, interpretation, result);
+    return input ? summarizeDepthInterval(input, top, base) : null;
+  }, [well, interpretation, result, top, base]);
   const statOf = (r: Row) => stats?.get(String(r.zone ?? '')) ?? null;
   const tipOf = (f: (s: IntervalSummary) => ReactNode) => (r: Row) => {
     const s = statOf(r);
@@ -177,7 +190,12 @@ function ZoneSummaryPanel({ module, result, interpretation }: ModulePanelProps) 
     return s ? f(s) : NaN;
   };
   if (!rows || rows.length === 0) {
-    return <EmptyState size="sm" icon="table" title="Todavía no hay sumario" description="El sumario necesita las banderas de los cutoffs, la porosidad efectiva y Sw." />;
+    return (
+      <div className="zsum">
+        <IntervalControls />
+        <EmptyState size="sm" icon="table" title="Todavía no hay sumario" description="El sumario necesita las banderas de los cutoffs, la porosidad efectiva y Sw." />
+      </div>
+    );
   }
   const total = rows.find(isTotal);
   const hasGap = rows.some((r) => payGap(r) !== null);
@@ -213,10 +231,31 @@ function ZoneSummaryPanel({ module, result, interpretation }: ModulePanelProps) 
         </div>
       )}
 
+      <section className="zsum-block" aria-label="Intervalo de trabajo">
+        <h4 className="zsum-block__title">Intervalo de trabajo</h4>
+        <IntervalControls />
+        {interval && (
+          <ThicknessNest
+            name="Intervalo"
+            gross={interval.gross}
+            sand={Number.isFinite(interval.netSand) ? interval.netSand : null}
+            permeable={interval.hasNetRes ? interval.netRes : null}
+            useful={interval.hasNetPay ? interval.netPay : null}
+          />
+        )}
+      </section>
+
       <section className="zsum-block" aria-label="Espesores por zona">
         <h4 className="zsum-block__title">
           Espesores <span className="zsum-block__unit">en m</span>
         </h4>
+        <div className="zsum-nests">
+          {rows.map((r, i) => {
+            const name = String(r.zone ?? '');
+            const zone = interpretation.zones.find((z) => z.name === name);
+            return <ThicknessNest key={`${name}-${i}`} name={name} color={zone?.color} gross={val(r.gross)} sand={val(r.netSand)} permeable={val(r.netRes)} useful={val(r.netPay)} />;
+          })}
+        </div>
         <DataTable<Row>
           dense
           className="zsum-table"

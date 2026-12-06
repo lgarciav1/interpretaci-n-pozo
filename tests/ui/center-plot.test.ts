@@ -65,7 +65,7 @@ describe('gráficos al centro (I03)', () => {
 
   it('centra Crossplot, Histograma o MDT con el visor lateral y vuelve al espacio previo', () => {
     useUi.getState().setTaskSpace('defend');
-    expect(useUi.getState().dockTab).toBe('assistant');
+    expect(useUi.getState().dockTab).toBe('defense');
 
     useUi.getState().openCenteredPlot({ kind: 'panel', panelId: 'crossplot' });
     let s = useUi.getState();
@@ -78,7 +78,7 @@ describe('gráficos al centro (I03)', () => {
     expect(useUi.getState().closeCenteredPlot()).toBe(true);
     s = useUi.getState();
     expect(s.taskSpace).toBe('defend');
-    expect(s.dockTab).toBe('assistant');
+    expect(s.dockTab).toBe('defense');
     expect(s.centeredReturnSpace).toBeNull();
 
     // Lo mismo para Histograma y MDT desde Interpretar.

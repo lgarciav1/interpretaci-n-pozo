@@ -7,6 +7,7 @@ import { defaultRoleCatalog } from '../../src/core/roles';
 import { createWell, type Curve } from '../../src/core/well';
 import { syntheticWell } from '../../src/app/demo/syntheticWell';
 import { AreaSink, fillBetween } from '../../src/viewer/fills';
+import { grSandLimit } from '../../src/plots/params';
 import { layoutTracks } from '../../src/viewer/layout';
 import type { ViewerOverlay } from '../../src/viewer/overlay';
 import { overlayTracks, ViewerRenderer } from '../../src/viewer/render';
@@ -36,7 +37,10 @@ function fillAreas(t: ResolvedTrack, index: number) {
   const n = xa.length;
   const y = Float64Array.from({ length: n }, (_, i) => i);
   const xb = f.kind === 'between' ? frac(f.b!) : f.side === 'left' ? 0 : 1;
-  const diff = f.kind === 'between' && f.compare === 'value' ? Float64Array.from(f.a.data, (v, i) => v - f.b!.data[i]!) : undefined;
+  const sandLimit = grSandLimit(30, 120, 0.4);
+  const diff = f.kind === 'lithology'
+    ? Float64Array.from(f.a.data, (v) => v - sandLimit)
+    : f.kind === 'between' && f.compare === 'value' ? Float64Array.from(f.a.data, (v, i) => v - f.b!.data[i]!) : undefined;
   const aLeft = new AreaSink();
   const bLeft = new AreaSink();
   fillBetween(n, y, xa, xb, aLeft, bLeft, 0, 1, diff);
@@ -74,17 +78,15 @@ describe('punto 2: pistas propias de superposiciones y datos del pozo para ellas
   });
 });
 
-describe('punto 3: relleno de GR — arcilla del borde izquierdo a la curva, arena de la curva al borde derecho', () => {
-  it('GR 120 en 0–150: 80 % arcilla y 20 % arena (coherente con IGR/VSH)', () => {
-    // Estilo «Moderno» (dos rellenos); el perfil clásico de fábrica tiene solo el de arcilla, con la misma geometría.
-    const t = track(resolve([measured('GR', 'GR', [120, 120])], MODERN_LAYOUTS.petrophysics), 'correlation');
-    expect(fillAreas(track(resolve([measured('GR', 'GR', [120, 120])]), 'correlation'), 0).bLeft).toBeCloseTo(0.8, 9);
-    const shale = fillAreas(t, 0);
-    const sand = fillAreas(t, 1);
-    expect([shale.fill.side, shale.fill.bLeft]).toEqual(['left', 'shale']);
-    expect(shale.bLeft).toBeCloseTo(0.8, 9);
-    expect([sand.fill.side, sand.fill.aLeft]).toEqual(['right', 'sand']);
-    expect(sand.aLeft).toBeCloseTo(0.2, 9);
+describe('punto 3: relleno de GR — solo dentro de la curva, arena o arcilla según el corte', () => {
+  it('GR 120 en 0–150: el 80 % izquierdo en arcilla y nada del otro lado; GR 30 en arena', () => {
+    const dirty = fillAreas(track(resolve([measured('GR', 'GR', [120, 120])], MODERN_LAYOUTS.petrophysics), 'correlation'), 0);
+    expect([dirty.fill.kind, dirty.fill.side, dirty.fill.aLeft, dirty.fill.bLeft]).toEqual(['lithology', 'left', 'sand', 'shale']);
+    expect(dirty.bLeft).toBeCloseTo(0.8, 9);
+    expect(dirty.aLeft).toBeCloseTo(0, 9);
+    const clean = fillAreas(track(resolve([measured('GR', 'GR', [30, 30])]), 'correlation'), 0);
+    expect(clean.aLeft).toBeCloseTo(0.2, 9);
+    expect(clean.bLeft).toBeCloseTo(0, 9);
   });
 
   it('geología: el relleno de GR espectral también es arcilla desde la izquierda', () => {

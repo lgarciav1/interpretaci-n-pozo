@@ -151,8 +151,9 @@ Descartado:
 
 ## D6 bis. Rellenos: convenciones y comparación por valor
 
-- **GR:** del borde izquierdo a la curva, **arcilla** (el ancho crece con GR, igual que IGR y VSH); de la curva al
-  borde derecho, **arena**. Lo mismo en el GR espectral de geología.
+- **GR (Correlación):** solo el interior de la curva, del borde izquierdo al valor. Arena si la lectura queda del
+  lado limpio del corte (GR de arena, GR de arcilla y Vsh máxima) y arcilla si queda del lado sucio. El otro lado
+  de la pista queda vacío. El GR espectral de geología sigue con un solo relleno de arcilla desde la izquierda.
 - **Densidad–neutrón:** comparación **en pantalla** (`compare: 'screen'`, por defecto): el cruce es una convención
   visual que solo vale en escalas compatibles, y es lo que el intérprete ve.
 - **Caliper vs. trépano:** comparación **por valor** (`compare: 'value'`): derrumbe donde CALI > BS aunque el

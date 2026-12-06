@@ -122,15 +122,16 @@ function drawTracks(ctx: CanvasRenderingContext2D, { width, height }: { width: n
     return x + Math.min(1, Math.max(0, f)) * trackW;
   };
 
-  // Relleno de GR: arena (izquierda) y arcilla (derecha) de la curva
+  // Relleno de GR: solo dentro de la curva (borde izquierdo → valor). Arena bajo el corte, arcilla por encima.
   const sand = fillColor('sand', theme);
   const shale = fillColor('shale', theme);
+  const sandLimit = 30 + 0.4 * (120 - 30);
   for (let i = 0; i < N - 1; i++) {
     const gx = xOf('GR', DATA[i]!.GR, x0[0]!);
-    ctx.fillStyle = withAlpha(sand.color, sand.alpha * 0.55);
-    ctx.fillRect(x0[0]!, y(i), gx - x0[0]!, y(i + 1) - y(i) + 0.5);
-    ctx.fillStyle = withAlpha(shale.color, shale.alpha * 0.45);
-    ctx.fillRect(gx, y(i), x0[0]! + trackW - gx, y(i + 1) - y(i) + 0.5);
+    const c = DATA[i]!.GR < sandLimit ? sand : shale;
+    ctx.fillStyle = withAlpha(c.color, c.alpha);
+    const left = x0[0]!;
+    ctx.fillRect(Math.min(left, gx), y(i), Math.abs(gx - left), y(i + 1) - y(i) + 0.5);
   }
 
   // Cruce densidad–neutrón (escalas compatibles: RHOB 1,95–2,95 y NPHI 0,45–(−0,15))

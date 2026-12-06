@@ -1,0 +1,10 @@
+.defense { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-2); min-width: 0; }
+.defense__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.defense__head h2, .defense__block h3 { margin: 0; font-size: var(--text-sm); font-weight: var(--weight-semibold); }
+.defense__block { display: flex; flex-direction: column; gap: var(--space-1-5); }
+.defense__legend, .defense__note, .defense__empty, .defense__contact-long { color: var(--color-text-muted); font-size: var(--text-xs); }
+.defense__nests { display: flex; flex-direction: column; gap: var(--space-1); }
+.defense__actions { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.defense__contacts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.defense__contact { display: flex; flex-wrap: wrap; gap: var(--space-1-5); align-items: baseline; }
+.defense__contact strong { font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }

@@ -66,6 +66,12 @@ export type FillSpec =
   /** Entre la curva y un valor fijo (línea base): `left` donde la curva queda a la izquierda del valor. */
   | { kind: 'baseline'; curve: RoleId; value: number; left?: FillRef; right?: FillRef; opacity?: number }
   /**
+   * Solo el interior de la curva: del borde de la pista (`side`) hasta el valor, nunca del otro lado.
+   * El color lo decide el valor respecto del corte de arena (GR limpio / GR de arcilla / Vsh máxima):
+   * `clean` del lado limpio y `dirty` del lado sucio. El corte se lee al dibujar, no se guarda en la plantilla.
+   */
+  | { kind: 'lithology'; curve: RoleId; side: 'left' | 'right'; clean: FillRef; dirty: FillRef; opacity?: number }
+  /**
    * Banda entre la mínima y la máxima, muestra a muestra, de todas las curvas de la pista con ese rol (modelos de Sw
    * lado a lado: se ve dónde difieren). Con menos de dos curvas con dato en una muestra no hay banda.
    */
@@ -258,7 +264,7 @@ export function isEmptyOverride(o: CurveDisplayOverride | null | undefined): boo
 // con errores no debe tirar abajo el visor).
 
 const TRACK_KINDS = new Set<TrackKind>(['depth', 'curves', 'flags', 'overlay', 'stack']);
-const FILL_KINDS = new Set(['edge', 'between', 'baseline', 'range']);
+const FILL_KINDS = new Set(['edge', 'between', 'baseline', 'range', 'lithology']);
 const LINES = new Set<LineStyleId>(['solid', 'dashed', 'dotted', 'dashdot']);
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const isStr = (v: unknown): v is string => typeof v === 'string' && v.length > 0;
@@ -297,6 +303,10 @@ function sanitizeFill(raw: unknown): FillSpec | null {
   if (raw['kind'] === 'edge') {
     if (!isStr(raw['curve']) || (raw['side'] !== 'left' && raw['side'] !== 'right') || !isStr(raw['fill'])) return null;
     return { kind: 'edge', curve: raw['curve'], side: raw['side'], fill: raw['fill'], ...opacity };
+  }
+  if (raw['kind'] === 'lithology') {
+    if (!isStr(raw['curve']) || (raw['side'] !== 'left' && raw['side'] !== 'right') || !isStr(raw['clean']) || !isStr(raw['dirty'])) return null;
+    return { kind: 'lithology', curve: raw['curve'], side: raw['side'], clean: raw['clean'], dirty: raw['dirty'], ...opacity };
   }
   if (raw['kind'] === 'range') {
     if (!isStr(raw['curve']) || !isStr(raw['fill'])) return null;

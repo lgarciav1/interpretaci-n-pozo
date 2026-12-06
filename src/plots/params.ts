@@ -43,6 +43,8 @@ function plotParam(moduleId: string, key: string, spec: ParamSpec, short: string
 export const PLOT_PARAMS = {
   grClean: plotParam('igr', 'grClean', SHARED_PARAMS.grClean, 'GR limpio'),
   grShale: plotParam('igr', 'grShale', SHARED_PARAMS.grShale, 'GR arcilla'),
+  /** Corte de arena sobre el GR: la guía se dibuja en unidades de GR y escribe Vsh máxima. */
+  vshCutoff: plotParam('cutoffs', 'vshCutoff', SHARED_PARAMS.vshCutoff, 'Corte de arena'),
   rhoMa: plotParam('phi-density', 'rhoMa', phiDensity.params.rhoMa, 'ρma'),
   rhoFl: plotParam('phi-density', 'rhoFl', phiDensity.params.rhoFl, 'ρf'),
   matrixOffset: plotParam('phi-neutron', 'matrixOffset', phiNeutron.params.matrixOffset, 'Corrección del neutrón'),
@@ -208,6 +210,15 @@ export function grGuides(params: ParamState, scope: PlotScope, colors: { clean: 
 }
 
 /** GR limpio o de arcilla movido (arrastre o flechas) → escritura en el alcance, o null si el valor no sirve. */
+/**
+ * GR del corte de arena: GR limpio + Vsh máxima × (GR arcilla − GR limpio).
+ * NaN si los extremos no dejan un rango (la arcilla tiene que quedar por encima del limpio).
+ */
+export function grSandLimit(clean: number, shale: number, vsh: number): number {
+  if (!(shale > clean) || !Number.isFinite(vsh)) return NaN;
+  return clean + vsh * (shale - clean);
+}
+
 export function grWrite(which: 'grClean' | 'grShale', value: number, params: ParamState, scope: PlotScope): ParamWrite | null {
   const other = plotParamValue(params, PLOT_PARAMS[which === 'grClean' ? 'grShale' : 'grClean'], scope.zoneId);
   const v = normalizeGr(which, value, other);

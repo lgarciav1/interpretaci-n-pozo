@@ -11,10 +11,7 @@ const ESSENTIAL_TRACKS: readonly TrackSpec[] = [
   {
     id: 'correlation', title: 'GR', kind: 'curves',
     curves: [{ select: { role: 'GR' }, style: { wrap: true } }],
-    fills: [
-      { kind: 'edge', curve: 'GR', side: 'left', fill: 'shale', opacity: 0.16 },
-      { kind: 'edge', curve: 'GR', side: 'right', fill: 'sand', opacity: 0.22 },
-    ],
+    fills: [{ kind: 'lithology', curve: 'GR', side: 'left', clean: 'sand', dirty: 'shale', opacity: 0.7 }],
     emptyHint: 'Asigná GR a una curva del pozo.',
   },
   { id: 'depth', title: 'Prof.', kind: 'depth' },

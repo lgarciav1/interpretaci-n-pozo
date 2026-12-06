@@ -175,10 +175,7 @@ const NMR_FFI = NMR_TRACK.fills![1]!;
 const NMR_CBW = NMR_TRACK.fills![2]!;
 
 export const OWN_FILLS: Readonly<Record<string, FillSpec[]>> = {
-  GR: [
-    { kind: 'edge', curve: 'GR', side: 'left', fill: 'shale', opacity: 0.32 },
-    { kind: 'edge', curve: 'GR', side: 'right', fill: 'sand', opacity: 0.45 },
-  ],
+  GR: [{ kind: 'lithology', curve: 'GR', side: 'left', clean: 'sand', dirty: 'shale', opacity: 1 }],
   CALI: [WASHOUT],
   BS: [WASHOUT],
   RHOB: [CROSSOVER],

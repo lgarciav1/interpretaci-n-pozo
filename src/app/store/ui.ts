@@ -399,8 +399,8 @@ export const useUi = create<UiStore>()((set, get) => ({
     }
 
     // defend
-    const defendAllowed = storedMem?.dockTab && (storedMem.dockTab === 'assistant' || storedMem.dockTab === 'glance' || storedMem.dockTab === 'views' || storedMem.dockTab === 'results');
-    const nextTab = opts?.panelId ?? (defendAllowed ? storedMem.dockTab! : 'assistant');
+    const defendAllowed = storedMem?.dockTab && (storedMem.dockTab === 'assistant' || storedMem.dockTab === 'glance' || storedMem.dockTab === 'views' || storedMem.dockTab === 'results' || storedMem.dockTab === 'defense');
+    const nextTab = opts?.panelId ?? (defendAllowed ? storedMem.dockTab! : 'defense');
     return {
       taskSpace: space,
       centeredReturnSpace: null,

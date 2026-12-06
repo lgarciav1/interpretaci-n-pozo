@@ -657,6 +657,20 @@ export function resolveTracks(fullLayout: readonly TrackSpec[], src: ViewerSourc
         const a = byRole(f.curve);
         // Borde izquierdo: el relleno está a la derecha del borde → la curva queda a la derecha (bLeft).
         if (a && isFillId(f.fill)) fills.push({ kind: 'edge', a, side: f.side, ...(f.side === 'left' ? { bLeft: f.fill } : { aLeft: f.fill }), compare: 'screen', opacity });
+      } else if (f.kind === 'lithology') {
+        const a = byRole(f.curve);
+        // aLeft = lado limpio (GR bajo el corte, diff < 0); bLeft = lado sucio. La geometría es borde → curva.
+        if (a && (isFillId(f.clean) || isFillId(f.dirty))) {
+          fills.push({
+            kind: 'lithology',
+            a,
+            side: f.side,
+            ...(isFillId(f.clean) ? { aLeft: f.clean } : {}),
+            ...(isFillId(f.dirty) ? { bLeft: f.dirty } : {}),
+            compare: 'value',
+            opacity,
+          });
+        }
       } else if (f.kind === 'range') {
         const env = rangeCurves(t.id, curves.filter((c) => c.role === f.curve && c.kind === 'line'));
         if (env && isFillId(f.fill)) fills.push({ kind: 'between', a: env.min, b: env.max, aLeft: f.fill, bLeft: f.fill, compare: 'screen', opacity });

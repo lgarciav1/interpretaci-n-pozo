@@ -52,6 +52,11 @@ export interface TrendSpec {
   selection: TrendSelection;
   /** Los dos puntos de una tendencia a mano (solo mode = 'manual'). */
   manual?: [TrendPoint, TrendPoint];
+  /**
+   * Pendiente fija dy/dx en las unidades de la serie (presión por metro en MDT).
+   * Con modo manual, mover un punto desplaza la recta y conserva esta pendiente.
+   */
+  pinnedSlope?: number;
   /** Dibujar la extensión fuera del tramo (punteada). */
   extend: boolean;
 }
@@ -163,6 +168,7 @@ export function sanitizeTrend(raw: unknown, where: string, warn: (m: string) => 
       return null;
     }
     spec.manual = [{ x: m[0].x, y: m[0].y }, { x: m[1].x, y: m[1].y }];
+    if (isNum(raw['pinnedSlope'])) spec.pinnedSlope = raw['pinnedSlope'];
   }
   return spec;
 }

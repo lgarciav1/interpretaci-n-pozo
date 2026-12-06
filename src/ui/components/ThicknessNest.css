@@ -1,0 +1,11 @@
+.thick-nest { display: grid; grid-template-columns: minmax(4.5rem, 7rem) 1fr auto; gap: var(--space-2); align-items: center; min-width: 0; }
+.thick-nest__name { display: inline-flex; align-items: center; gap: var(--space-1); min-width: 0; font-size: var(--text-xs); color: var(--color-text); }
+.thick-nest__name span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.thick-nest__swatch { width: 0.55rem; height: 0.55rem; border-radius: var(--radius-xs); flex: none; }
+.thick-nest__track { position: relative; height: 0.7rem; border-radius: var(--radius-xs); background: var(--color-surface-subtle); border: 1px solid var(--color-border); overflow: hidden; }
+.thick-nest__bar { position: absolute; left: 0; top: 0; bottom: 0; }
+.thick-nest__bar--sand { opacity: 0.85; }
+.thick-nest__bar--perm { opacity: 0.9; }
+.thick-nest__bar--pay { opacity: 1; }
+.thick-nest__meters { display: flex; gap: var(--space-1-5); font-size: var(--text-xs); color: var(--color-text-muted); white-space: nowrap; }
+.thick-nest__of { color: var(--color-text); }

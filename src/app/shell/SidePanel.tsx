@@ -195,7 +195,7 @@ export function SidePanel() {
     if (collapsed) ui.setLayout({ rightCollapsed: false });
   };
 
-  const openDefendTab = (id: 'glance' | 'assistant' | 'views') => {
+  const openDefendTab = (id: 'glance' | 'assistant' | 'views' | 'defense') => {
     recordRecent(wellId, id);
     const cur = useUi.getState();
     cur.set({
@@ -211,6 +211,9 @@ export function SidePanel() {
         <div className="side-views">
           {taskSpace === 'defend' && !presenting && (
             <div className="side-defend-strip" data-testid="defend-strip" role="group" aria-label="Accesos de defensa">
+              <Button size="sm" variant={view === 'panels' && current === 'defense' ? 'secondary' : 'ghost'} icon="book" onClick={() => openDefendTab('defense')}>
+                Tablero
+              </Button>
               <Button size="sm" variant={view === 'panels' && current === 'glance' ? 'secondary' : 'ghost'} icon="sigma" onClick={() => openDefendTab('glance')}>
                 Resumen
               </Button>
