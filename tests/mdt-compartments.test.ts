@@ -39,7 +39,9 @@ import {
 } from '../src/modules/mdt/compartments';
 import { CompartmentsSection } from '../src/modules/mdt/CompartmentsSection';
 import { parseMdtAxisSettings, resolveExcessRef, summarizeMdtZones } from '../src/modules/mdt/model';
-import { viewerCompartments } from '../src/modules/mdt/overlay';
+import { mdtTrackState, overlays, viewerCompartments } from '../src/modules/mdt/overlay';
+import { THEMES } from '../src/ui/tokens';
+import type { OverlayHitFrame, OverlayTrack } from '../src/viewer/overlay';
 import { TP_MDT_ZONE_COLUMN, tpMdtSet } from '../src/modules/mdt/tp';
 
 const SET_ID = 'tp';
@@ -100,7 +102,8 @@ describe('compartimentos MDT: estado guardado', () => {
     const p1 = acceptBreaksRecipe(p0, 'w', SET_ID, ZONE_D, 'common', [B1]);
     expect((interpOf(p1).moduleState!['mdt'] as Record<string, JsonValue>)['otra']).toBe(1);
     const p2 = clearBreaksRecipe(p1, 'w', SET_ID, ZONE_D);
-    expect(interpOf(p2).moduleState!['mdt']).toEqual({ otra: 1 });
+    // borrar deja el alcance elegido (los quiebres se fueron) y conserva lo ajeno
+    expect(interpOf(p2).moduleState!['mdt']).toEqual({ otra: 1, compartments: { sets: { tp: { scope: ZONE_D } } } });
   });
 });
 
@@ -232,5 +235,91 @@ describe('compartimentos MDT: humo de render', () => {
     expect(html).toContain('Sugerida');
     expect(html).toContain('8073,1 m');
     expect(html).toContain('+45,7');
+  });
+});
+
+describe('compartimentos MDT: alcance guardado', () => {
+  it('cada receta fija el alcance sobre el que actúa (el visible)', () => {
+    const p1 = acceptBreaksRecipe(tpProject(), 'w', SET_ID, ZONE_D, 'common', [B1, B2]);
+    expect(readCompartmentsState(interpOf(p1)).sets[SET_ID]!.scope).toBe(ZONE_D);
+    const p2 = acceptBreaksRecipe(p1, 'w', SET_ID, ALL_SCOPE, 'common', [B1]);
+    expect(readCompartmentsState(interpOf(p2)).sets[SET_ID]!.scope).toBe(ALL_SCOPE);
+    const p3 = setCompartmentModeRecipe(tpProject(), 'w', SET_ID, 'origin:B', 'independent');
+    expect(readCompartmentsState(interpOf(p3)).sets[SET_ID]!.scope).toBe('origin:B');
+  });
+
+  it('si el alcance guardado desaparece (aparecen zonas interpretadas), cae al primero con quiebres guardados y avisa', () => {
+    const p = acceptBreaksRecipe(acceptBreaksRecipe(tpProject(), 'w', SET_ID, ALL_SCOPE, 'common', [7950]), 'w', SET_ID, ZONE_D, 'common', [B1, B2]);
+    const state = readCompartmentsState(interpOf(p));
+    // Sin zonas interpretadas: se ve la zona D guardada, sin aviso.
+    const before = resolveCompartments(setOf(p), undefined, [], state, TP_MDT_ZONE_COLUMN)!;
+    expect(before.scope.key).toBe(ZONE_D);
+    expect(before.notice).toBeNull();
+    // Con una zona interpretada que cubre D, `origin:D` ya no existe: se muestran los quiebres de «Todo el conjunto».
+    const zones = [{ id: 'z2', name: 'D', top: 7970, base: 8125 }];
+    const after = resolveCompartments(setOf(p), undefined, zones, state, TP_MDT_ZONE_COLUMN)!;
+    expect(after.scope.key).toBe(ALL_SCOPE);
+    expect(after.status).toBe('saved');
+    expect(after.fit.breaksM).toEqual([7950]);
+    expect(after.notice).toMatch(/ya no está disponible/);
+    // Sin otros quiebres guardados: el alcance por defecto, con el mismo aviso.
+    const only = readCompartmentsState(interpOf(acceptBreaksRecipe(tpProject(), 'w', SET_ID, ZONE_D, 'common', [B1, B2])));
+    const fallback = resolveCompartments(setOf(p), undefined, zones, only, TP_MDT_ZONE_COLUMN)!;
+    expect(fallback.scope.key).toBe('interpreted:z2');
+    expect(fallback.status).toBe('suggested');
+    expect(fallback.notice).not.toBeNull();
+    // Actuar sobre el alcance visible (aceptar la sugerencia) lo deja guardado y el aviso se va.
+    const fixed = readCompartmentsState(interpOf(acceptBreaksRecipe(tpProject(), 'w', SET_ID, 'interpreted:z2', 'common', [B1, B2])));
+    const merged = { ...only, sets: { [SET_ID]: { ...fixed.sets[SET_ID]!, scopes: { ...only.sets[SET_ID]!.scopes, ...fixed.sets[SET_ID]!.scopes } } } };
+    const settled = resolveCompartments(setOf(p), undefined, zones, merged, TP_MDT_ZONE_COLUMN)!;
+    expect(settled.scope.key).toBe('interpreted:z2');
+    expect(settled.notice).toBeNull();
+  });
+});
+
+describe('compartimentos MDT: puntero sobre el salto', () => {
+  it('el rótulo y el escalón del salto responden con su tooltip (sin depender de un dibujo previo)', () => {
+    const p = acceptBreaksRecipe(tpProject(), 'w', SET_ID, ZONE_D, 'common', [B1, B2]);
+    const well = getWellEntry(p, 'w').well;
+    const interpretation = interpOf(p);
+    const ts = mdtTrackState(well.pointSets, interpretation, undefined)!;
+    const sc = ts.scale as { min: number; max: number };
+    const t: OverlayTrack = {
+      id: 'mdt',
+      kind: 'overlay',
+      overlayId: 'mdt',
+      title: 'Presión',
+      x: 300,
+      width: 160,
+      curves: [],
+      scale: null,
+      unit: 'psi',
+      hasRole: () => false,
+      xOf: (_k, v) => ((v - sc.min) / (sc.max - sc.min)) * 160,
+      valueOf: (_k, x) => sc.min + (x / 160) * (sc.max - sc.min),
+    };
+    const top = 8050;
+    const frame: OverlayHitFrame = {
+      purpose: 'interactive',
+      theme: THEMES.light,
+      viewport: { top, base: 8130, pxPerM: 10, height: 800, yOf: (d) => (d - top) * 10, depthOf: (y) => top + y / 10 },
+      tracks: [t],
+      data: { wellId: 'w', depth: well.depth.values, zones: [], selectedZoneId: null, qc: null, well, interpretation, computed: [] },
+      invalidate: () => {},
+    };
+    const main = overlays.find((o) => o.id === 'mdt')!;
+    const hitAt = (x: number, depth: number) => main.hit!({ ...frame, tracks: [{ ...t }] }, { x, y: frame.viewport.yOf(depth), depth, track: t });
+    // Barrido horizontal a la profundidad del primer quiebre: algún x cae en el rótulo o el escalón.
+    const labels = new Set<string>();
+    for (let x = t.x; x <= t.x + t.width; x += 2) {
+      const h = hitAt(x, 8073.1);
+      if (h?.label.startsWith('Salto entre compartimentos')) labels.add(h.label);
+    }
+    expect(labels.size).toBe(1);
+    const [label] = [...labels];
+    expect(label).toContain('+45,7 ± 2,9 psi');
+    expect(label).toContain('quiebre aceptado');
+    // Lejos de los quiebres no hay salto.
+    for (let x = t.x; x <= t.x + t.width; x += 4) expect(hitAt(x, 8090)?.label.startsWith('Salto') ?? false).toBe(false);
   });
 });

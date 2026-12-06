@@ -51,7 +51,7 @@ import {
 } from './model';
 import { drawdownScale, formatDrawdown, pointColorOf } from './draw';
 import { compartmentPressureAt, type Compartment } from '../../petro/pressureCompartments';
-import { readCompartmentsState, resolveCompartments, type ResolvedCompartments } from './compartments';
+import { MDT_MODULE_STATE_ID, readCompartmentsState, resolveCompartments, type ResolvedCompartments } from './compartments';
 import { TP_MDT_ZONE_COLUMN } from './tp';
 import { activeWaterDensity, mdtAnalysis, pointRef, type MdtAnalysis } from './series';
 
@@ -400,19 +400,43 @@ function contactTooltip(c: FluidContact, axis: MdtAxisSettings, excessRef: Exces
  * Compartimentos que se dibujan: los del alcance activo de cada conjunto, aceptados o sugeridos, con «Ver en el visor»
  * activado. Una sugerencia de un solo compartimento no se dibuja (sería una recta más, sin información nueva).
  */
-let compCache: { well: OverlayHitFrame['data']['well']; interp: OverlayHitFrame['data']['interpretation']; out: ResolvedCompartments[] } | null = null;
+interface CompCacheEntry {
+  pointSets: OverlayHitFrame['data']['well']['pointSets'];
+  decisions: unknown[];
+  zones: OverlayHitFrame['data']['interpretation']['zones'];
+  mdtState: unknown;
+  out: ResolvedCompartments[];
+}
+/**
+ * Caché por pozo: se recalcula solo si cambian los conjuntos de puntos, las decisiones de esos conjuntos, las zonas o
+ * el estado del módulo MDT (no con ediciones de otros módulos).
+ */
+const compCache = new WeakMap<object, CompCacheEntry>();
 export function viewerCompartments(data: Pick<OverlayHitFrame['data'], 'well' | 'interpretation'>): ResolvedCompartments[] {
-  const c = compCache;
-  if (c && c.well === data.well && c.interp === data.interpretation) return c.out;
-  const out: ResolvedCompartments[] = [];
-  const state = readCompartmentsState(data.interpretation);
-  if (state.showOnViewer) {
-    for (const set of pressureSets(data.well.pointSets)) {
-      const r = resolveCompartments(set, data.interpretation.pointSets?.[set.id], data.interpretation.zones, state, TP_MDT_ZONE_COLUMN);
-      if (r && (r.status === 'saved' || r.fit.compartments.length > 1)) out.push(r);
-    }
+  const { well, interpretation: interp } = data;
+  const sets = pressureSets(well.pointSets);
+  const decisions = sets.map((s) => interp.pointSets?.[s.id]);
+  const mdtState = interp.moduleState?.[MDT_MODULE_STATE_ID];
+  const c = compCache.get(well);
+  if (
+    c &&
+    c.pointSets === well.pointSets &&
+    c.zones === interp.zones &&
+    c.mdtState === mdtState &&
+    c.decisions.length === decisions.length &&
+    c.decisions.every((d, i) => d === decisions[i])
+  ) {
+    return c.out;
   }
-  compCache = { well: data.well, interp: data.interpretation, out };
+  const out: ResolvedCompartments[] = [];
+  const state = readCompartmentsState(interp);
+  if (state.showOnViewer) {
+    sets.forEach((set, i) => {
+      const r = resolveCompartments(set, decisions[i], interp.zones, state, TP_MDT_ZONE_COLUMN);
+      if (r && (r.status === 'saved' || r.fit.compartments.length > 1)) out.push(r);
+    });
+  }
+  compCache.set(well, { pointSets: well.pointSets, decisions, zones: interp.zones, mdtState, out });
   return out;
 }
 
@@ -544,16 +568,35 @@ function layoutJumps(frame: OverlayHitFrame, an: MdtAnalysis, t: OverlayTrack, m
   return out;
 }
 
-/** Rótulos de salto dibujados en el último cuadro (para el tooltip). */
-let jumpCache: { data: OverlayHitFrame['data']; top: number; px: number; tracks: readonly OverlayTrack[]; marks: JumpMark[] } | null = null;
+/** Fuente de los rótulos de salto (la misma al dibujar y al medir para el puntero). */
+const jumpFont = (u: number) => `${BASE_TOKENS.weight.semibold} ${scalePx(BASE_TOKENS.text.xs, u)}px ${BASE_TOKENS.font.sans}`;
+
+/** Contexto propio para medir texto en `hit` (sin canvas, p. ej. en tests: estimación por cantidad de caracteres). */
+let measureCtx: { getContext(id: '2d'): unknown } | null | undefined;
+function measureFor(u: number): (s: string) => number {
+  if (measureCtx === undefined) {
+    measureCtx =
+      typeof OffscreenCanvas === 'function'
+        ? new OffscreenCanvas(1, 1)
+        : typeof document !== 'undefined'
+          ? document.createElement('canvas')
+          : null;
+  }
+  const ctx = (measureCtx?.getContext('2d') ?? null) as { font: string; measureText(s: string): { width: number } } | null;
+  if (ctx && typeof ctx.measureText === 'function') {
+    ctx.font = jumpFont(u);
+    return (s) => ctx.measureText(s).width;
+  }
+  const px = scalePx(BASE_TOKENS.text.xs, u);
+  return (s) => s.length * px * 0.58;
+}
 
 function drawCompartmentJumps(frame: OverlayFrame, an: MdtAnalysis, t: OverlayTrack): void {
   const { ctx, theme, viewport: vp } = frame;
   const u = frame.uiScale ?? 1;
   ctx.save();
-  ctx.font = `${BASE_TOKENS.weight.semibold} ${scalePx(BASE_TOKENS.text.xs, u)}px ${BASE_TOKENS.font.sans}`;
+  ctx.font = jumpFont(u);
   const marks = layoutJumps(frame, an, t, (s) => ctx.measureText(s).width);
-  jumpCache = { data: frame.data, top: vp.top, px: vp.pxPerM, tracks: frame.tracks, marks };
   if (marks.length === 0) {
     ctx.restore();
     return;
@@ -600,11 +643,10 @@ function drawCompartmentJumps(frame: OverlayFrame, an: MdtAnalysis, t: OverlayTr
   ctx.restore();
 }
 
-function jumpHit(frame: OverlayHitFrame, p: { x: number; y: number }): OverlayHit | null {
-  const c = jumpCache;
-  const vp = frame.viewport;
-  if (!c || c.data !== frame.data || c.top !== vp.top || c.px !== vp.pxPerM || c.tracks !== frame.tracks) return null;
-  for (const m of c.marks) {
+/** Rótulo o escalón de salto bajo el puntero: rearma la misma ubicación que el dibujo (sin caché compartida). */
+function jumpHit(frame: OverlayHitFrame, an: MdtAnalysis, t: OverlayTrack, p: { x: number; y: number }): OverlayHit | null {
+  const marks = layoutJumps(frame, an, t, measureFor(frame.uiScale ?? 1));
+  for (const m of marks) {
     const b = m.box;
     const onLabel = p.x >= b.x - 2 && p.x <= b.x + b.w + 2 && p.y >= b.y - 2 && p.y <= b.y + b.h + 2;
     const onStep = p.x >= m.xa - 3 && p.x <= m.xb + 3 && Math.abs(p.y - m.y) <= 4;
@@ -726,7 +768,7 @@ const main: ViewerOverlay = {
       }
     }
     if (best) return pointHit(frame, an, best);
-    const jh = jumpHit(frame, p);
+    const jh = jumpHit(frame, an, t, p);
     if (jh) return jh;
     // Línea de un contacto (solo en la pista de presión: en las demás manda la lectura de curvas).
     for (const c of visibleContacts(an)) {

@@ -1099,16 +1099,27 @@ export function WellViewer(props: WellViewerProps) {
     const sc = scrollRef.current;
     if (!sc) return;
     hScroll.current = sc.scrollLeft;
+    let settle: ReturnType<typeof setTimeout> | null = null;
     const onScroll = () => {
       const moved = sc.scrollLeft !== hScroll.current;
       hScroll.current = sc.scrollLeft;
-      // Los rótulos de las superposiciones se acomodan a la franja visible (`visibleX`): redibujar al desplazar.
-      if (moved) invalidate('base');
+      // Los rótulos de las superposiciones se acomodan a la franja visible (`visibleX`): un solo redibujo del canvas
+      // base cuando el desplazamiento horizontal termina (~120 ms sin eventos), no uno por evento.
+      if (moved) {
+        if (settle !== null) clearTimeout(settle);
+        settle = setTimeout(() => {
+          settle = null;
+          invalidate('base');
+        }, 120);
+      }
       if (loupe.current) invalidate('cursor');
       if (floatingTriggerRef.current && vpRef.current) placeFloating(vpRef.current);
     };
     sc.addEventListener('scroll', onScroll, { passive: true });
-    return () => sc.removeEventListener('scroll', onScroll);
+    return () => {
+      sc.removeEventListener('scroll', onScroll);
+      if (settle !== null) clearTimeout(settle);
+    };
   }, [invalidate]);
   // Recién montado el recuadro: dibujarlo.
   useLayoutEffect(() => {

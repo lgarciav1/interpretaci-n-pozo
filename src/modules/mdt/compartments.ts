@@ -154,7 +154,11 @@ function patchScope(
 ): CompartmentsState {
   const set = s.sets[setId] ?? { scope: null, scopes: {} };
   const cur = set.scopes[scopeKey] ?? { mode: DEFAULT_COMPARTMENT_MODE, breaks: null };
-  return { ...s, sets: { ...s.sets, [setId]: { ...set, scopes: { ...set.scopes, [scopeKey]: fn(cur) } } } };
+  // Lo que se escribe queda atado al alcance sobre el que se actúa (el que se ve): si después cambia el alcance por
+  // defecto (aparecen zonas interpretadas, se descartan pruebas), los quiebres guardados se siguen viendo, y si el
+  // alcance guardado había desaparecido, actuar sobre el visible lo reemplaza y el aviso se va.
+  const scope = scopeKey;
+  return { ...s, sets: { ...s.sets, [setId]: { ...set, scope, scopes: { ...set.scopes, [scopeKey]: fn(cur) } } } };
 }
 
 /** Quiebres guardados del alcance (claves) o null. */
@@ -288,6 +292,8 @@ export interface ResolvedCompartments {
   /** La sugerencia en vivo (siempre calculada: «Volver a sugerir» la usa). */
   suggestion: { breaksM: number[]; selectedK: number; atMaxBreaks: boolean };
   samples: ScopeSamples;
+  /** Aviso neutro si el alcance guardado ya no existe y se muestra otro (null si no). */
+  notice: string | null;
 }
 
 /**
@@ -302,23 +308,32 @@ export function resolveCompartments(
   originZoneColumn = 'zone',
 ): ResolvedCompartments | null {
   const scopes = compartmentScopes(set, decisions, zones, originZoneColumn);
-  const wanted = state.sets[set.id]?.scope ?? null;
-  const scope = scopes.find((s) => s.key === wanted) ?? scopes.find((s) => s.key === defaultCompartmentScope(scopes))!;
+  const setState = state.sets[set.id];
+  const wanted = setState?.scope ?? null;
+  const savedScopes = scopes.filter((s) => s.n > 0 && !!setState?.scopes[s.key]?.breaks);
+  const byDefault = scopes.find((s) => s.key === defaultCompartmentScope(scopes))!;
+  let scope = scopes.find((s) => s.key === wanted);
+  let notice: string | null = null;
+  if (!scope) {
+    // Alcance guardado inexistente (o nunca elegido): el primero con quiebres guardados; si no hay, el de por defecto.
+    scope = (wanted === null && setState?.scopes[byDefault.key]?.breaks ? byDefault : savedScopes[0]) ?? byDefault;
+    if (wanted !== null) notice = `El alcance guardado ya no está disponible: se muestra «${scope.label}».`;
+  }
   if (scope.n === 0) return null;
-  const saved = state.sets[set.id]?.scopes[scope.key];
+  const saved = setState?.scopes[scope.key];
   const mode = saved?.mode ?? DEFAULT_COMPARTMENT_MODE;
   const samples = scopeSamples(scope);
   const sug = suggestCompartments(samples.z, samples.p, { mode });
   const suggestion = {
     breaksM: sug.best.breaksM,
     selectedK: sug.selectedK,
-    atMaxBreaks: sug.selectedK > 0 && sug.selectedK === sug.maxBreaksRequested,
+    atMaxBreaks: sug.selectedK > 0 && sug.selectedK === sug.maxBreaksSearched,
   };
   const single = sug.byBreakCount[0]?.fit ?? fitCompartments(samples.z, samples.p, [], mode);
   if (saved?.breaks) {
-    return { setId: set.id, scopes, scope, mode, status: 'saved', fit: fitCompartments(samples.z, samples.p, saved.breaks.map(Number), mode), single, suggestion, samples };
+    return { setId: set.id, scopes, scope, mode, status: 'saved', fit: fitCompartments(samples.z, samples.p, saved.breaks.map(Number), mode), single, suggestion, samples, notice };
   }
-  return { setId: set.id, scopes, scope, mode, status: 'suggested', fit: sug.best, single, suggestion, samples };
+  return { setId: set.id, scopes, scope, mode, status: 'suggested', fit: sug.best, single, suggestion, samples, notice };
 }
 
 // ── huecos para partir un compartimento ─────────────────────────────────────────────────────────────────────

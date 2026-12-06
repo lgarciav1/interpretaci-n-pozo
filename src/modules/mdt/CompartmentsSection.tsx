@@ -14,6 +14,7 @@ import { Badge, Button, IconButton, Menu, SegmentedControl, Select, Switch, ensu
 import { useProject } from '../../app/store/project';
 import { useTrendsUi } from '../../app/trends/store';
 import {
+  MDT_MODULE_STATE_ID,
   acceptBreaksRecipe,
   addBreakRecipe,
   clearBreaksRecipe,
@@ -55,11 +56,11 @@ export interface CompartmentsSectionProps {
 export function CompartmentsSection({ set, wellId, interp, axis, excessResolved }: CompartmentsSectionProps) {
   const theme = useThemeTokens();
   const decisions = interp.pointSets[set.id];
-  const state = useMemo(() => readCompartmentsState(interp), [interp]);
-  const resolved = useMemo(
-    () => resolveCompartments(set, decisions, interp.zones, state, TP_MDT_ZONE_COLUMN),
-    [set, decisions, interp.zones, state],
-  );
+  // Solo depende de lo que usa: el conjunto, sus decisiones, las zonas y el estado del módulo MDT (no de otros módulos).
+  const mdtState = interp.moduleState?.[MDT_MODULE_STATE_ID];
+  const state = useMemo(() => readCompartmentsState(mdtState === undefined ? {} : { moduleState: { [MDT_MODULE_STATE_ID]: mdtState } }), [mdtState]);
+  const zones = interp.zones;
+  const resolved = useMemo(() => resolveCompartments(set, decisions, zones, state, TP_MDT_ZONE_COLUMN), [set, decisions, zones, state]);
   const commit = (label: string, fn: Parameters<ReturnType<typeof useProject.getState>['commit']>[1]) => useProject.getState().commit(label, fn);
 
   return (
@@ -163,6 +164,11 @@ function CompartmentsBody({
         )}
       </div>
 
+      {r.notice && (
+        <p className="mdt-comp__note" role="note">
+          {r.notice}
+        </p>
+      )}
       {suggested && r.suggestion.atMaxBreaks && (
         <p className="mdt-comp__note" role="note">
           Llegó al máximo de quiebres: revisá si todos son saltos reales.
