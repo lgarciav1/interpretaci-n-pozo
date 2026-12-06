@@ -29,6 +29,7 @@ import type { ThemeTokens } from '../../ui/tokens';
 import type { Zone } from '../../core/well';
 import { ControlGroup, CurveSelect, DriverCallout, HiddenCurveNote, HiddenCurveState, ScaleControl, SelectionSummary, ZoneFilterChips } from '../controls';
 import { PlotFilterBar, PlotFilterControls } from '../FilterControls';
+import { limitInclude, plotIntervalOf, useWorkInterval } from '../../app/interval/store';
 import { evaluatePlotFilters } from '../filters';
 import { CUTOFF_PASSES, cutoffParamFor, cutoffScope, guideStep, normalizeCutoff, resolveCutoffLine, type CutoffLine, type CutoffParamKey } from '../cutoffs';
 import { effectiveScale, engineInputData, hiddenCurveOfKey, keyForRole, plotCurveOptions, resolvePlotCurve, zoneFilter, type PlotCurve, type ZoneFilter } from '../data';
@@ -817,7 +818,16 @@ export function CrossplotPanel(props: CrossplotPanelProps) {
   const xScale = effectiveScale(config.xScale, cx);
   const yScale = effectiveScale(config.yScale, cy);
   const filter = useMemo(() => zoneFilter(depth, zones, config.zones), [depth, zones, config.zones]);
-  const sampleFilter = useMemo(() => evaluatePlotFilters(ctx, config.filters, filter.include, fmt), [ctx, config.filters, filter]);
+  const intervalKey = useWorkInterval((s) => {
+    const range = plotIntervalOf(s);
+    return range ? `${range.top}|${range.base}` : '';
+  });
+  const sampleFilter = useMemo(() => {
+    const base = evaluatePlotFilters(ctx, config.filters, filter.include, fmt);
+    if (!intervalKey) return base;
+    const [a, b] = intervalKey.split('|').map(Number);
+    return { ...base, include: limitInclude(depth, base.include, { top: a!, base: b! }) };
+  }, [ctx, config.filters, filter, intervalKey, depth]);
   const scope = cutoffScope(config.zones, zones);
   const pscope = plotScope(config.zones, zones);
 

@@ -21,6 +21,7 @@ export async function loadTpDefenseWell(): Promise<boolean> {
       useProject.getState().commit('Cambiar de pozo', (p) => setActiveWell(p, TP_DEFENSE_WELL_ID));
     }
     useUi.getState().set({ workspace: 'petrophysics', activeStepId: null, activeModuleId: null, editingZoneId: null });
+    useUi.getState().setTaskSpace('defend');
     closeHome();
     return true;
   }
@@ -40,6 +41,7 @@ export async function loadTpDefenseWell(): Promise<boolean> {
     setWellQc(loadedWell, computeQc(loadedWell));
   }
   useUi.getState().set({ workspace: 'petrophysics', activeStepId: null, activeModuleId: null, editingZoneId: null });
+  useUi.getState().setTaskSpace('defend');
   closeHome();
 
   if (!alreadyLoaded) {

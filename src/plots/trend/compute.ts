@@ -144,7 +144,12 @@ export function evaluateTrend(spec: TrendSpec, s: ResolvedSeries, zones: readonl
 
   let result: TrendResult;
   if (spec.mode === 'manual') {
-    const pts = manual;
+    let pts = manual;
+    const pinned = spec.pinnedSlope;
+    if (pts && pinned != null && Number.isFinite(pinned)) {
+      const [p0, p1] = pts;
+      pts = [p0, { x: p1.x, y: p0.y + pinned * (p1.x - p0.x) }];
+    }
     const coeffs = pts ? trendThroughPoints(model, pts[0], pts[1]) : null;
     const x0 = pts ? Math.min(pts[0].x, pts[1].x) : NaN;
     const x1 = pts ? Math.max(pts[0].x, pts[1].x) : NaN;

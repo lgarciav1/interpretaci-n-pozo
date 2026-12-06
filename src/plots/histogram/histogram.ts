@@ -360,3 +360,60 @@ export function cutoffSplit(values: ArrayLike<number>, cutoff: number, include?:
   }
   return n === 0 ? { n, below: NaN, above: NaN } : { n, below: (100 * lo) / n, above: (100 * (n - lo)) / n };
 }
+
+export interface HistogramModes {
+  /** Centro de la clase del pico de menor GR (arena limpia). */
+  clean: number;
+  /** Centro de la clase del pico de mayor GR (arcilla). */
+  shale: number;
+}
+
+/**
+ * Dos modas de un GR: el pico de la izquierda es la arena limpia y el de la derecha, la arcilla.
+ * Hace falta un histograma con dos máximos locales, separados al menos 5 unidades, cada uno con al menos
+ * el 15 % de la clase más alta. Si el GR es un solo pico, devuelve null: no inventa extremos.
+ */
+export function histogramModes(values: ArrayLike<number>, include?: (i: number) => boolean): HistogramModes | null {
+  const data = collect(values, 'linear', include);
+  const n = data.length;
+  if (n < 30) return null;
+  const sorted = Float64Array.from(data).sort();
+  const lo = sorted[0]!;
+  const hi = sorted[n - 1]!;
+  if (!(hi > lo + 5)) return null;
+  const q1 = sorted[Math.floor(0.25 * (n - 1))]!;
+  const q3 = sorted[Math.floor(0.75 * (n - 1))]!;
+  // Freedman–Diaconis se queda corto cuando hay dos modas (el IQR es la distancia entre ellas).
+  // Un ancho de unos 4 API alcanza para separar arena y arcilla.
+  const bins = Math.min(AUTO_BINS.max, Math.max(autoBinCount(n, q3 - q1, hi - lo), Math.ceil((hi - lo) / 4)));
+  const edges = binEdges(lo, hi, bins, 'linear');
+  const counts = new Float64Array(bins);
+  for (let i = 0; i < n; i++) {
+    const j = binIndex(edges, sorted[i]!);
+    if (j >= 0) counts[j]!++;
+  }
+  const smooth = new Float64Array(bins);
+  for (let j = 0; j < bins; j++) {
+    const a = j > 0 ? counts[j - 1]! : counts[j]!;
+    const c = counts[j]!;
+    const b = j < bins - 1 ? counts[j + 1]! : counts[j]!;
+    smooth[j] = (a + 2 * c + b) / 4;
+  }
+  let max = 0;
+  for (const v of smooth) if (v > max) max = v;
+  if (!(max > 0)) return null;
+  const peaks: number[] = [];
+  for (let j = 0; j < bins; j++) {
+    const v = smooth[j]!;
+    const left = j > 0 ? smooth[j - 1]! : -Infinity;
+    const right = j < bins - 1 ? smooth[j + 1]! : -Infinity;
+    // El primer bin de una meseta cuenta como pico, también si cae en un extremo del histograma.
+    if (v >= 0.15 * max && v >= left && v >= right && (v > left || v > right) && v !== left) peaks.push(j);
+  }
+  if (peaks.length < 2) return null;
+  const center = (j: number) => (edges[j]! + edges[j + 1]!) / 2;
+  const clean = center(peaks[0]!);
+  const shale = center(peaks[peaks.length - 1]!);
+  if (!(shale > clean + 5)) return null;
+  return { clean, shale };
+}

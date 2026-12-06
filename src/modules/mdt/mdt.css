@@ -145,6 +145,7 @@
 .mdt-grad__name:hover { background: var(--color-surface-hover); }
 .mdt-grad__name:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 0; }
 .mdt-grad__fluid { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1-5) var(--space-2-5); margin-top: var(--space-1-5); }
+.mdt-grad__pin { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); margin-top: var(--space-1); color: var(--color-text-muted); font-size: var(--text-xs); }
 .mdt-grad__fluid label { display: inline-flex; align-items: center; gap: var(--space-1-5); color: var(--color-text-muted); font-size: var(--text-xs); }
 .mdt-grad__values { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); margin-top: var(--space-1); }
 .mdt-grad__primary { font-size: var(--text-lg); font-weight: var(--weight-semibold); }

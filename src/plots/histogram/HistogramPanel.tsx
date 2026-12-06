@@ -16,7 +16,7 @@ import { ControlGroup, CurveSelect, DriverCallout, HiddenCurveState, ScaleContro
 import { PlotFilterBar, PlotFilterControls } from '../FilterControls';
 import { evaluatePlotFilters } from '../filters';
 import { CUTOFF_PASSES, cutoffParamFor, cutoffScope, guideStep, normalizeCutoff, resolveCutoffLine, type CutoffParamKey } from '../cutoffs';
-import { formatParam, grGuides, grWrite, inactiveDriver, paramChangeLabel, paramOfGuide, plotParamValue, plotScope, PLOT_PARAMS, type ParamWrite } from '../params';
+import { formatParam, grGuides, grSandLimit, grWrite, inactiveDriver, normalizeParam, paramChangeLabel, paramGuideId, paramOfGuide, paramWrite, plotParamValue, plotScope, PLOT_PARAMS, type ParamWrite } from '../params';
 import { depthRuns, effectiveScale, hiddenCurveOfKey, keyForRole, plotCurveOptions, resolvePlotCurve, zoneFilter } from '../data';
 import { clearPlotSelection, getPlotLink, makeSelection, setPlotLink, setPlotSelection } from '../link';
 import { binsMask, sameEdges, toggleBin } from '../selection';
@@ -24,7 +24,8 @@ import { usePlotSelection } from '../useLink';
 import type { SeriesContext } from '../trend/series';
 import { niceRange, type XYAxis } from '../xy/axes';
 import { XYPlot, type GuidePhase, type XYBarLayer, type XYGuide, type XYLineLayer } from '../xy/XYPlot';
-import { autoRange, binEdges, countBins, cumulativePercent, cutoffSplit, sampleStats, toPercent, type SampleStats } from './histogram';
+import { autoRange, binEdges, countBins, cumulativePercent, cutoffSplit, histogramModes, sampleStats, toPercent, type SampleStats } from './histogram';
+import { limitInclude, plotIntervalOf, useWorkInterval } from '../../app/interval/store';
 import '../plots.css';
 
 export interface HistogramPanelProps {
@@ -73,7 +74,16 @@ export function HistogramPanel({ ctx, config, onChange, onParamCutoff, onParams,
   const depth = ctx.well.depth.values;
   const zones = ctx.interpretation.zones;
   const filter = useMemo(() => zoneFilter(depth, zones, config.zones), [depth, zones, config.zones]);
-  const sampleFilter = useMemo(() => evaluatePlotFilters(ctx, config.filters, filter.include, fmt), [ctx, config.filters, filter]);
+  const intervalKey = useWorkInterval((s) => {
+    const range = plotIntervalOf(s);
+    return range ? `${range.top}|${range.base}` : '';
+  });
+  const sampleFilter = useMemo(() => {
+    const base = evaluatePlotFilters(ctx, config.filters, filter.include, fmt);
+    if (!intervalKey) return base;
+    const [a, b] = intervalKey.split('|').map(Number);
+    return { ...base, include: limitInclude(depth, base.include, { top: a!, base: b! }) };
+  }, [ctx, config.filters, filter, intervalKey, depth]);
 
   // Al desmontarse o cambiar de curva, el visor deja de marcar la clase.
   useEffect(() => () => setPlotLink({ hoverRuns: null }), []);
@@ -121,6 +131,9 @@ export function HistogramPanel({ ctx, config, onChange, onParamCutoff, onParams,
     return { curve, empty: false as const, edges, bins: range.bins, series, counts, values, bars, lines, yMax: yr.max, total, outside };
   }, [curve, scale, filter, sampleFilter, config.bins, config.byZone, config.normalize, config.cumulative, theme.name, theme.color.accent, ctx.catalog, selection]);
 
+  const isGr = curve?.role === 'GR';
+  const modes = useMemo(() => (isGr && curve ? histogramModes(curve.data, sampleFilter.include) : null), [isGr, curve, sampleFilter]);
+
   if (options.length === 0) return <EmptyState size="sm" icon="histogram" title="Sin curvas" description={ctx.hidden?.size ? 'La sarta oculta todas las curvas del pozo: prendé herramientas en la sarta.' : 'El pozo no tiene curvas para graficar.'} />;
 
   const scope = cutoffScope(config.zones, zones);
@@ -129,17 +142,19 @@ export function HistogramPanel({ ctx, config, onChange, onParamCutoff, onParams,
 
   // GR limpio y GR de arcilla (parámetros del módulo igr) sobre un histograma de GR.
   const params = ctx.interpretation.params;
-  const isGr = curve?.role === 'GR';
   const grScope = plotScope(config.zones, zones, PLOT_PARAMS.grClean.spec);
   const grIdle = isGr ? inactiveDriver(sources, 'IGR', 'igr') : null;
   const grClean = plotParamValue(params, PLOT_PARAMS.grClean, grScope.zoneId);
   const grShale = plotParamValue(params, PLOT_PARAMS.grShale, grScope.zoneId);
+  const vshCut = plotParamValue(params, PLOT_PARAMS.vshCutoff, grScope.zoneId);
+  const sandAt = grSandLimit(grClean, grShale, vshCut);
 
   let xRange: [number, number] | null = model && !model.empty ? [model.edges[0]!, model.edges[model.edges.length - 1]!] : null;
   if (xRange && isGr) {
     // El eje incluye las dos líneas (con un margen) para que siempre se puedan agarrar.
     const pad = 0.03 * (xRange[1] - xRange[0]);
-    xRange = frozenX ?? [Math.min(xRange[0], grClean - pad), Math.max(xRange[1], grShale + pad)];
+    const extra = Number.isFinite(sandAt) ? sandAt : grShale;
+    xRange = frozenX ?? [Math.min(xRange[0], grClean - pad, extra - pad), Math.max(xRange[1], grShale + pad, extra + pad)];
   }
   const xAxis: XYAxis | null = xRange && curve ? { kind: scale, min: xRange[0], max: xRange[1], label: curve.short, unit: curve.unitText || undefined } : null;
   const yAxis: XYAxis = { kind: 'linear', min: 0, max: model && !model.empty ? model.yMax : 1, label: config.normalize ? 'Frecuencia' : 'Muestras', ...(config.normalize ? { unit: '%' } : {}) };
@@ -148,8 +163,22 @@ export function HistogramPanel({ ctx, config, onChange, onParamCutoff, onParams,
   const split = line && curve ? cutoffSplit(curve.data, line.value, sampleFilter.include, passSide === 'above' ? 'above' : 'below') : null;
   const bg = theme.viewer.trackBg;
   const grLines = isGr && xAxis ? grGuides(params, grScope, { clean: ensureContrast(fillColor('sand', theme.name).color, bg, 3), shale: ensureContrast(fillColor('shale', theme.name).color, bg, 3) }, !grIdle) : [];
+  const sandGuide: XYGuide | null = isGr && xAxis && Number.isFinite(sandAt)
+    ? {
+        id: paramGuideId('vshCutoff'),
+        axis: 'x',
+        value: sandAt,
+        color: theme.color.text,
+        dash: [2, 3],
+        width: 1.5,
+        label: `Corte de arena · ${formatParam(PLOT_PARAMS.vshCutoff, vshCut)}`,
+        removable: false,
+        ...(!grIdle ? { draggable: true as const, step: 1 } : {}),
+      }
+    : null;
   const guides: XYGuide[] = [
     ...grLines,
+    ...(sandGuide ? [sandGuide] : []),
     ...(line
     ? [
         {
@@ -179,6 +208,13 @@ export function HistogramPanel({ ctx, config, onChange, onParamCutoff, onParams,
       setFrozenX(phase === 'preview' && xAxis ? [xAxis.min, xAxis.max] : null);
       const w = grWrite(gp, value, params, grScope);
       onParams(paramChangeLabel(PLOT_PARAMS[gp]), w ? [w] : [], phase);
+      return;
+    }
+    if (gp === 'vshCutoff') {
+      const span = grShale - grClean;
+      const vsh = span > 0 ? normalizeParam(PLOT_PARAMS.vshCutoff.spec, (value - grClean) / span) : NaN;
+      const w = Number.isFinite(vsh) ? paramWrite(PLOT_PARAMS.vshCutoff, vsh, grScope) : null;
+      onParams(paramChangeLabel(PLOT_PARAMS.vshCutoff), w ? [w] : [], phase);
       return;
     }
     if (!line || id !== line.id) return;
@@ -296,8 +332,22 @@ export function HistogramPanel({ ctx, config, onChange, onParamCutoff, onParams,
                     Mover las líneas no cambiaría Vsh.
                   </DriverCallout>
                 ) : (
-                  <p className="plot-hint">Arrastrá las líneas (o usá las flechas en su manija): Vsh se recalcula en vivo. Valores {grScope.zoneId ? `de la ${grScope.text}` : 'globales'}.</p>
+                  <p className="plot-hint">Arrastrá las líneas (o usá las flechas en su manija): Vsh se recalcula en vivo. La línea punteada es el corte de arena. Valores {grScope.zoneId ? `de la ${grScope.text}` : 'globales'}.</p>
                 )}
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={!modes}
+                  title={modes ? `GR limpio ${fmt(modes.clean)} · GR arcilla ${fmt(modes.shale)}` : 'Hacen falta dos picos separados en este histograma'}
+                  onClick={() => {
+                    if (!modes) return;
+                    const writes = [grWrite('grClean', modes.clean, params, grScope), grWrite('grShale', modes.shale, params, grScope)].filter((w): w is ParamWrite => w !== null);
+                    onParams('Poner GR limpio y arcilla en los picos', writes, 'commit');
+                  }}
+                >
+                  Usar los dos picos
+                </Button>
+                {intervalKey && <p className="plot-hint">Solo el intervalo de trabajo. Se quita en el sumario o en el tablero.</p>}
               </ControlGroup>
             )}
             <ControlGroup title="Zonas">

@@ -445,6 +445,17 @@ export function createTrendsOverlays(opts: TrendsOverlayOptions): ViewerOverlay[
       if (isManual) {
         const pts = spec.manual;
         if (!pts || y === null || !Number.isFinite(y)) return null;
+        const slope = spec.pinnedSlope;
+        if (slope != null && Number.isFinite(slope)) {
+          const x0 = Math.min(pts[0].x, pts[1].x);
+          const x1 = Math.max(pts[0].x, pts[1].x);
+          if (!(x1 > x0)) return null;
+          const manual: [TrendPoint, TrendPoint] = [
+            { x: x0, y: y + slope * (x0 - x) },
+            { x: x1, y: y + slope * (x1 - x) },
+          ];
+          return { manual, selection: { ...sel, top: x0, base: x1 } };
+        }
         const manual: [TrendPoint, TrendPoint] = h.edge === 'p0' ? [{ x, y }, pts[1]] : [pts[0], { x, y }];
         return { manual, selection: { ...sel, top: Math.min(manual[0].x, manual[1].x), base: Math.max(manual[0].x, manual[1].x) } };
       }

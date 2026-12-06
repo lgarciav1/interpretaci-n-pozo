@@ -14,8 +14,8 @@
 El visor de fábrica (fases 4–8) tiñe cada zona sobre todas las pistas, usa rellenos saturados (verde, beige) y líneas
 de 1,5–1,75 px. A escala de pozo completo las curvas se vuelven manchas y las rayadas o punteadas, «confeti». Los
 encabezados cortan títulos («DENSIDAD · NE…») y omiten la unidad. La lectura de un intérprete entrenado en perfiles
-impresos pide lo contrario: fondo blanco, líneas finas y oscuras con su convención por curva, topes como líneas, un solo
-relleno apagado en el GR y encabezados «mínimo · MNEMÓNICO unidad · máximo».
+impresos pide lo contrario: fondo blanco, líneas finas y oscuras con su convención por curva, topes como líneas, el GR
+con arcilla a la izquierda de la curva y arena a la derecha, y encabezados «mínimo · MNEMÓNICO unidad · máximo».
 
 ## D1. Un estilo es una capa de dibujo, no una plantilla de pistas
 
@@ -66,7 +66,7 @@ barra del borde derecho de la pista afectada (`overlays/qc.ts`), con el mismo to
 - Rellenos: arcilla oliva desaturado (`#8f8a62`, alfa 0,42), cruce de gas ocre apagado, agua azul grisáceo,
   hidrocarburo verde salvia, derrumbe gris.
 
-Plantilla clásica: en Correlación un solo relleno, hacia la arcilla (sin arena); en Interpretación solo el de VSH (dos
+Plantilla clásica: en Correlación, arcilla del borde izquierdo al GR y arena de la curva al borde derecho (el tramo limpio queda mayormente arena y el sucio, mayormente arcilla); en Interpretación solo el de VSH (dos
 rellenos superpuestos oscurecían la pista).
 
 ## D4. Encabezados completos, con unidad y sin cortes

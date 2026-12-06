@@ -24,6 +24,7 @@ import {
   equivalentMudWeight,
   type EmwUnit,
 } from '../../petro/pressure';
+import { evalTrend } from '../../petro/regression';
 import { formatGradientValue, formatR2 } from '../../plots/trend/format';
 import { Badge, Button, Callout, Checkbox, DataTable, EmptyState, IconButton, NumberField, SegmentedControl, Select, formatNumber, toast, useFlash, useThemeTokens, zoneColor, type Column } from '../../ui';
 import type { DockPanelDef } from '../../ui/dockPanel';
@@ -68,6 +69,7 @@ import {
 } from './model';
 import { formatDrawdown, pointColorOf, type MdtPointColor } from './draw';
 import { activeWaterDensity, mdtAnalysis, pointRef, type MdtAnalysis, type MdtGradient } from './series';
+import { PINNED_FLUID_DENSITY, fluidOfPinnedSlope, fluidSlopePerMetre, manualAtSlope } from './slope';
 import '../../app/components/load-well.css';
 import './mdt.css';
 
@@ -990,7 +992,37 @@ function GradientCard({ g, color, selected, pickingRange, setId }: { g: MdtGradi
         </label>
         {suggestionBadge(g)}
       </div>
+      <FluidSlope g={g} />
     </li>
+  );
+}
+
+function FluidSlope({ g }: { g: MdtGradient }) {
+  const yUnit = g.series?.yUnit ?? 'psi';
+  const pinned = fluidOfPinnedSlope(g.spec.pinnedSlope, yUnit);
+  const coeffs = g.result?.coeffs;
+  const span = g.result?.span;
+  const pin = (fluid: Fluid) => {
+    const slope = fluidSlopePerMetre(PINNED_FLUID_DENSITY[fluid], yUnit);
+    if (slope == null || !span || !coeffs) return;
+    const manual = manualAtSlope(span, (x) => evalTrend(coeffs, x), slope);
+    if (!manual) return;
+    patchTrend(g.spec.id, { mode: 'manual', model: 'linear', pinnedSlope: slope, manual }, `Pendiente de ${FLUID_LABEL[fluid].toLowerCase()}`);
+  };
+  return (
+    <div className="mdt-grad__pin">
+      <span>Pendiente fija</span>
+      {FLUIDS.map((fluid) => (
+        <Button key={fluid} size="sm" variant={pinned === fluid ? 'secondary' : 'ghost'} disabled={!span || !coeffs} onClick={() => pin(fluid)}>
+          {FLUID_LABEL[fluid]}
+        </Button>
+      ))}
+      {g.spec.pinnedSlope != null && (
+        <Button size="sm" variant="ghost" onClick={() => patchTrend(g.spec.id, { mode: 'fit', manual: undefined, pinnedSlope: undefined }, 'Volver al ajuste')}>
+          Volver al ajuste
+        </Button>
+      )}
+    </div>
   );
 }
 
@@ -1056,13 +1088,13 @@ function Contacts({
                 : null;
             return (
               <li key={`${c.upper.id}|${c.lower.id}`} className={`mdt-contact${c.depth === null ? ' is-missing' : ''}`} style={{ ['--fluid' as string]: color }}>
-                <span className="mdt-contact__tag">{CONTACT_LABEL[c.kind].short}</span>
+                <span className="mdt-contact__tag">{c.kind}</span>
                 <div className="mdt-contact__text">
                   <span className="mdt-contact__name">{CONTACT_LABEL[c.kind].long}</span>
                   {depth !== null ? (
                     <span className="mdt-contact__value num">
                       <button type="button" className="mdt-contact__go" title="Ver en el visor" onClick={() => useTrendsUi.getState().requestRange(depth - 40, depth + 40)}>
-                        <Flash value={depth}>{m1(depth)} m MD</Flash>
+                        <Flash value={depth}>{c.kind} {m1(depth)} m MD</Flash>
                       </button>
                       <span className="ui-text-muted">
                         {' · '}

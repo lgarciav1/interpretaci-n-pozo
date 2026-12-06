@@ -213,7 +213,8 @@ const modernPetro = MODERN_LAYOUTS.petrophysics;
 
 /**
  * Plantillas de FÁBRICA: perfil clásico (docs/decisiones/0067). Las mismas pistas que «Moderno» salvo:
- * - Correlación: un solo relleno, hacia la arcilla (del borde izquierdo al GR), en un oliva apagado; sin arena.
+ * - Correlación: del borde izquierdo al GR, arcilla; de la curva al borde derecho, arena. El tramo limpio
+ *   queda mayormente arena y el sucio, mayormente arcilla.
  * - Interpretación: solo el relleno de arcilla de VSH (sin el de IGR debajo).
  * - «Porosidad · Sw» con el relleno clásico de BVW: entre PHIE y BVW, hidrocarburo; entre BVW y cero, agua (en lugar
  *   del relleno de hidrocarburo de Sw de «Moderno»). Compara VALORES (sigue bien si el usuario cambia la escala de una);
@@ -224,7 +225,14 @@ const modernPetro = MODERN_LAYOUTS.petrophysics;
 export const BUILTIN_LAYOUTS: Readonly<Record<WorkspaceId, readonly TrackSpec[]>> = {
   petrophysics: modernPetro.flatMap((t): TrackSpec[] => {
     if (t.id === 'correlation') {
-      return [{ ...t, fills: [{ kind: 'edge', curve: 'GR', side: 'left', fill: 'shale', opacity: 1 }, { kind: 'between', a: 'BS', b: 'CALI', aLeft: 'washout', compare: 'value', opacity: 1 }] }];
+      return [{
+        ...t,
+        fills: [
+          { kind: 'edge', curve: 'GR', side: 'left', fill: 'shale', opacity: 1 },
+          { kind: 'edge', curve: 'GR', side: 'right', fill: 'sand', opacity: 1 },
+          { kind: 'between', a: 'BS', b: 'CALI', aLeft: 'washout', compare: 'value', opacity: 1 },
+        ],
+      }];
     }
     if (t.id === 'saturation') {
       return [

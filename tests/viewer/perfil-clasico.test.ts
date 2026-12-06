@@ -238,9 +238,9 @@ describe('estilo de fábrica y proyectos guardados', () => {
     expect(warn).toHaveLength(1);
   });
 
-  it('clásico: GR con un solo relleno (arcilla); Porosidad · Sw con el relleno de BVW; Moderno sin cambios', () => {
+  it('clásico: GR con arcilla a la izquierda y arena a la derecha; Porosidad · Sw con el relleno de BVW; Moderno sin cambios', () => {
     const corr = factoryLayout('petrophysics').find((t) => t.id === 'correlation')!;
-    expect(corr.fills!.map((f) => f.kind === 'edge' ? f.fill : f.kind)).toEqual(['shale', 'between']);
+    expect(corr.fills!.map((f) => f.kind === 'edge' ? f.fill : f.kind)).toEqual(['shale', 'sand', 'between']);
     const sat = factoryLayout('petrophysics').find((t) => t.id === 'saturation')!;
     expect(sat.fills).toEqual([
       { kind: 'between', a: 'BVW', b: 'PHIE', aLeft: 'hydrocarbon', compare: 'value', opacity: 1 },

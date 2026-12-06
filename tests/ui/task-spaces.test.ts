@@ -90,8 +90,7 @@ describe('espacios por tarea (I02)', () => {
     expect(s.taskSpace).toBe('defend');
     expect(s.layout.leftCollapsed).toBe(true);
     expect(s.sideView).toBe('panels');
-    expect(s.dockTab).toBe('assistant');
-    expect(s.assistantModeRequest?.mode).toBe('defense');
+    expect(s.dockTab).toBe('defense');
 
     useUi.getState().setTaskSpace('interpret');
     s = useUi.getState();

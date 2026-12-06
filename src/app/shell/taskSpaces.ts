@@ -140,7 +140,7 @@ export function defaultMemoryFor(space: TaskSpaceId): TaskSpaceMemory {
         rightCollapsed: false,
         rightWidth: 440,
         rightAuto: false,
-        dockTab: 'assistant',
+        dockTab: 'defense',
       };
   }
 }

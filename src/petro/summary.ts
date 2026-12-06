@@ -393,6 +393,10 @@ export interface DepthIntervalSummary {
   sampleCount: number;
   /** Espesor bruto muestral Σ hᵢ en [start, end) (m). */
   gross: number;
+  /** Espesor de Arena (NET_SAND = 1). NaN si no hay bandera de arena. */
+  netSand: number;
+  /** Arena / total. NaN si no hay bandera de arena o el total es 0. */
+  ntgSand: number;
   /** true si existe curva NET_RES y al menos una muestra del tramo fue clasificada (0 o 1). */
   hasNetRes: boolean;
   /** true si existe curva NET_PAY y el pay es conocido (no faltan todos los Sw del reservorio). */
@@ -429,6 +433,8 @@ function emptyDepthIntervalSummary(start = 0, end = 0): DepthIntervalSummary {
     end,
     sampleCount: 0,
     gross: 0,
+    netSand: NaN,
+    ntgSand: NaN,
     hasNetRes: false,
     hasNetPay: false,
     netRes: NaN,
@@ -574,6 +580,8 @@ export function summarizeDepthInterval(input: DepthIntervalInput, top: number, b
       ...emptyDepthIntervalSummary(start, end),
       sampleCount: end - start,
       gross: s.gross,
+      netSand: netSand ? s.netSand : NaN,
+      ntgSand: netSand ? s.ntgSand : NaN,
       noData: s.noData,
       grossMetrics,
     };
@@ -618,6 +626,8 @@ export function summarizeDepthInterval(input: DepthIntervalInput, top: number, b
     end,
     sampleCount: end - start,
     gross: s.gross,
+    netSand: netSand ? s.netSand : NaN,
+    ntgSand: netSand ? s.ntgSand : NaN,
     hasNetRes: true,
     hasNetPay,
     netRes: s.netRes,
