@@ -35,6 +35,7 @@ import { commitTrends, patchTrend, startTrendTool, stopTrendTool } from '../../a
 import { useTrendsUi } from '../../app/trends/store';
 import { addExample } from './example';
 import { LoadPressuresDialog } from './LoadPressuresDialog';
+import { CompartmentsSection } from './CompartmentsSection';
 import { isTpMdtSet, TP_MDT_VIEW, TP_MDT_ZONE_COLUMN, tpMdtSet } from './tp';
 import {
   CONTACT_LABEL,
@@ -229,6 +230,9 @@ export function MdtPanel() {
       </>
     );
   }
+  const compartments = (
+    <CompartmentsSection key={`${well.id}:${set.id}`} set={set} wellId={well.id} interp={interp} axis={axis} excessResolved={excessResolved} />
+  );
   return (
     <div className="mdt">
       <MdtBar
@@ -244,6 +248,7 @@ export function MdtPanel() {
         <PointsTable key={`${well.id}:${set.id}`} set={set} analysis={analysis} axis={axis} excessResolved={excessResolved} />
         <aside className="mdt-side">
           {axis.axisMode !== 'pressure' && <ZoneEmwSummary report={zoneReport} axis={axis} />}
+          {axis.axisMode !== 'pressure' && compartments}
           <Gradients set={set} analysis={analysis} />
           <Contacts
             contacts={analysis.contacts.filter((c) => analysis.gradients.some((g) => g.setId === set.id && g.spec.id === c.upper.id))}
@@ -252,6 +257,7 @@ export function MdtPanel() {
             wellId={well.id}
           />
           {axis.axisMode === 'pressure' && <ZoneEmwSummary report={zoneReport} axis={axis} />}
+          {axis.axisMode === 'pressure' && compartments}
         </aside>
       </div>
       {dialog}

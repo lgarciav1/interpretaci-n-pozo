@@ -13,6 +13,9 @@
  * Puntos: el color indica el fluido del gradiente o el drawdown. Incluidos = círculo lleno; descartados =
  * círculo vacío con ×; incluidos a pesar de la propuesta de descartarlos = anillo de advertencia. Fuera de escala:
  * triángulo en el borde de la pista.
+ * Compartimentos de presión (`./compartments.ts`): las rectas de cada compartimento del alcance activo, en tinta
+ * neutra discontinua (debajo de las tendencias, en `mdt`), y en cada quiebre un escalón con el salto «+45,7 psi» cuyo
+ * rótulo nunca sale de la pista (encima de los puntos, en `mdt-points`). Solo con «Ver en el visor» activado.
  * Escribe solo por `frame.data.commit` (recetas de `src/core/state/pointSets.ts`): no importa stores.
  */
 import type { Interpretation } from '../../core/interpretation';
@@ -47,6 +50,8 @@ import {
   type MdtAxisSettings,
 } from './model';
 import { drawdownScale, formatDrawdown, pointColorOf } from './draw';
+import { compartmentPressureAt, type Compartment } from '../../petro/pressureCompartments';
+import { readCompartmentsState, resolveCompartments, type ResolvedCompartments } from './compartments';
 import { TP_MDT_ZONE_COLUMN } from './tp';
 import { activeWaterDensity, mdtAnalysis, pointRef, type MdtAnalysis } from './series';
 
@@ -389,6 +394,225 @@ function contactTooltip(c: FluidContact, axis: MdtAxisSettings, excessRef: Exces
   return lines.join('\n');
 }
 
+// ── compartimentos de presión (src/modules/mdt/compartments.ts) ─────────────────────────────────────────────
+
+/**
+ * Compartimentos que se dibujan: los del alcance activo de cada conjunto, aceptados o sugeridos, con «Ver en el visor»
+ * activado. Una sugerencia de un solo compartimento no se dibuja (sería una recta más, sin información nueva).
+ */
+let compCache: { well: OverlayHitFrame['data']['well']; interp: OverlayHitFrame['data']['interpretation']; out: ResolvedCompartments[] } | null = null;
+export function viewerCompartments(data: Pick<OverlayHitFrame['data'], 'well' | 'interpretation'>): ResolvedCompartments[] {
+  const c = compCache;
+  if (c && c.well === data.well && c.interp === data.interpretation) return c.out;
+  const out: ResolvedCompartments[] = [];
+  const state = readCompartmentsState(data.interpretation);
+  if (state.showOnViewer) {
+    for (const set of pressureSets(data.well.pointSets)) {
+      const r = resolveCompartments(set, data.interpretation.pointSets?.[set.id], data.interpretation.zones, state, TP_MDT_ZONE_COLUMN);
+      if (r && (r.status === 'saved' || r.fit.compartments.length > 1)) out.push(r);
+    }
+  }
+  compCache = { well: data.well, interp: data.interpretation, out };
+  return out;
+}
+
+/** Valor del eje X (px relativos a la pista) de la recta de un compartimento a la profundidad z; null si no hay. */
+function compartmentX(c: Compartment, zM: number, t: OverlayTrack, axis: MdtAxisSettings, ref: ExcessPressureRef): number | null {
+  const v = mdtAxisValue(compartmentPressureAt(c, zM), zM, axis, ref);
+  return Number.isFinite(v) ? t.xOf(null, v) : null;
+}
+
+/** Tinta neutra de las rectas de compartimento (distinta de los colores de fluido de los gradientes). */
+const compartmentInk = (theme: ThemeTokens) => ensureContrast(theme.color.textMuted, theme.viewer.trackBg, 4.5);
+
+/** Rectas de compartimento: segmento discontinuo entre la prueba más somera y la más profunda de cada uno. */
+function drawCompartmentLines(frame: OverlayFrame, an: MdtAnalysis, t: OverlayTrack): void {
+  const list = viewerCompartments(frame.data);
+  if (list.length === 0) return;
+  const { ctx, viewport: vp, theme } = frame;
+  const u = frame.uiScale ?? 1;
+  const { axis, excessRef } = frameAxisAndRef(frame, an, t);
+  // En presión y exceso la recta sigue recta (transformación lineal); en EMW se curva y se muestrea.
+  const steps = axis.axisMode === 'emw' ? 20 : 1;
+  const ink = compartmentInk(theme);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(t.x, 0, t.width, vp.height);
+  ctx.clip();
+  ctx.lineCap = 'round';
+  for (const r of list) {
+    for (const c of r.fit.compartments) {
+      if (!Number.isFinite(c.gradientPsiPerM)) continue;
+      let z0 = c.topM;
+      let z1 = c.baseM;
+      if (z1 - z0 < 1) {
+        z0 -= 1;
+        z1 += 1;
+      }
+      if (vp.yOf(z1) < -4 || vp.yOf(z0) > vp.height + 4) continue;
+      ctx.beginPath();
+      let pen = false;
+      for (let i = 0; i <= steps; i++) {
+        const z = z0 + ((z1 - z0) * i) / steps;
+        const xr = compartmentX(c, z, t, axis, excessRef);
+        if (xr === null) {
+          pen = false;
+          continue;
+        }
+        const x = t.x + xr;
+        const y = vp.yOf(z);
+        if (pen) ctx.lineTo(x, y);
+        else ctx.moveTo(x, y);
+        pen = true;
+      }
+      ctx.setLineDash([]);
+      ctx.strokeStyle = withAlpha(theme.viewer.trackBg, 0.75);
+      ctx.lineWidth = 4 * u;
+      ctx.stroke();
+      ctx.setLineDash([6 * u, 4 * u]);
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 1.5 * u;
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+interface JumpMark {
+  /** Extremos del escalón (px absolutos) y la profundidad (px). */
+  xa: number;
+  xb: number;
+  y: number;
+  text: string;
+  box: { x: number; y: number; w: number; h: number };
+  tooltip: string;
+  depthM: number;
+}
+
+/** Marcas de salto ubicadas para este cuadro: la caja del rótulo queda siempre dentro de la pista. */
+function layoutJumps(frame: OverlayHitFrame, an: MdtAnalysis, t: OverlayTrack, measure: (s: string) => number): JumpMark[] {
+  const list = viewerCompartments(frame.data);
+  if (list.length === 0) return [];
+  const vp = frame.viewport;
+  const u = frame.uiScale ?? 1;
+  const { axis, excessRef } = frameAxisAndRef(frame, an, t);
+  const unit = axis.unit;
+  const [a] = conversionCoefficients('psi', unit);
+  const digits = unit === 'psi' || unit === 'kPa' ? 1 : 2;
+  const h = scalePx(16, u);
+  const pad = 5 * u;
+  const out: JumpMark[] = [];
+  for (const r of list) {
+    const comps = r.fit.compartments;
+    r.fit.jumps.forEach((j) => {
+      const y = vp.yOf(j.depthM);
+      if (y < -h || y > vp.height + h) return;
+      const above = comps[j.aboveIndex];
+      const below = comps[j.aboveIndex + 1];
+      if (!above || !below) return;
+      const ra = compartmentX(above, j.depthM, t, axis, excessRef);
+      const rb = compartmentX(below, j.depthM, t, axis, excessRef);
+      if (ra === null || rb === null) return;
+      const clampX = (x: number) => t.x + Math.max(2, Math.min(t.width - 2, x));
+      let xa = clampX(Math.min(ra, rb));
+      let xb = clampX(Math.max(ra, rb));
+      if (xb - xa < 12 * u) {
+        const mid = (xa + xb) / 2;
+        xa = mid - 6 * u;
+        xb = mid + 6 * u;
+      }
+      const sign = j.deltaPsi > 0 ? '+' : '';
+      const text = `${sign}${formatNumber(j.deltaPsi * a, { digits })} ${unitLabel(unit)}`;
+      const w = Math.ceil(measure(text)) + 2 * pad;
+      // Del lado del escalón con más lugar, dentro de la pista y de la franja visible del visor (con visor angosto
+      // parte de la pista queda fuera de la vista por el desplazamiento horizontal).
+      const vis = frame.visibleX;
+      const right = Math.min(t.x + t.width, vis ? vis.right : Infinity) - 2;
+      const left = Math.max(t.x, vis ? vis.left : -Infinity) + 2;
+      const roomLeft = xa - left;
+      const roomRight = right - xb;
+      let bx = roomLeft >= roomRight ? xa - 6 * u - w : xb + 6 * u;
+      bx = Math.max(left, Math.min(right - w, bx));
+      const se = Number.isFinite(j.deltaSePsi) ? ` ± ${formatNumber(j.deltaSePsi * a, { digits })}` : '';
+      const tooltip = [
+        `Salto entre compartimentos: ${sign}${formatNumber(j.deltaPsi * a, { digits })}${se} ${unitLabel(unit)}`,
+        `${m1(j.depthM)} · ${r.status === 'saved' ? 'quiebre aceptado' : 'quiebre sugerido'} (${r.scope.label})`,
+      ].join('\n');
+      out.push({ xa, xb, y, text, box: { x: bx, y: Math.round(y) - h / 2, w, h }, tooltip, depthM: j.depthM });
+    });
+  }
+  return out;
+}
+
+/** Rótulos de salto dibujados en el último cuadro (para el tooltip). */
+let jumpCache: { data: OverlayHitFrame['data']; top: number; px: number; tracks: readonly OverlayTrack[]; marks: JumpMark[] } | null = null;
+
+function drawCompartmentJumps(frame: OverlayFrame, an: MdtAnalysis, t: OverlayTrack): void {
+  const { ctx, theme, viewport: vp } = frame;
+  const u = frame.uiScale ?? 1;
+  ctx.save();
+  ctx.font = `${BASE_TOKENS.weight.semibold} ${scalePx(BASE_TOKENS.text.xs, u)}px ${BASE_TOKENS.font.sans}`;
+  const marks = layoutJumps(frame, an, t, (s) => ctx.measureText(s).width);
+  jumpCache = { data: frame.data, top: vp.top, px: vp.pxPerM, tracks: frame.tracks, marks };
+  if (marks.length === 0) {
+    ctx.restore();
+    return;
+  }
+  const ink = theme.color.text;
+  ctx.beginPath();
+  ctx.rect(t.x, 0, t.width, vp.height);
+  ctx.clip();
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'center';
+  for (const m of marks) {
+    const y = Math.round(m.y) + 0.5;
+    // Escalón: une las dos rectas a la profundidad del quiebre, con topes cortos.
+    ctx.setLineDash([]);
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = withAlpha(theme.viewer.trackBg, 0.8);
+    ctx.lineWidth = 4 * u;
+    ctx.beginPath();
+    ctx.moveTo(m.xa, y);
+    ctx.lineTo(m.xb, y);
+    ctx.stroke();
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 1.5 * u;
+    ctx.beginPath();
+    ctx.moveTo(m.xa, y);
+    ctx.lineTo(m.xb, y);
+    ctx.moveTo(m.xa, y - 3 * u);
+    ctx.lineTo(m.xa, y + 3 * u);
+    ctx.moveTo(m.xb, y - 3 * u);
+    ctx.lineTo(m.xb, y + 3 * u);
+    ctx.stroke();
+    // Rótulo: pastilla clara con borde tenue, legible sobre la grilla y los puntos.
+    const b = m.box;
+    ctx.fillStyle = withAlpha(theme.viewer.trackBg, 0.94);
+    ctx.strokeStyle = withAlpha(ink, 0.35);
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1, b.h / 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = ink;
+    ctx.fillText(m.text, b.x + b.w / 2, b.y + b.h / 2 + 0.5);
+  }
+  ctx.restore();
+}
+
+function jumpHit(frame: OverlayHitFrame, p: { x: number; y: number }): OverlayHit | null {
+  const c = jumpCache;
+  const vp = frame.viewport;
+  if (!c || c.data !== frame.data || c.top !== vp.top || c.px !== vp.pxPerM || c.tracks !== frame.tracks) return null;
+  for (const m of c.marks) {
+    const b = m.box;
+    const onLabel = p.x >= b.x - 2 && p.x <= b.x + b.w + 2 && p.y >= b.y - 2 && p.y <= b.y + b.h + 2;
+    const onStep = p.x >= m.xa - 3 && p.x <= m.xb + 3 && Math.abs(p.y - m.y) <= 4;
+    if (onLabel || onStep) return { label: m.tooltip, cursor: 'default', range: { top: m.depthM - 20, base: m.depthM + 20 } };
+  }
+  return null;
+}
+
 const visibleContacts = (an: MdtAnalysis) => an.contacts.filter((c) => c.depth !== null);
 
 /** Superposición principal: pista, referencias de eje, contactos y puntero. */
@@ -450,6 +674,7 @@ const main: ViewerOverlay = {
         }
       }
     }
+    if (pt) drawCompartmentLines(frame, an, pt);
     for (const c of visibleContacts(an)) {
       const y = Math.round(vp.yOf(c.depth!)) + 0.5;
       if (y < -2 || y > vp.height + 2) continue;
@@ -501,6 +726,8 @@ const main: ViewerOverlay = {
       }
     }
     if (best) return pointHit(frame, an, best);
+    const jh = jumpHit(frame, p);
+    if (jh) return jh;
     // Línea de un contacto (solo en la pista de presión: en las demás manda la lectura de curvas).
     for (const c of visibleContacts(an)) {
       if (Math.abs(p.y - frame.viewport.yOf(c.depth!)) <= 5) return { label: contactTooltip(c, axis, excessRef), cursor: 'default', range: { top: c.depth! - 25, base: c.depth! + 25 } };
@@ -605,6 +832,7 @@ const points: ViewerOverlay = {
       }
     }
     ctx.restore();
+    drawCompartmentJumps(frame, an, t);
     // Contactos: rombo donde se cortan los gradientes (pista de presión) y pastilla con la sigla en la pista de
     // profundidad (donde se leen los topes; en la de presión chocaría con las etiquetas de los gradientes, que
     // nacen justo en los extremos de cada tramo).

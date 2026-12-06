@@ -259,3 +259,68 @@
   .mdt-side { order: -1; min-height: auto; overflow: visible; border-bottom: 1px solid var(--color-border-subtle); }
   .mdt-points { border-right: 0; height: calc(320px * var(--ui-scale)); }
 }
+
+/* Compartimentos de presión (sección «Compartimentos»). */
+.mdt-comp__controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1-5) var(--space-2); margin-bottom: var(--space-2); }
+.mdt-comp__summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin-bottom: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+.mdt-comp__summary strong { color: var(--color-text); font-weight: var(--weight-semibold); }
+.mdt-comp__single { display: inline-flex; align-items: center; gap: var(--space-1); }
+.mdt-comp__note {
+  margin: 0 0 var(--space-2);
+  padding: var(--space-1-5) var(--space-2-5);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-subtle);
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+.mdt-comp__list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
+.mdt-comp__row {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-1-5) var(--space-2-5) var(--space-1-5) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  overflow: hidden;
+}
+/* Franja con el color del fluido sugerido (convención gas rojo, petróleo verde, agua azul). */
+.mdt-comp__row::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: calc(3px * var(--ui-scale));
+  background: var(--mdt-comp-fluid, var(--color-border-strong));
+}
+.mdt-comp__row .mdt-zone__metrics { align-items: center; }
+.mdt-comp__fluid { font-size: var(--text-xs); color: var(--color-text); }
+.mdt-comp__split { margin: calc(-1 * var(--space-1)) 0; }
+.mdt-comp__jump {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  padding: var(--space-0-5) 0 var(--space-0-5) var(--space-3);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+.mdt-comp__jump strong { color: var(--color-text); font-weight: var(--weight-semibold); }
+.mdt-comp__jump-line {
+  flex: none;
+  align-self: stretch;
+  width: 0;
+  margin-right: var(--space-1);
+  border-left: 1.5px dashed var(--color-border-strong);
+}
+.mdt-comp__jump > span:nth-child(2) { flex: 1; min-width: 0; }
+.mdt-comp__actions { display: flex; flex-wrap: wrap; gap: var(--space-1-5); margin-top: var(--space-2); }

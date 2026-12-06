@@ -355,6 +355,7 @@ export function WellViewer(props: WellViewerProps) {
       active: gestures.current?.activeKey ?? null,
       ...(p.stackHints ? { stackHints: p.stackHints } : {}),
       uiScale: getUiScaleFactor(),
+      visibleX: { left: hScroll.current, right: hScroll.current + (sizeRef.current.width || layoutRef.current.total) },
       ...(p.curtain ? { curtain: { x: curtainFrac.current * layoutRef.current.total, before: p.curtain.before } } : {}),
     };
   }, []);
@@ -852,7 +853,7 @@ export function WellViewer(props: WellViewerProps) {
     const f = frameInput();
     if (!f) return null;
     const tracksO = overlayTracks(f.tracks, f.boxes);
-    return { f, tracksO, frame: { purpose: 'interactive' as const, theme: f.theme, viewport: overlayViewport(f.viewport), tracks: tracksO, data: f.data, invalidate: () => invalidate('base'), active: f.active ?? null, uiScale: f.uiScale ?? 1, ...(f.look ? { look: f.look.id } : {}) } };
+    return { f, tracksO, frame: { purpose: 'interactive' as const, theme: f.theme, viewport: overlayViewport(f.viewport), tracks: tracksO, data: f.data, invalidate: () => invalidate('base'), active: f.active ?? null, uiScale: f.uiScale ?? 1, ...(f.look ? { look: f.look.id } : {}), ...(f.visibleX ? { visibleX: f.visibleX } : {}) } };
   }, [frameInput, invalidate]);
 
   const overlayPointer = useCallback(
@@ -1099,7 +1100,10 @@ export function WellViewer(props: WellViewerProps) {
     if (!sc) return;
     hScroll.current = sc.scrollLeft;
     const onScroll = () => {
+      const moved = sc.scrollLeft !== hScroll.current;
       hScroll.current = sc.scrollLeft;
+      // Los rótulos de las superposiciones se acomodan a la franja visible (`visibleX`): redibujar al desplazar.
+      if (moved) invalidate('base');
       if (loupe.current) invalidate('cursor');
       if (floatingTriggerRef.current && vpRef.current) placeFloating(vpRef.current);
     };
