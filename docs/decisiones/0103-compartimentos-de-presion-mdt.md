@@ -44,6 +44,8 @@ El motor **sugiere**; la usuaria decide. Puede aceptar, mover, agregar o quitar 
 - **Supercarga y sobrepresión escalonada:** un salto de presión es compatible con un sello, con supercarga por filtrado de lodo en pruebas de baja movilidad o con sobrepresión escalonada; el motor no las distingue (los datos con `drawdown` alto o permeabilidad baja deben revisarse antes de interpretar un sello).
 - **Pocos puntos por compartimento:** con 3 puntos las pendientes de `independent` tienen error estándar enorme (en la Zona D, `±0,105 g/cm³` con 7 puntos) y 2 puntos no dan error estándar. `independent` es más flexible y tiende a pedir más quiebres que `common`; usarlo con criterio.
 - La selección es una sugerencia estadística sobre una geometría simplificada (rectas contiguas, saltos instantáneos); la geología (correlación con perfiles, zonas, litología sellante) manda sobre el BIC.
+- El BIC cuenta como parámetros solo las rectas, no la posición de los quiebres; un criterio que también los penalizara (Yao 1988, k·ln n adicional) es más estricto. En la Zona D no cambia la decisión: k = 2 sigue aceptado y k = 3 rechazado.
+- Los errores estándar de ρ y de los saltos están condicionados a los quiebres ya elegidos por la búsqueda, así que son optimistas: no incluyen la incertidumbre de dónde cae cada quiebre.
 - Un quiebre se ubica entre dos pruebas vecinas: su profundidad exacta es incierta en ± la mitad de la separación de las pruebas (hasta ~5,7 m en el segundo quiebre de la Zona D).
 
 ## Resultados en el TP (cálculo independiente en Python/numpy con las mismas reglas; verificados en `tests/pressure-compartments.test.ts`)

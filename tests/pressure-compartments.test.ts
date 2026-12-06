@@ -599,3 +599,21 @@ describe('robustez', () => {
     expect(fit.jumps[0]!.deltaSePsi).toBeNaN();
   });
 });
+
+describe('opciones y entradas mal formadas (revisión independiente)', () => {
+  const z = Array.from({ length: 12 }, (_, i) => 3000 + 2 * i);
+  const p = z.map((zi, i) => 4500 + 1.05 * PSI_PER_M_PER_G_CM3 * (zi - 3000) + (i >= 6 ? 50 : 0));
+
+  it('opciones NaN usan los valores por defecto', () => {
+    const sug = suggestCompartments(z, p, { mode: 'common', maxBreaks: Number.NaN, minPoints: Number.NaN, minDeltaBic: Number.NaN });
+    expect(sug.maxBreaksRequested).toBe(3);
+    expect(sug.best.compartments.every((c) => c.n >= 3)).toBe(true);
+    expect(sug.best.breaksM).toHaveLength(1);
+  });
+
+  it('con largos distintos, la cola sin pareja se informa como descartada', () => {
+    const fit = fitCompartments([...z, 3030, 3032], p, [], 'common');
+    expect(fit.n).toBe(12);
+    expect(fit.discardedIndices).toEqual([12, 13]);
+  });
+});

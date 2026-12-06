@@ -61,8 +61,8 @@
  * - Schwarz, G. (1978), "Estimating the dimension of a model", The Annals of Statistics 6(2):461-464 (criterio BIC).
  * - Kass, R.E. y Raftery, A.E. (1995), "Bayes factors", J. American Statistical Association 90(430):773-795
  *   (ΔBIC > 10 = evidencia «muy fuerte»).
- * - Draper y Smith (1998), "Applied Regression Analysis", cap. 1 (mínimos cuadrados, errores estándar) y su
- *   tratamiento de variables indicadoras (ordenadas distintas con pendiente común, el modelo 'common').
+ * - Draper y Smith (1998), "Applied Regression Analysis", 3.ª ed. (mínimos cuadrados, errores estándar y
+ *   variables indicadoras: ordenadas distintas con pendiente común, el modelo 'common').
  */
 import {
   PSI_PER_M_PER_G_CM3,
@@ -221,6 +221,8 @@ function prepare(z: ArrayLike<number>, p: ArrayLike<number>): Sorted {
     if (Number.isFinite(z[i]) && Number.isFinite(p[i])) keep.push(i);
     else discarded.push(i);
   }
+  // Si los largos difieren, la cola sin pareja también se informa como descartada.
+  for (let i = len; i < Math.max(z.length, p.length); i++) discarded.push(i);
   keep.sort((a, b) => z[a]! - z[b]! || a - b); // estable: empates por índice original
   const n = keep.length;
   const zs = new Float64Array(n);
@@ -587,10 +589,11 @@ export function suggestCompartments(
   opts: SuggestOptions,
 ): CompartmentSuggestion {
   const mode = opts.mode;
-  const minPoints = Math.max(2, Math.floor(opts.minPoints ?? DEFAULT_MIN_POINTS));
-  const requested = Math.max(0, Math.floor(opts.maxBreaks ?? DEFAULT_MAX_BREAKS));
-  const minDeltaBic = opts.minDeltaBic ?? DEFAULT_MIN_DELTA_BIC;
-  const maxCombos = opts.maxCombos ?? DEFAULT_MAX_COMBOS;
+  const orDefault = (v: number | undefined, d: number) => (v === undefined || Number.isNaN(v) ? d : v);
+  const minPoints = Math.max(2, Math.floor(orDefault(opts.minPoints, DEFAULT_MIN_POINTS)));
+  const requested = Math.max(0, Math.floor(orDefault(opts.maxBreaks, DEFAULT_MAX_BREAKS)));
+  const minDeltaBic = orDefault(opts.minDeltaBic, DEFAULT_MIN_DELTA_BIC);
+  const maxCombos = orDefault(opts.maxCombos, DEFAULT_MAX_COMBOS);
   const s = prepare(z, p);
   const n = s.z.length;
 

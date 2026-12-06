@@ -53,6 +53,6 @@ export const MDT_DOCS: ModuleDocs = {
     'Schlumberger (2006). Fundamentals of Formation Testing, cap. 4 (gradientes, contactos y gráficos de exceso de presión).',
     'Schwarz, G. (1978). Estimating the dimension of a model. The Annals of Statistics 6(2), 461-464.',
     'Kass, R. E. y Raftery, A. E. (1995). Bayes factors. Journal of the American Statistical Association 90(430), 773-795.',
-    'Draper, N. R. y Smith, H. (1998). Applied Regression Analysis, 3.ª ed., cap. 1 (mínimos cuadrados y errores estándar) y tratamiento de variables indicadoras (ordenadas distintas con pendiente común). Wiley.',
+    'Draper, N. R. y Smith, H. (1998). Applied Regression Analysis, 3.ª ed. Wiley (mínimos cuadrados, errores estándar y variables indicadoras: ordenadas distintas con pendiente común).',
   ],
 };
