@@ -3,7 +3,7 @@
  * visor y la pregunta de defensa activa de esa zona, en modo de solo lectura.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { sameContext } from '../../core/engine/context';
+import { sameContext, type EngineContext } from '../../core/engine/context';
 import { toEngineWell } from '../../core/engine/engine';
 import { interpretationRegistry } from '../../core/engine/cutoffFilters';
 import { projectedEngineCurves } from '../../core/preparation/plan';
@@ -18,6 +18,8 @@ import { useUi } from '../store/ui';
 import { useViewer } from '../store/viewer';
 import { activeDefenseZoneId, buildDefenseZoneKpis, pickDefenseQuestion, stackCardTops, zoneBandGeometry } from './defenseCockpitModel';
 import { useViewsUi } from './store';
+import { exitDefense } from './actions';
+import { requestZoneMarginFocus, useZoneMargins, zoneMarginKey, zoneMarginText, zoneMarginTitle, type ZoneMargin } from './zoneMargins';
 
 const fmt = (v: number | null, digits: number) => (v !== null && Number.isFinite(v) ? formatNumber(v, { digits }) : '—');
 
@@ -40,6 +42,7 @@ export function DefenseZoneStrip() {
   );
   const activeZid = useMemo(() => activeDefenseZoneId(editingZoneId, visible, zones), [editingZoneId, visible, zones]);
   const kpisHidden = useViewsUi((s) => s.kpisHidden);
+  const margins = useZoneMargins((s) => s.byKey);
 
   // Alto de la franja y de la tarjeta más alta, medidos: las tarjetas se apilan sin taparse en zonas finas.
   const stripRef = useRef<HTMLDivElement>(null);
@@ -131,6 +134,7 @@ export function DefenseZoneStrip() {
             <span className="defense-zone-kpi__head">
               <span className="defense-zone-kpi__swatch" style={{ background: z.color }} aria-hidden="true" />
               <span className="defense-zone-kpi__name">{z.name}</span>
+              {entry && <MarginChip wellId={entry.well.id} zoneId={z.zoneId} zoneName={z.name} margin={margins[zoneMarginKey(entry.well.id, z.zoneId)]} context={freshResult ? (entryContext(entry) ?? null) : null} />}
             </span>
             {z.seal ? (
               <span className="defense-zone-kpi__metrics">Zona sello</span>
@@ -150,6 +154,31 @@ export function DefenseZoneStrip() {
         );
       })}
     </div>
+  );
+}
+
+/**
+ * Chip «Margen 1,4 σ» de una zona con un análisis de «¿Qué tendría que pasar?» de la sesión (docs/decisiones/0104):
+ * color de la clase (neutro si no hay dato confiable); clic sale del modo defensa y abre el panel en la zona.
+ */
+function MarginChip({ wellId, zoneId, zoneName, margin, context }: { wellId: string; zoneId: string; zoneName: string; margin: ZoneMargin | undefined; context: EngineContext | null }) {
+  if (!margin) return null;
+  const stale = !context || !margin.context || !sameContext(margin.context, context);
+  const open = () => {
+    exitDefense();
+    requestZoneMarginFocus(wellId, zoneId);
+    useUi.getState().openPanel(margin.panelId);
+  };
+  return (
+    <button
+      type="button"
+      className={`defense-zone-kpi__margin defense-zone-kpi__margin--${margin.robustness ?? 'none'}${stale ? ' is-stale' : ''}`}
+      onClick={open}
+      data-testid="defense-zone-margin"
+      title={zoneMarginTitle(margin, zoneName, stale)}
+    >
+      {zoneMarginText(margin)}
+    </button>
   );
 }
 

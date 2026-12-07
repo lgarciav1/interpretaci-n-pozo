@@ -65,6 +65,8 @@ import { computeOnce, toEngineWell } from '../../src/core/engine/engine';
 import { addWell, createProject } from '../../src/core/state/project';
 import { registry } from '../../src/modules';
 import { DataTable } from '../../src/ui/components/DataTable';
+import { WhatItTakesPanel } from '../../src/modules/what-it-takes/WhatItTakesPanel';
+import { publishZoneMargin } from '../../src/app/views/zoneMargins';
 
 const nodeFs = 'node:fs';
 const nodePath = 'node:path';
@@ -290,13 +292,21 @@ describe('reglas de hooks y humo de render (UI)', () => {
         },
       } as never,
     });
+    // «¿Qué tendría que pasar?»: el panel con pozo (sin análisis todavía).
+    const wit = renderToStaticMarkup(createElement(WhatItTakesPanel));
+    expect(wit).toContain('robustness-panel');
+    expect(wit).toContain('robustness-analyze');
+    expect(wit).toContain('robustness-target');
+    publishZoneMargin({ wellId: well.id, zoneId: zones[0]!.id, radius: 1.43, robustness: 'moderate', upperBound: false, condition: null, context: null, panelId: 'what-it-takes' });
     useViewer.setState({ visible: { top: zones[0]!.top, base: zones[1]!.base } });
     useViewsUi.setState({ defense: { viewIds: ['v1'], index: 0, name: 'Vista 1', issues: [] } as never });
     useUi.setState({ presenting: true, editingZoneId: zones[0]!.id });
 
     expect(renderToStaticMarkup(createElement(ViewerSlot))).toContain('defense-hud');
     expect(renderToStaticMarkup(createElement(SidePanel))).toContain('side-panel');
-    expect(renderToStaticMarkup(createElement(DefenseZoneStrip))).toContain('defense-zone-strip');
+    const strip = renderToStaticMarkup(createElement(DefenseZoneStrip));
+    expect(strip).toContain('defense-zone-strip');
+    expect(strip).toContain('Margen 1,4 σ');
     expect(renderToStaticMarkup(createElement(DefenseQuestionCard))).toContain('defense-question-card');
     expect(renderToStaticMarkup(createElement(DefenseHud))).toContain('Vista 1');
     expect(
