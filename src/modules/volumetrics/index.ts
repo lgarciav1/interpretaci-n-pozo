@@ -118,7 +118,7 @@ export default defineModule({
     equations: [
       { latex: 'OOIP = \\frac{A\\,(h\\,\\phi\\,S_h)}{B_o}', description: 'Petróleo, en m³ estándar (STB).' },
       { latex: 'OGIP = \\frac{A\\,(h\\,\\phi\\,S_h)}{B_g}', description: 'Gas, en m³ estándar (scf).' },
-      { latex: 'h\\phi S_h = \\sum h_i\\,\\phi_i\\,(1 - S_{w,i})', description: 'Sumado sobre el pay neto.' },
+      { latex: 'h\\phi S_h = \\sum h_i\\,\\phi_i\\,(1 - S_{w,i})', description: 'Sumado sobre el espesor útil.' },
     ],
     references: [
       'Dake, L. P. (1978). Fundamentals of Reservoir Engineering. Elsevier.',

@@ -50,7 +50,7 @@ function f26CutoffFallback(
   );
   if (!finite(current?.netPay) || !finite(nearest?.netPay)) {
     return textAnswer(
-      'El barrido no informa neto pay para ese filtro y ámbito. Indicá una zona si el pozo tiene zonas.',
+      'El barrido no informa espesor útil para ese filtro y ámbito. Indicá una zona si el pozo tiene zonas.',
       [SWEEP_SRC],
       [cutoffAction],
     );

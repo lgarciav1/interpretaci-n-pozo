@@ -105,7 +105,7 @@ export default definePanelModule({
       { latex: 'V_{sh} = \\frac{I_{GR}}{3 - 2\\,I_{GR}}', description: 'Steiber.' },
       {
         latex: '\\frac{N}{G} = \\frac{\\sum_i h_i \\,[\\,V_{sh,i} \\le V_{sh,c}\\,]}{\\sum_i h_i}',
-        description: 'Impacto del cutoff de Vsh elegido con evidencia DRX sobre la relación neto/bruto de la zona (h: espesor de cada muestra).',
+        description: 'Impacto del cutoff de Vsh elegido con evidencia DRX sobre la relación arena/total de la zona (h: espesor de cada muestra).',
       },
     ],
     references: [

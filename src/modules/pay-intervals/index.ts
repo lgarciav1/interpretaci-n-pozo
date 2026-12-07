@@ -15,7 +15,7 @@ const num = (x: number): TableCell => (Number.isFinite(x) ? x : null);
 export default defineModule({
   id: 'pay-intervals',
   name: 'Capas de pay y punzados',
-  description: 'Tramos continuos de pay neto con espesor mínimo y tolerancia a intercalaciones finas, con φ, Sw, k·h y orden por capacidad de flujo, para elegir los intervalos a punzar.',
+  description: 'Tramos continuos de espesor útil con espesor mínimo y tolerancia a intercalaciones finas, con φ, Sw, k·h y orden por capacidad de flujo, para elegir los intervalos a punzar.',
   category: 'summary',
   workspace: 'petrophysics',
   inputs: {
@@ -27,7 +27,7 @@ export default defineModule({
   params: {
     minThickness: param.number({
       label: 'Espesor mínimo de capa',
-      tooltip: 'Se descartan los tramos cuyo pay neto (ya unidas las intercalaciones) sea menor que este espesor.',
+      tooltip: 'Se descartan los tramos cuyo espesor útil (ya unidas las intercalaciones) sea menor que este espesor.',
       default: 1,
       min: 0,
       max: 20,
@@ -119,11 +119,11 @@ export default defineModule({
   },
   docs: {
     summary:
-      'Tramos continuos de pay neto (NET_PAY = 1) listos para elegir los punzados: las intercalaciones finas de no pay se unen según una tolerancia, los tramos con poco pay se descartan según un espesor mínimo y el resultado se ordena por capacidad de flujo k·h (sin permeabilidad, por h·φ). Cada tramo informa tope, base, espesor bruto y neto, porosidad y Sw promedio, k·h y su parte del total.',
+      'Tramos continuos de espesor útil (NET_PAY = 1) listos para elegir los punzados: las intercalaciones finas de no pay se unen según una tolerancia, los tramos con poco pay se descartan según un espesor mínimo y el resultado se ordena por capacidad de flujo k·h (sin permeabilidad, por h·φ). Cada tramo informa tope, base, espesor total y útil, porosidad y Sw promedio, k·h y su parte del total.',
     equations: [
       { latex: 'g = \\sum h_i \\ \\ (\\text{muestras no pay entre dos de pay}),\\qquad g \\le g_{max} \\Rightarrow \\text{se unen}', description: 'Intercalación: espesor acumulado de las muestras no pay (0, sin dato) entre dos de pay de la misma zona; si no supera la tolerancia, los dos grupos forman un solo tramo. Con tolerancia 0 no se une nada.' },
-      { latex: 'h_{net} = \\sum_{pay} h_i \\qquad h_{bruto} = h_{net} + \\sum g', description: 'Espesor neto (solo muestras de pay; es el «espesor» de la tabla) y bruto (con las intercalaciones unidas).' },
-      { latex: 'h_{net} \\ge h_{min}', description: 'Un tramo se conserva si, ya unido, su pay neto alcanza el espesor mínimo.' },
+      { latex: 'h_{net} = \\sum_{pay} h_i \\qquad h_{total} = h_{net} + \\sum g', description: 'Espesor útil (solo muestras de pay; es el «espesor» de la tabla) y total (con las intercalaciones unidas).' },
+      { latex: 'h_{net} \\ge h_{min}', description: 'Un tramo se conserva si, ya unido, su espesor útil alcanza el espesor mínimo.' },
       { latex: '\\bar\\phi = \\frac{\\sum h_i\\,\\phi_i}{\\sum h_i} \\qquad \\bar S_w = \\frac{\\sum h_i\\,\\phi_i\\,S_{w,i}}{\\sum h_i\\,\\phi_i}', description: 'Porosidad (ponderada por espesor) y Sw (ponderada por volumen poral) sobre las muestras de pay del tramo; las intercalaciones no entran.' },
       { latex: 'kh = \\sum h_i\\,k_i \\qquad h\\phi = \\sum h_i\\,\\phi_i \\qquad h\\phi S_h = \\sum h_i\\,\\phi_i\\,(1 - S_{w,i})', description: 'Capacidad de flujo (mD·m), de almacenaje y de hidrocarburo (m) del tramo.' },
       { latex: '\\%kh_j = 100\\,\\frac{kh_j}{\\sum_m kh_m}', description: 'Parte de cada tramo en el k·h de los tramos listados; el orden es por k·h decreciente.' },
@@ -132,6 +132,6 @@ export default defineModule({
       'Asquith, G. y Krygowski, D. (2004). Basic Well Log Analysis, 2.ª ed. AAPG Methods in Exploration 16.',
     ],
     notes:
-      'Un tramo nunca cruza el límite de una zona y nunca empieza ni termina en una intercalación. Las muestras con NET_PAY sin dato cuentan como intercalación, no como pay. El espesor mínimo se aplica después de unir y sobre el pay neto, no sobre el bruto. Con espesor mínimo 0, la suma del espesor neto de los tramos de cada zona es el pay neto del sumario por zona, cualquiera sea la tolerancia; los sellos se tratan igual que en ese sumario. La unión de intercalaciones y el espesor mínimo son criterios de diseño de punzados, no definiciones de la bibliografía. Tope y base son los bordes de la celda de la primera y la última muestra de pay. Sin la curva PERM el orden es por h·φ y no hay k ni k·h. El % k·h es sobre los tramos que se listan (los descartados no cuentan).',
+      'Un tramo nunca cruza el límite de una zona y nunca empieza ni termina en una intercalación. Las muestras con NET_PAY sin dato cuentan como intercalación, no como pay. El espesor mínimo se aplica después de unir y sobre el espesor útil, no sobre el total. Con espesor mínimo 0, la suma del espesor útil de los tramos de cada zona es el espesor útil del sumario por zona, cualquiera sea la tolerancia; los sellos se tratan igual que en ese sumario. La unión de intercalaciones y el espesor mínimo son criterios de diseño de punzados, no definiciones de la bibliografía. Tope y base son los bordes de la celda de la primera y la última muestra de pay. Sin la curva PERM el orden es por h·φ y no hay k ni k·h. El % k·h es sobre los tramos que se listan (los descartados no cuentan).',
   },
 });

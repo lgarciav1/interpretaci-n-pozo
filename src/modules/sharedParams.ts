@@ -119,7 +119,7 @@ export const SHARED_PARAMS = {
   // Cutoffs (los usan el módulo de cutoffs y el barrido de sensibilidad)
   vshCutoff: param.number({
     label: 'Vsh máxima',
-    tooltip: 'Por encima de este volumen de arcilla la roca no es arena neta ni reservorio.',
+    tooltip: 'Por encima de este volumen de arcilla la roca no entra en el espesor de arena ni en el permeable.',
     default: 0.4,
     min: 0,
     max: 1,
@@ -153,7 +153,7 @@ export const SHARED_PARAMS = {
   // Corte de permeabilidad (0054): desactivado por defecto, así los proyectos anteriores dan los mismos espesores.
   permCutoffOn: param.boolean({
     label: 'Corte de permeabilidad',
-    tooltip: 'Exige además una permeabilidad mínima para que la roca sea reservorio neto (permeable). Desactivado, la permeabilidad no interviene.',
+    tooltip: 'Exige además una permeabilidad mínima para que la roca entre en el espesor permeable. Desactivado, la permeabilidad no interviene.',
     default: false,
     scope: 'zone',
     shared: true,

@@ -36,7 +36,7 @@ const PAY_GAP_WARN = 0.05;
 export default defineModule({
   id: 'zone-summary',
   name: 'Sumario por zona',
-  description: 'Espesor total, espesor de Arena, espesor permeable y espesor útil, relación neto/bruto, porosidad, saturación de agua y arcillosidad promedio por zona y en total.',
+  description: 'Espesor total, espesor de Arena, espesor permeable y espesor útil, N/G (cada espesor sobre el total), porosidad, saturación de agua y arcillosidad promedio por zona y en total.',
   category: 'summary',
   workspace: 'petrophysics',
   inputs: {
@@ -139,7 +139,7 @@ export default defineModule({
         warn(
           Number.isNaN(s.netPay)
             ? `${where}, ningún tramo de reservorio tiene Sw: el pay y el h·φ·Sh quedan sin dato.`
-            : `${where}, al ${pct} % del reservorio neto (${s.noDataPay.toFixed(1)} m) le falta Sw: el pay se calcula solo con el resto.`,
+            : `${where}, al ${pct} % del espesor permeable (${s.noDataPay.toFixed(1)} m) le falta Sw: el pay se calcula solo con el resto.`,
             { zoneId: iv.id || undefined },
         );
       }
@@ -166,7 +166,7 @@ export default defineModule({
   },
   docs: {
     summary:
-      'Sumario por zona de lo que dejan los cutoffs: espesor total, espesor de Arena (solo Vsh), espesor permeable (además φ y, si se usa, k) y espesor útil (además Sw), relación neto/bruto, porosidad y saturación de agua promedio, arcillosidad y permeabilidad del pay, capacidad de flujo y espesor equivalente de hidrocarburo.',
+      'Sumario por zona de lo que dejan los cutoffs: espesor total, espesor de Arena (solo Vsh), espesor permeable (además φ y, si se usa, k) y espesor útil (además Sw), N/G (cada espesor sobre el total), porosidad y saturación de agua promedio, arcillosidad y permeabilidad del pay, capacidad de flujo y espesor equivalente de hidrocarburo.',
     equations: [
       { latex: '\\bar\\phi = \\frac{\\sum h_i\\,\\phi_i}{\\sum h_i}', description: 'Sobre el espesor neto.' },
       { latex: '\\bar S_w = \\frac{\\sum h_i\\,\\phi_i\\,S_{w,i}}{\\sum h_i\\,\\phi_i}', description: 'Ponderada por volumen poral.' },
@@ -184,6 +184,6 @@ export default defineModule({
       'Worthington, P. F. y Cosentino, L. (2005). The role of cut-offs in integrated reservoir studies. SPE Reservoir Evaluation & Engineering 8(4).',
     ],
     notes:
-      'Los percentiles, la media geométrica y la armónica se calculan sobre las mismas muestras que cada promedio (neto de reservorio para Vsh, φ, Sw y RT; neto pay para esas y para k). La media armónica de RT es la resistividad con corriente paralela a la estratificación, la que leen las herramientas de inducción. Los nulos (sin dato; para las medias geométrica y armónica, también valores ≤ 0) no entran y se informan aparte con su espesor. Los percentiles de Sw se ponderan por volumen poral h·φ, como la media; los demás, por espesor. Los tres espesores netos están anidados: pay ≤ reservorio ≤ arena ≤ bruto. Las muestras sin Vsh o porosidad que ningún corte descarta no se pueden clasificar y se informan como «sin dato». El reservorio sin Sw cuenta en «sin dato pay»: no se cuenta como no pay; si toda la zona carece de Sw, el pay queda sin dato. El total se calcula desde las sumas de todas las zonas, no promediando promedios; las muestras fuera de toda zona no cuentan.',
+      'Los percentiles, la media geométrica y la armónica se calculan sobre las mismas muestras que cada promedio (espesor permeable para Vsh, φ, Sw y RT; espesor útil para esas y para k). La media armónica de RT es la resistividad con corriente paralela a la estratificación, la que leen las herramientas de inducción. Los nulos (sin dato; para las medias geométrica y armónica, también valores ≤ 0) no entran y se informan aparte con su espesor. Los percentiles de Sw se ponderan por volumen poral h·φ, como la media; los demás, por espesor. Los tres espesores netos están anidados: útil ≤ permeable ≤ arena ≤ total. Las muestras sin Vsh o porosidad que ningún corte descarta no se pueden clasificar y se informan como «sin dato». El reservorio sin Sw cuenta en «sin dato pay»: no se cuenta como no pay; si toda la zona carece de Sw, el pay queda sin dato. El total se calcula desde las sumas de todas las zonas, no promediando promedios; las muestras fuera de toda zona no cuentan.',
   },
 });

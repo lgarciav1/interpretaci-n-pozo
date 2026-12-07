@@ -265,7 +265,7 @@ function ZoneSummaryPanel({ module, result, interpretation }: ModulePanelProps) 
           rowProps={rowProps}
           columns={[
             zoneCol,
-            numCol('gross', 'Total', 1, 'Espesor total (bruto) de la zona.'),
+            numCol('gross', 'Total', 1, 'Espesor total de la zona.'),
             ...(hasSand ? [numCol('netSand', 'Arena', 1, 'Espesor de Arena: Vsh no mayor que el corte.')] : []),
             numCol('netRes', 'Permeable', 1, 'Espesor permeable: arena con porosidad y, si se usa, permeabilidad sobre el corte.'),
             numCol('netPay', 'Útil', 1, 'Espesor útil: permeable con Sw no mayor que el corte.'),

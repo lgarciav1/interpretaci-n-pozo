@@ -114,7 +114,7 @@ function CutoffsFilterBody(props: ModulePanelProps & { entry: NonNullable<Return
       list.push({
         id: 'noWashout',
         label: 'Sin derrumbe',
-        title: 'Exigir IND_WASHOUT = 0 en reservorio neto',
+        title: 'Exigir IND_WASHOUT = 0 en el espesor permeable',
         curve: washKey,
         op: 'eq',
         value: 0,
@@ -126,7 +126,7 @@ function CutoffsFilterBody(props: ModulePanelProps & { entry: NonNullable<Return
       list.push({
         id: 'noCoal',
         label: 'Sin carbón',
-        title: 'Exigir RHOB ≥ 2,0 g/cm³ en reservorio neto',
+        title: 'Exigir RHOB ≥ 2,0 g/cm³ en el espesor permeable',
         curve: rhobKey,
         op: 'ge',
         value: 2.0,

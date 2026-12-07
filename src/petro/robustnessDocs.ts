@@ -7,7 +7,7 @@ import type { ModuleDocs } from '../core/module';
 
 export const ROBUSTNESS_DOCS: ModuleDocs = {
   summary:
-    'Para cada conclusión de una zona (por ejemplo, «el pay neto no cae debajo de la mitad») se busca la combinación de parámetros de interpretación MÁS PLAUSIBLE que la da vuelta. Cada parámetro se mide en unidades de su incertidumbre (σ) y la distancia euclídea del punto de vuelta al valor actual es el «margen» de la conclusión: menor que 1 σ es frágil, entre 1 y 2 σ moderada y desde 2 σ robusta. La búsqueda de objetivo («quiero 30 m de pay») usa el mismo método y devuelve el cambio más plausible que lo logra. Las métricas del Sumario son escalonadas (cambian de a muestras), por lo que no hay derivadas: la búsqueda trabaja solo con el predicado exacto, bisecando a lo largo de los ejes de cada parámetro, de la dirección combinada que sale de los interceptos (con llenado por agua cuando una cota física limita), de un abanico de direcciones y de un refinamiento local por patrones desde varios arranques. El margen es una medida comparativa de fragilidad: no es un intervalo de confianza, no es una probabilidad (los σ son criterios de práctica y no se consideran correlaciones) y no reemplaza una simulación de Monte Carlo.',
+    'Para cada conclusión de una zona (por ejemplo, «el espesor útil no cae debajo de la mitad») se busca la combinación de parámetros de interpretación MÁS PLAUSIBLE que la da vuelta. Cada parámetro se mide en unidades de su incertidumbre (σ) y la distancia euclídea del punto de vuelta al valor actual es el «margen» de la conclusión: menor que 1 σ es frágil, entre 1 y 2 σ moderada y desde 2 σ robusta. La búsqueda de objetivo («quiero 30 m de pay») usa el mismo método y devuelve el cambio más plausible que lo logra. Las métricas del Sumario son escalonadas (cambian de a muestras), por lo que no hay derivadas: la búsqueda trabaja solo con el predicado exacto, bisecando a lo largo de los ejes de cada parámetro, de la dirección combinada que sale de los interceptos (con llenado por agua cuando una cota física limita), de un abanico de direcciones y de un refinamiento local por patrones desde varios arranques. El margen es una medida comparativa de fragilidad: no es un intervalo de confianza, no es una probabilidad (los σ son criterios de práctica y no se consideran correlaciones) y no reemplaza una simulación de Monte Carlo.',
   equations: [
     {
       latex: 'x_i = \\frac{\\theta_i - \\theta_i^{0}}{\\sigma_i},\\qquad \\ell_i = \\frac{\\theta_i^{\\min} - \\theta_i^{0}}{\\sigma_i} \\;\\le\\; x_i \\;\\le\\; \\frac{\\theta_i^{\\max} - \\theta_i^{0}}{\\sigma_i} = u_i',
@@ -42,7 +42,7 @@ export const ROBUSTNESS_DOCS: ModuleDocs = {
     {
       latex: 'x^{*} = \\arg\\min_{x}\\;\\lVert x \\rVert_2 \\quad\\text{sujeto a}\\quad M\\bigl(\\theta(x)\\bigr) \\ge M^{\\mathrm{obj}}\\;\\;(\\text{o } \\le \\text{ si } M^{\\mathrm{obj}} < M^{0})',
       description:
-        'Búsqueda de objetivo: M es una métrica del Sumario (pay neto, Sw, φ, h·φ·Sh…), M⁰ su valor actual y M_obj el valor pedido. El sentido de la desigualdad lo fija la comparación entre el objetivo y el valor actual. Es la misma búsqueda de norma mínima con la conclusión «M no llega al objetivo».',
+        'Búsqueda de objetivo: M es una métrica del Sumario (espesor útil, Sw, φ, h·φ·Sh…), M⁰ su valor actual y M_obj el valor pedido. El sentido de la desigualdad lo fija la comparación entre el objetivo y el valor actual. Es la misma búsqueda de norma mínima con la conclusión «M no llega al objetivo».',
     },
   ],
   references: [

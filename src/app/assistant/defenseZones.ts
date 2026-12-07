@@ -122,7 +122,7 @@ export function buildZoneDefense(context: AssistantContext, reviews = contextRev
         id: `def-zone-nopay-${zone.id}`,
         severity: res > 0 ? 'warn' : 'info',
         topic: `Pay · zona ${zone.name}`,
-        question: res > 0 ? `La zona ${zone.name} tiene ${fmt(res, 'm', 1)} de reservorio pero no pay: ¿es agua o es el cutoff de Sw?` : `¿Por qué la zona ${zone.name} no tiene reservorio neto?`,
+        question: res > 0 ? `La zona ${zone.name} tiene ${fmt(res, 'm', 1)} de espesor permeable pero no útil: ¿es agua o es el cutoff de Sw?` : `¿Por qué la zona ${zone.name} no tiene espesor permeable?`,
         summary: res > 0 ? 'Todo el reservorio supera la Sw máxima. Conviene mostrar la Sw de la zona y la sensibilidad al cutoff.' : 'Ninguna muestra pasa los cortes de Vsh y porosidad.',
         evidence: [],
         sources: [SUMMARY_SRC],

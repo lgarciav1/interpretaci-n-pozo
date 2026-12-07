@@ -19,9 +19,9 @@ import { compareCell, compareSummaries, extractSummary, type CompareCell, type S
 export type SampleClass = 'pay' | 'res' | 'non' | 'nodata';
 
 export const CLASS_LABEL: Readonly<Record<SampleClass, string>> = {
-  pay: 'pay',
-  res: 'reservorio sin pay',
-  non: 'no reservorio',
+  pay: 'útil',
+  res: 'permeable sin útil',
+  non: 'no permeable',
   nodata: 'sin dato',
 };
 
@@ -246,7 +246,7 @@ export function scenarioImpact(opts: {
   }
   const total = rows.find((r) => r.total) ?? null;
   const metricIds = new Set(comparison?.metrics.map((m) => m.id) ?? []);
-  const missing = sumA.missing ?? sumB.missing ?? (!flagsA || !flagsB ? 'Faltan las banderas de reservorio y pay en alguna de las dos corridas.' : null);
+  const missing = sumA.missing ?? sumB.missing ?? (!flagsA || !flagsB ? 'Faltan las banderas de espesor permeable y útil en alguna de las dos corridas.' : null);
   return {
     zones: rows.filter((r) => !r.total),
     total,

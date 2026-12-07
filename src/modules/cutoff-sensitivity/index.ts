@@ -35,7 +35,7 @@ const exactGrid = (c: number): SweepGrid => ({ min: c, max: c + 1, steps: 2 });
 export default defineModule({
   id: 'cutoff-sensitivity',
   name: 'Sensibilidad a los cutoffs',
-  description: 'Cuánto cambian el espesor neto pay y el volumen in situ al mover cada cutoff, con los otros dos fijos.',
+  description: 'Cuánto cambian el espesor útil y el volumen in situ al mover cada cutoff, con los otros dos fijos.',
   category: 'cutoffs',
   workspace: 'petrophysics',
   inputs: {

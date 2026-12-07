@@ -319,7 +319,7 @@ export function DistributionPanel({ ctx, wellName, config, onChange, series, onG
     : passBase === filter
     ? `${weightText[0]!.toUpperCase()}${weightText.slice(1)} filtrado que pasa el cutoff de la zona`
     : passBase === 'netRes'
-    ? `${weightText[0]!.toUpperCase()}${weightText.slice(1)} del reservorio neto que pasa el cutoff (el filtro ya lo aplica)`
+    ? `${weightText[0]!.toUpperCase()}${weightText.slice(1)} del espesor permeable que pasa el cutoff (el filtro ya lo aplica)`
     : `${weightText[0]!.toUpperCase()}${weightText.slice(1)} de toda la zona que pasa el cutoff (el filtro ya lo aplica)`;
   const rowCuts = useMemo<(RowCut | null)[]>(() => {
     const base = { ...settings, filter: passBase };
@@ -662,7 +662,7 @@ export function DistributionPanel({ ctx, wellName, config, onChange, series, onG
                   {globalCut.inactive
                     ? 'El corte de permeabilidad está desactivado: arrastrar su manija lo activa y recalcula el reservorio y el pay.'
                     : 'Es el cutoff del módulo de cutoffs. La manija del eje mueve el global; la marca de cada zona, el de esa zona. Recalcula reservorio, pay y sumario.'}{' '}
-                  {`El % que pasa es del ${weightText} ${passBase === filter ? 'filtrado' : passBase === 'netRes' ? 'del reservorio neto (el filtro ya aplica este cutoff)' : 'de toda la zona (el filtro ya aplica este cutoff)'}.`}
+                  {`El % que pasa es del ${weightText} ${passBase === filter ? 'filtrado' : passBase === 'netRes' ? 'del espesor permeable (el filtro ya aplica este cutoff)' : 'de toda la zona (el filtro ya aplica este cutoff)'}.`}
                 </p>
               </>
             ) : freeStored !== undefined ? (

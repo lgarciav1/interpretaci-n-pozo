@@ -58,7 +58,7 @@ export const CROSS_CHECK_META: Readonly<Record<CrossCheckId, { title: string; sh
   'bound-water': {
     title: 'Agua ligada: Archie vs. RMN vs. SCAL',
     shortTitle: 'Agua ligada',
-    subtitle: 'Medianas de BVW, BVI RMN y φe·Swi en reservorio neto',
+    subtitle: 'Medianas de BVW, BVI RMN y φe·Swi en el espesor permeable',
   },
   porosity: {
     title: 'Porosidad: Perfil vs. RMN vs. Corona',
@@ -595,7 +595,7 @@ function evalBoundWater(
       zoneName: zone.name,
       status: 'unsupported',
       headline: 'Sin res.',
-      detail: 'No hay muestras de reservorio neto en la zona para comparar agua ligada.',
+      detail: 'No hay muestras de espesor permeable en la zona para comparar agua ligada.',
       focusRange: paddedRange(zone.top, zone.base),
       action,
       metrics: { bvwMed: null, bviNmrMed: null, bviScalMed: null, nmrOverScal: null, nBvw: 0, nNmr: 0, nScal: 0 },
@@ -699,7 +699,7 @@ function evalBoundWater(
           ? `${fmt(bvwMed, 2)} / ${fmt(bviNmrMed, 2)}`
           : `${fmt(bviNmrMed, 2)} / ${fmt(bviScalMed, 2)}`;
 
-  const scopeNote = netRes ? 'Medianas en reservorio neto' : 'Medianas en la zona (sin bandera NET_RES)';
+  const scopeNote = netRes ? 'Medianas en el espesor permeable' : 'Medianas en la zona (sin bandera NET_RES)';
   const detail = `${scopeNote}: ${parts.join(' · ')} v/v. ${notes.length ? notes.join(' ') : 'Estimaciones de agua ligada coherentes entre sí.'}`;
 
   return {
@@ -1315,7 +1315,7 @@ function evalUraniumGr(
     status = 'warn';
   }
 
-  const scope = useRes ? 'en reservorio neto' : 'en toda la zona';
+  const scope = useRes ? 'en el espesor permeable' : 'en toda la zona';
   const cgrNote = usesCgr
     ? 'IGR ya usa CGR (efecto de uranio mitigado en Vsh).'
     : status === 'ok'
