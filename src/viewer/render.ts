@@ -57,6 +57,8 @@ export interface FrameInput {
    * en pantalla. Ausente = 1 (las figuras exportadas no lo pasan: salen iguales con cualquier tamaño).
    */
   uiScale?: number;
+  /** Franja horizontal visible del canvas (ver `OverlayFrame.visibleX`). Ausente = todo el ancho. */
+  visibleX?: { left: number; right: number };
   /**
    * Cortina antes/después (docs/decisiones/0026): a la izquierda de `x` (px CSS) cada pista se dibuja con su versión
    * de `before` (alineada con `tracks`; null = sin versión «antes», queda el fondo); a la derecha, con `tracks`. Es un
@@ -643,6 +645,7 @@ export class ViewerRenderer {
       active: f.active ?? null,
       uiScale: f.uiScale ?? 1,
       ...(f.look ? { look: f.look.id } : {}),
+      ...(f.visibleX ? { visibleX: f.visibleX } : {}),
     };
     const runOverlays = (layer: 'under' | 'over') => {
       for (const o of [...f.overlays].filter((o) => o.layer === layer).sort((a, b) => (a.order ?? 0) - (b.order ?? 0))) {

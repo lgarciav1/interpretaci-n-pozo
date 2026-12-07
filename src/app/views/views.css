@@ -219,6 +219,27 @@
 .defense-zone-kpi__name {
   white-space: nowrap;
 }
+/* Chip «Margen 1,4 σ» (docs/decisiones/0104): la franja no recibe punteros, el chip sí. */
+.defense-zone-kpi__margin {
+  margin-left: auto;
+  padding: 0 var(--space-1-5);
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  font: inherit;
+  font-size: calc(10px * var(--ui-scale));
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.defense-zone-kpi__margin--fragile { background: var(--color-error-soft); color: var(--color-error-text); border-color: var(--color-error-border); }
+.defense-zone-kpi__margin--moderate { background: var(--color-warn-soft); color: var(--color-warn-text); border-color: var(--color-warn-border); }
+.defense-zone-kpi__margin--robust { background: var(--color-ok-soft); color: var(--color-ok-text); border-color: var(--color-ok-border); }
+.defense-zone-kpi__margin--none { background: var(--color-surface-subtle); color: var(--color-text-muted); border-color: var(--color-border); }
+.defense-zone-kpi__margin.is-stale { opacity: 0.6; border-style: dashed; }
+.defense-zone-kpi__margin:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 1px; }
 .defense-zone-kpi__metrics {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, auto));

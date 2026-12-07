@@ -582,11 +582,85 @@ export interface MdtZonesReport {
   hasCompartmentAlert: boolean;
 }
 
-interface MdtPointSample {
+/** Prueba incluida de un conjunto MDT: profundidad corregida (m) y presión (psi) válidas. */
+export interface MdtPointSample {
   id: string;
+  /** Índice de la prueba en el conjunto (`set.pointIds[index]`). */
+  index: number;
   z: number;
   pPsi: number;
   originZone: string | null;
+}
+
+/**
+ * Pruebas INCLUIDAS de un conjunto (decisión del usuario o regla de calidad), con profundidad corregida y presión en
+ * psi finitas, en el orden del conjunto. `originZoneColumn` es la columna de texto con la zona de origen (o null). Puro.
+ */
+export function includedPressureSamples(set: PointSet, decisions: PointSetDecisions | undefined, originZoneColumn = 'zone'): MdtPointSample[] {
+  const originCol = pointTexts(set, originZoneColumn);
+  const p = pointNumbers(set, 'pressure');
+  const samples: MdtPointSample[] = [];
+  if (!p) return samples;
+  const st = pointStatuses(set, decisions);
+  const z = shiftedDepth(set, decisions);
+  for (let i = 0; i < p.length; i++) {
+    if (!st[i]!.included) continue;
+    const zi = z[i]!;
+    const pi = pressureInPsi(set, p[i]!);
+    if (!Number.isFinite(zi) || !Number.isFinite(pi)) continue;
+    samples.push({ id: set.pointIds[i]!, index: i, z: zi, pPsi: pi, originZone: originCol?.[i]?.trim() || null });
+  }
+  return samples;
+}
+
+/** Grupo de pruebas por zona (la clave es estable: `interpreted:<id>`, `origin:<nombre>`, `unassigned` o `all`). */
+export interface MdtSampleGroup {
+  key: string;
+  name: string;
+  source: 'interpreted' | 'origin' | 'all';
+  /** Tope y base de la zona interpretada (solo `interpreted`). */
+  bounds?: { top: number; base: number };
+  samples: MdtPointSample[];
+}
+
+/**
+ * Agrupa pruebas por zona interpretada (tope ≤ z ≤ base, «Fuera de zonas» para el resto); sin zonas que contengan
+ * pruebas, por la zona de origen de la tabla; sin ninguna de las dos, un único grupo `all`. Sin pruebas, lista vacía.
+ */
+export function groupSamplesByZone(
+  samples: readonly MdtPointSample[],
+  zones: readonly { id: string; name: string; top: number; base: number }[],
+): MdtSampleGroup[] {
+  const out: MdtSampleGroup[] = [];
+  if (samples.length === 0) return out;
+  if (zones.length > 0) {
+    const matched = new Set<MdtPointSample>();
+    const sortedZones = [...zones].sort((a, b) => a.top - b.top);
+    for (const zDef of sortedZones) {
+      const group = samples.filter((s) => s.z >= zDef.top && s.z <= zDef.base);
+      if (group.length === 0) continue;
+      for (const s of group) matched.add(s);
+      out.push({ key: `interpreted:${zDef.id}`, name: zDef.name, source: 'interpreted', bounds: { top: zDef.top, base: zDef.base }, samples: group });
+    }
+    const rest = samples.filter((s) => !matched.has(s));
+    if (out.length > 0 && rest.length > 0) out.push({ key: 'unassigned', name: 'Fuera de zonas', source: 'all', samples: rest });
+  }
+  if (out.length === 0) {
+    const byOrigin = new Map<string, MdtPointSample[]>();
+    for (const s of samples) {
+      if (!s.originZone) continue;
+      const list = byOrigin.get(s.originZone) ?? [];
+      list.push(s);
+      byOrigin.set(s.originZone, list);
+    }
+    if (byOrigin.size > 0) {
+      const entries = [...byOrigin.entries()].sort((a, b) => Math.min(...a[1].map((s) => s.z)) - Math.min(...b[1].map((s) => s.z)));
+      for (const [zName, group] of entries) out.push({ key: `origin:${zName}`, name: zName, source: 'origin', samples: group });
+    } else {
+      out.push({ key: 'all', name: 'Conjunto', source: 'all', samples: [...samples] });
+    }
+  }
+  return out;
 }
 
 const FT_M = 0.3048;
@@ -686,20 +760,7 @@ export function summarizeMdtZones(
   opts: { rhoRef?: number; originZoneColumn?: string } = {},
 ): MdtZonesReport {
   const rhoRef = opts.rhoRef ?? HYDROSTATIC_NORMAL_DENSITY;
-  const originCol = pointTexts(set, opts.originZoneColumn ?? 'zone');
-  const p = pointNumbers(set, 'pressure');
-  const samples: MdtPointSample[] = [];
-  if (p) {
-    const st = pointStatuses(set, decisions);
-    const z = shiftedDepth(set, decisions);
-    for (let i = 0; i < p.length; i++) {
-      if (!st[i]!.included) continue;
-      const zi = z[i]!;
-      const pi = pressureInPsi(set, p[i]!);
-      if (!Number.isFinite(zi) || !Number.isFinite(pi)) continue;
-      samples.push({ id: set.pointIds[i]!, z: zi, pPsi: pi, originZone: originCol?.[i]?.trim() || null });
-    }
-  }
+  const samples = includedPressureSamples(set, decisions, opts.originZoneColumn);
 
   const allSummary = summarizeSampleGroup('all', 'Conjunto', 'all', samples, rhoRef);
   const overall = {
@@ -713,40 +774,9 @@ export function summarizeMdtZones(
     overpressured: Number.isFinite(allSummary.emwMeanGCm3) && allSummary.emwMeanGCm3 > 1.2,
   };
 
-  const out: MdtZoneSummary[] = [];
-  if (samples.length > 0) {
-    if (zones.length > 0) {
-      const matched = new Set<MdtPointSample>();
-      const sortedZones = [...zones].sort((a, b) => a.top - b.top);
-      for (const zDef of sortedZones) {
-        const group = samples.filter((s) => s.z >= zDef.top && s.z <= zDef.base);
-        if (group.length === 0) continue;
-        for (const s of group) matched.add(s);
-        out.push(summarizeSampleGroup(`interpreted:${zDef.id}`, zDef.name, 'interpreted', group, rhoRef, { top: zDef.top, base: zDef.base }));
-      }
-      const rest = samples.filter((s) => !matched.has(s));
-      if (out.length > 0 && rest.length > 0) {
-        out.push(summarizeSampleGroup('unassigned', 'Fuera de zonas', 'all', rest, rhoRef));
-      }
-    }
-    if (out.length === 0) {
-      const byOrigin = new Map<string, MdtPointSample[]>();
-      for (const s of samples) {
-        if (!s.originZone) continue;
-        const list = byOrigin.get(s.originZone) ?? [];
-        list.push(s);
-        byOrigin.set(s.originZone, list);
-      }
-      if (byOrigin.size > 0) {
-        const entries = [...byOrigin.entries()].sort((a, b) => Math.min(...a[1].map((s) => s.z)) - Math.min(...b[1].map((s) => s.z)));
-        for (const [zName, group] of entries) {
-          out.push(summarizeSampleGroup(`origin:${zName}`, zName, 'origin', group, rhoRef));
-        }
-      } else {
-        out.push(allSummary);
-      }
-    }
-  }
+  const out = groupSamplesByZone(samples, zones).map((g) =>
+    g.key === 'all' ? allSummary : summarizeSampleGroup(g.key, g.name, g.source, g.samples, rhoRef, g.bounds),
+  );
 
   return { overall, zones: out, hasCompartmentAlert: out.some((z) => z.compartmentAlert) };
 }

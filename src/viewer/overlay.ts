@@ -135,6 +135,12 @@ export interface OverlayFrame {
    */
   uiScale?: number;
   /**
+   * Franja horizontal del canvas que se ve (px CSS, mismas coordenadas que `OverlayTrack.x`) cuando el visor es más
+   * angosto que sus pistas y se desplaza en horizontal: lo que queda fuera está tapado o desplazado. Sirve para que un
+   * rótulo no quede cortado en el borde visible. Ausente = todo el ancho (figuras exportadas y tests).
+   */
+  visibleX?: { left: number; right: number };
+  /**
    * Estilo del visor (docs/decisiones/0067): 'classic' (perfil clásico, el de fábrica) o 'modern'. Una superposición
    * puede adaptar su dibujo (las zonas son líneas en el clásico y bandas en el moderno). Ausente = 'modern' (tests y
    * figuras de antes); la app y las figuras actuales lo pasan siempre.
