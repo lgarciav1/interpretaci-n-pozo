@@ -284,7 +284,7 @@ export function describeZoneImpact(z: ZoneImpact, opts: { hasOil: boolean; hasGa
     const t = cellText(cell, unit, digits, pct);
     if (t) parts.push(`${label} ${t}`);
   };
-  push('neto pay', z.netPay, ' m', 1, true);
+  push('espesor útil', z.netPay, ' m', 1, true);
   push('Sw media del pay', z.swPay, '', 3);
   push('Sw media de la zona', z.swZone, '', 3);
   if (opts.hasOil) push('petróleo in situ', z.ooip, ' MMbbl', 2, true);

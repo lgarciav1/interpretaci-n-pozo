@@ -51,8 +51,8 @@ function cutoffsAtZone(context: AssistantContext, zoneId: string | null) {
 
 const STAGE_SHORT: Readonly<Record<CutoffFilterStage, string>> = {
   sand: 'Arena',
-  res: 'Reservorio',
-  pay: 'Pay',
+  res: 'Permeable',
+  pay: 'Útil',
 };
 
 interface CheckRow {

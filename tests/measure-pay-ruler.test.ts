@@ -373,13 +373,13 @@ describe('G01 — Ficha TSV, notas en el intervalo y superposición en canvas', 
     // Sin curvas calculadas: solo geometría (tope, base, espesor).
     const plainTsv = measurementSheetText(m, null);
     expect(plainTsv.split('\n')).toHaveLength(3);
-    expect(plainTsv).not.toContain('Pay');
+    expect(plainTsv).not.toContain('Útil');
 
     // Nota prellenada y acotada al rango del pozo (incluso si el arrastre se pasó de los extremos).
     const noteText = measurementNoteText(m, summary);
     expect(noteText.length).toBeGreaterThan(0);
     expect(noteText.length).toBeLessThanOrEqual(NOTE_MAX_LENGTH);
-    expect(noteText).toContain('Pay');
+    expect(noteText).toContain('Útil');
 
     const overflow = measureInterval(tp.well.depth.values[0]! - 5, tp.well.depth.values[tp.well.depth.values.length - 1]! + 5);
     const clamped = clampMeasurementForNote(overflow, tp.well.depth.values)!;
@@ -453,15 +453,15 @@ describe('G01 — Ficha TSV, notas en el intervalo y superposición en canvas', 
     // Dibujo en tema claro y oscuro con tarjeta completa.
     tool.overlay.draw(light.frame);
     expect(light.canvas.texts).toContain(measureLabel(tool.measurement!));
-    expect(light.canvas.texts).toContain('Res.');
-    expect(light.canvas.texts).toContain('Pay');
-    expect(light.canvas.texts).toContain('φe (res.)');
-    expect(light.canvas.texts).toContain('Sw (pay)');
+    expect(light.canvas.texts).toContain('Permeable');
+    expect(light.canvas.texts).toContain('Útil');
+    expect(light.canvas.texts).toContain('φe (perm.)');
+    expect(light.canvas.texts).toContain('Sw (útil)');
     expect(light.canvas.texts).toContain('h·φ·Sh');
 
     const dark = mkFrame('dark');
     tool.overlay.draw(dark.frame);
-    expect(dark.canvas.texts).toContain('Pay');
+    expect(dark.canvas.texts).toContain('Útil');
 
     // En diseño clásico (Correlación | Prof. | Resistividad), la tarjeta ancla a la derecha de Prof. sin cruzarla.
     const classicCanvas = fakeCanvas();

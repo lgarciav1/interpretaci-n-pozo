@@ -129,7 +129,7 @@ function PayIntervalsPanel({ module, interpretation, result }: ModulePanelProps)
     },
     {
       key: 'net',
-      header: 'Neto',
+      header: 'Útil',
       align: 'num',
       title: anyGaps ? 'Espesor útil (m); debajo, el total con las intercalaciones unidas' : 'Espesor útil (m)',
       render: (r) => (
