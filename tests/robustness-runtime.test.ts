@@ -1,7 +1,7 @@
 /**
  * «¿Qué tendría que pasar?» (docs/decisiones/0104): runtime contra el pozo real del TP, sin worker (en el mismo hilo).
  */
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import csvText from '../datos/pozo_tp_perfiles.csv?raw';
 import { computeOnce, toEngineWell, type EngineRunResult } from '../src/core/engine/engine';
 import type { Interpretation } from '../src/core/interpretation';
@@ -10,7 +10,7 @@ import { scenarioChangesOf } from '../src/core/robustness/changes';
 import { conclusionHolds, defaultConclusions, targetRequest } from '../src/core/robustness/conclusions';
 import { robustnessInputs } from '../src/core/robustness/inputs';
 import { METRIC_INDEX, metricsFromRow, summaryRowFor, summaryTable, zoneMetrics } from '../src/core/robustness/metrics';
-import { applyDimValues, RobustnessSession, runRobustnessJob } from '../src/core/robustness/run';
+import { applyDimValues, INCOMPLETE_LIMIT, RobustnessSession, runRobustnessJob } from '../src/core/robustness/run';
 import type { RobustnessCatalog, RobustnessJob, RobustnessSearch } from '../src/core/robustness/types';
 import { applyScenarioChanges } from '../src/core/state/scenarios';
 import { addWell, createProject, type Project } from '../src/core/state/project';
@@ -51,7 +51,7 @@ beforeAll(async () => {
 describe('catálogo', () => {
   it('la zona D incluye Archie, GR, cutoffs y Rw, y nada de módulos inactivos', () => {
     const keys = catalogD.dims.map((d) => d.key);
-    for (const k of ['a', 'm', 'n', 'grClean', 'grShale', 'vshCutoff', 'phiCutoff', 'swCutoff', 'rw-manual.rwRef']) expect(keys).toContain(k);
+    for (const k of ['m', 'n', 'grClean', 'grShale', 'vshCutoff', 'phiCutoff', 'swCutoff', 'rw-manual.rwRef']) expect(keys).toContain(k);
     const active = new Set(summaryAncestors(full.nodes));
     expect(active.has('sw-archie')).toBe(true);
     for (const id of ['sw-simandoux', 'sw-indonesia', 'perm-coates', 'rw-sp']) expect(active.has(id)).toBe(false);
@@ -70,6 +70,8 @@ describe('catálogo', () => {
     const tSurface = catalogD.dims.find((d) => d.key === 'temp-gradient.tSurface');
     if (tSurface) expect(tSurface.scope).toBe('global');
     expect(catalogD.excluded.some((e) => e.reason === 'not-numeric' && e.key === 'permCutoffOn')).toBe(true);
+    // `a` es de Archie (activo) pero sin prior a propósito (colineal con m): se lista como excluido, no desaparece.
+    expect(catalogD.excluded.find((e) => e.key === 'a')?.reason).toBe('no-prior');
   });
 
   it('aplica por zona en la zona y globales en el pozo', () => {
@@ -206,5 +208,135 @@ describe('cancelación', () => {
     const other = applyScenarioChanges(interp, [{ kind: 'param', key: 'm', zoneId: zoneD.id, value: 2.2 }], registry);
     const job: RobustnessJob = { id: 'y', zoneId: zoneD.id, dims: catalogD.dims, task: { kind: 'conclusions', conclusions: [] } };
     expect(() => runRobustnessJob(session, other, job, search)).toThrow(/catálogo/);
+  });
+});
+
+describe('fallas del motor', () => {
+  const freshSession = () => RobustnessSession.fromWell(registry, toEngineWell(project.wells[0]!.well));
+  const payFloor = () => defaultConclusions(zoneD, zoneMetrics(full.outputs, zoneD)!).filter((c) => c.kind === 'pay-floor');
+
+  it('si el motor no da el Sumario en la base, el trabajo falla explícitamente (nunca «robusta»)', () => {
+    const s = freshSession();
+    const run = s.run.bind(s);
+    vi.spyOn(s, 'run').mockImplementation((i) => ({ ...run(i), outputs: [] }));
+    const job: RobustnessJob = { id: 'f', zoneId: zoneD.id, dims: catalogD.dims, task: { kind: 'conclusions', conclusions: payFloor() } };
+    expect(() => runRobustnessJob(s, interp, job, search)).toThrow(/no pudo calcular el Sumario/);
+  });
+
+  it('si la base no coincide con la que vio la interfaz, el trabajo falla', () => {
+    const [c] = payFloor();
+    const job: RobustnessJob = { id: 'g', zoneId: zoneD.id, dims: catalogD.dims, task: { kind: 'conclusions', conclusions: [{ ...c!, baseValue: c!.baseValue + 1 }] } };
+    expect(() => runRobustnessJob(session, interp, job, search)).toThrow(/no coincide con el Sumario/);
+  });
+
+  it('con muchas evaluaciones fallidas no se declara «robusta» y se avisa', () => {
+    const s = freshSession();
+    const run = s.run.bind(s);
+    // Falla toda combinación que toque m en la zona D.
+    vi.spyOn(s, 'run').mockImplementation((i) => {
+      if (i.params.zones[zoneD.id]?.m !== undefined) throw new Error('falla simulada');
+      return run(i);
+    });
+    const m = catalogD.dims.find((d) => d.key === 'm')!;
+    // Buscador de prueba: recorre m y declara «robust» (lo que haría una búsqueda que solo ve NaN).
+    const blind: RobustnessSearch = {
+      ...search,
+      flipSearch: (evaluate, dims) => {
+        for (let k = 1; k <= 20; k++) evaluate([dims[0]!.base + 0.1 * k * dims[0]!.sigma]);
+        return { status: 'robust', radius: Infinity, x: [0], values: [dims[0]!.base], metrics: null, contributions: [], evaluations: 20 };
+      },
+    };
+    const res = runRobustnessJob(s, interp, { id: 'h', zoneId: zoneD.id, dims: [m], task: { kind: 'conclusions', conclusions: payFloor() }, options: { screen: false } }, blind);
+    const o = res.outcomes[0]!;
+    expect(o.incompleteEvaluations).toBe(20);
+    expect(o.incomplete).toBe(true);
+    expect(o.robustness).toBeNull();
+    expect(o.warning).toMatch(/margen puede ser menor/);
+  });
+
+  it('una sola falla dentro del margen informado deja el margen sin comprobar (aunque sea menos del 5 %)', () => {
+    const s = freshSession();
+    const run = s.run.bind(s);
+    const m = catalogD.dims.find((d) => d.key === 'm')!;
+    const failAt = m.base + 0.5 * m.sigma;
+    vi.spyOn(s, 'run').mockImplementation((i) => {
+      if (i.params.zones[zoneD.id]?.m === failAt) throw new Error('falla simulada');
+      return run(i);
+    });
+    // Buscador de prueba: 100 evaluaciones lejos, una sola a 0,5 σ que falla, y «vuelta» declarada a 1,5 σ.
+    const fake = (radius: number): RobustnessSearch => ({
+      ...search,
+      flipSearch: (evaluate, dims) => {
+        evaluate([failAt]);
+        for (let k = 0; k < 99; k++) evaluate([dims[0]!.base - (2 + 0.01 * k) * dims[0]!.sigma]);
+        return { status: 'flipped', radius, x: [radius], values: [dims[0]!.base + radius * dims[0]!.sigma], metrics: null, contributions: [], evaluations: 100 };
+      },
+    });
+    const job: RobustnessJob = { id: 'near', zoneId: zoneD.id, dims: [m], task: { kind: 'conclusions', conclusions: payFloor() }, options: { screen: false } };
+    const inside = runRobustnessJob(s, interp, job, fake(1.5)).outcomes[0]!;
+    expect(inside.incompleteEvaluations).toBe(1);
+    expect(inside.incomplete).toBe(true);
+    expect(inside.robustness).toBeNull();
+    expect(inside.warning).toMatch(/A 0,5 σ el motor no dio dato/);
+    // Si la falla queda fuera del margen (vuelta a 0,4 σ), el resultado se sostiene.
+    const outside = runRobustnessJob(s, interp, { ...job, id: 'far' }, fake(0.4)).outcomes[0]!;
+    expect(outside.incomplete).toBeUndefined();
+    expect(outside.robustness).toBe('fragile');
+  });
+
+  it('un punto con grClean ≥ grShale no es una interpretación posible: el buscador ve las métricas base', () => {
+    const gc = catalogD.dims.find((d) => d.key === 'grClean')!;
+    const gs = catalogD.dims.find((d) => d.key === 'grShale')!;
+    const seen: number[][] = [];
+    const probe: RobustnessSearch = {
+      ...search,
+      flipSearch: (evaluate, dims) => {
+        seen.push(evaluate([gs.base + 1, gs.base])); // cruzadas
+        seen.push(evaluate([dims[0]!.base + dims[0]!.sigma, dims[1]!.base])); // válida
+        return { status: 'robust', radius: Infinity, x: [0, 0], values: [dims[0]!.base, dims[1]!.base], metrics: null, contributions: [], evaluations: 2 };
+      },
+    };
+    const res = runRobustnessJob(session, interp, { id: 'ord', zoneId: zoneD.id, dims: [gc, gs], task: { kind: 'conclusions', conclusions: payFloor() }, options: { screen: false } }, probe);
+    expect(seen[0]).toEqual(res.base);
+    expect(seen[1]).not.toEqual(res.base);
+    expect(res.outcomes[0]!.incompleteEvaluations).toBe(0);
+  });
+
+  it('con una región que falla, el buscador real cuenta las fallas y lo que encuentra sigue siendo una vuelta real', () => {
+    const s = freshSession();
+    const run = s.run.bind(s);
+    vi.spyOn(s, 'run').mockImplementation((i) => {
+      const z = i.params.zones[zoneD.id];
+      if ((z?.m !== undefined && (z.m as number) > 2) || (z?.n !== undefined && (z.n as number) > 2)) throw new Error('falla simulada');
+      return run(i);
+    });
+    const res = runRobustnessJob(s, interp, { id: 'r', zoneId: zoneD.id, dims: catalogD.dims, task: { kind: 'conclusions', conclusions: payFloor() } }, search);
+    const o = res.outcomes[0]!;
+    expect(o.incompleteEvaluations).toBeGreaterThan(0);
+    const ratio = o.incompleteEvaluations! / o.result.evaluations;
+    if (ratio > INCOMPLETE_LIMIT) expect(o.incomplete).toBe(true);
+    if (o.incomplete) expect(o.robustness === null || o.robustness === 'fragile').toBe(true);
+    if (o.result.status === 'flipped') {
+      const after = fullMetrics(applyScenarioChanges(interp, scenarioChangesOf(o.moves), registry), zoneD);
+      expect(conclusionHolds(o.conclusion!, after)).toBe(false);
+    }
+    console.log(`[robustez TP, región que falla] ${o.result.status} r=${o.result.radius.toFixed(2)}σ, incompletas ${o.incompleteEvaluations}/${o.result.evaluations}, clase ${o.robustness}`);
+  }, 120_000);
+});
+
+describe('catálogo: parámetros que no llegan a las métricas', () => {
+  it('un módulo que solo alimenta la k del Sumario queda excluido con motivo no-metric', () => {
+    // Nodo sintético: un módulo de k que solo entra al Sumario por la entrada opcional `k`.
+    const nodes = full.nodes.map((n) =>
+      n.moduleId === 'zone-summary' ? { ...n, inputs: { ...n.inputs, k: { kind: 'module' as const, moduleId: 'perm-coates' } } } : n,
+    );
+    const coates = { moduleId: 'perm-coates', reason: 'chain' as const, status: 'ok' as const, computed: true, ms: 0, inputs: {}, params: { global: {}, byZone: {} } };
+    const cat = robustnessCatalog(registry, interp, { nodes: [...nodes, coates] }, zoneD.id, priorFor);
+    const coatesKeys = Object.entries(registry.get('perm-coates')!.params).map(([k, spec]) => (spec.shared ? k : `perm-coates.${k}`));
+    expect(coatesKeys.length).toBeGreaterThan(0);
+    for (const k of coatesKeys) expect(cat.excluded.find((e) => e.key === k)?.reason).toBe('no-metric');
+    expect(cat.dims.some((d) => coatesKeys.includes(d.key))).toBe(false);
+    // Los de la cadena real siguen entrando.
+    expect(cat.dims.map((d) => d.key)).toContain('m');
   });
 });

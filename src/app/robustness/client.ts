@@ -45,6 +45,14 @@ export type RobustnessJobState =
 
 const IDLE: RobustnessJobState = { status: 'idle' };
 
+/**
+ * Espera a que el worker confirme una cancelación antes de reemplazarlo (ms). Una conclusión tarda 0,2–0,6 s en el TP
+ * y la cancelación se atiende al terminarla: con 1,5 s casi siempre se confirma sin pagar el reinicio del worker.
+ */
+export const DEFAULT_CANCEL_GRACE_MS = 1500;
+
+const KNOWN_REPLIES = new Set<FromRobustness['type']>(['started', 'progress', 'partial', 'done', 'cancelled', 'error']);
+
 export interface RobustnessClientOptions {
   cancelGraceMs?: number;
 }
@@ -65,7 +73,7 @@ export class RobustnessClient {
     private readonly registry: Registry,
     opts: RobustnessClientOptions = {},
   ) {
-    this.grace = opts.cancelGraceMs ?? 300;
+    this.grace = opts.cancelGraceMs ?? DEFAULT_CANCEL_GRACE_MS;
   }
 
   getState = (): RobustnessJobState => this.state;
@@ -96,15 +104,17 @@ export class RobustnessClient {
     return jobId;
   }
 
-  /** Cancela el trabajo en curso (si lo hay). El estado pasa a `cancelled` en el acto. */
-  cancel(): void {
+  /**
+   * Cancela el trabajo en curso (si lo hay). Con `jobId`, solo si el trabajo en curso es ese (un panel no cancela el de
+   * otro). El estado pasa a `cancelled` en el acto.
+   */
+  cancel(jobId?: string): void {
     const s = this.state;
-    if (s.status !== 'running') return;
+    if (s.status !== 'running' || (jobId !== undefined && s.jobId !== jobId)) return;
     this.pending = null;
     this.set({ ...s, status: 'cancelled' });
     if (!this.worker) return;
-    this.post({ type: 'cancel', jobId: s.jobId });
-    this.unacked.set(s.jobId, setTimeout(() => this.replaceWorker(), this.grace));
+    if (this.post({ type: 'cancel', jobId: s.jobId })) this.unacked.set(s.jobId, setTimeout(() => this.replaceWorker(), this.grace));
   }
 
   /** Libera el worker (al desmontar la aplicación o en los tests). */
@@ -118,14 +128,29 @@ export class RobustnessClient {
     return { status: 'running', jobId, wellId, spec, context, base: null, screen: null, activeKeys: null, progress: null, outcomes: [], result: null, error: null };
   }
 
-  private post(message: ToRobustness): void {
-    if (!this.worker) {
-      const w = this.createWorker();
-      w.onmessage = (ev) => this.onMessage(ev.data as FromRobustness);
-      w.onerror = () => this.onWorkerError();
-      this.worker = w;
+  /** Envía al worker (creándolo si hace falta). Si falla, el trabajo en curso pasa a error y devuelve false. */
+  private post(message: ToRobustness): boolean {
+    try {
+      if (!this.worker) {
+        const w = this.createWorker();
+        w.onmessage = (ev) => this.onMessage(ev.data);
+        w.onerror = () => this.onWorkerError();
+        this.worker = w;
+      }
+      this.worker.postMessage(message);
+      return true;
+    } catch (error) {
+      this.killWorker();
+      this.fail(`No se pudo iniciar el análisis: ${error instanceof Error ? error.message : String(error)}`);
+      return false;
     }
-    this.worker.postMessage(message);
+  }
+
+  /** El trabajo en curso pasa a error (no queda colgado en «running»). */
+  private fail(message: string): void {
+    this.pending = null;
+    const s = this.state;
+    if (s.status === 'running') this.set({ ...s, status: 'error', error: message });
   }
 
   private killWorker(): void {
@@ -147,12 +172,18 @@ export class RobustnessClient {
 
   private onWorkerError(): void {
     this.killWorker();
-    this.pending = null;
-    const s = this.state;
-    if (s.status === 'running') this.set({ ...s, status: 'error', error: 'El análisis se detuvo por un error del worker.' });
+    this.fail('El análisis se detuvo por un error del worker.');
   }
 
-  private onMessage(msg: FromRobustness): void {
+  private onMessage(data: unknown): void {
+    const raw = data as { type?: unknown; jobId?: unknown } | null;
+    if (!raw || typeof raw.jobId !== 'string' || !KNOWN_REPLIES.has(raw.type as FromRobustness['type'])) {
+      // P. ej. un `resync` del motor: el worker no sirve este protocolo (nombre de worker que no coincide).
+      this.killWorker();
+      this.fail('El worker del análisis respondió con un mensaje inesperado.');
+      return;
+    }
+    const msg = data as FromRobustness;
     if (msg.type === 'cancelled' || msg.type === 'done' || msg.type === 'error') {
       const t = this.unacked.get(msg.jobId);
       if (t !== undefined) {

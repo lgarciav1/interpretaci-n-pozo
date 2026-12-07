@@ -14,7 +14,9 @@ import type { RobustnessJob } from '../src/core/robustness/types';
 import { addWell, createProject, type Project } from '../src/core/state/project';
 import { readWellFile } from '../src/io';
 import { registry } from '../src/modules';
-import { RobustnessClient, type RobustnessWorkerLike } from '../src/app/robustness/client';
+import { DEFAULT_CANCEL_GRACE_MS, RobustnessClient, type RobustnessWorkerLike } from '../src/app/robustness/client';
+import { ROBUSTNESS_WORKER_NAME, workerMode } from '../src/app/robustness/workerName';
+import engineWorkerSource from '../src/app/engine.worker.ts?raw';
 import { flipSearch, robustnessClass, seekTarget } from '../src/petro/robustness';
 import { priorFor } from '../src/petro/robustnessPriors';
 
@@ -141,5 +143,48 @@ describe('cliente', () => {
     await new Promise((r) => setTimeout(r, 40));
     expect(w2.terminated).toBe(false);
     c.dispose();
+  });
+
+  it('cancelar con id solo corta ese trabajo (un panel no cancela el de otro)', () => {
+    FakeWorker.all = [];
+    const c = new RobustnessClient(() => new FakeWorker(), registry);
+    const a = c.run(project, project.wells[0]!.well.id, conclusionsJob);
+    c.cancel('robustness-otro');
+    expect(c.getState()).toMatchObject({ status: 'running', jobId: a });
+    c.cancel(a);
+    expect(c.getState().status).toBe('cancelled');
+    expect(DEFAULT_CANCEL_GRACE_MS).toBeGreaterThanOrEqual(1500);
+    c.dispose();
+  });
+
+  it('un mensaje desconocido (p. ej. resync del motor) o un postMessage que falla no dejan el trabajo en «running»', () => {
+    FakeWorker.all = [];
+    const c = new RobustnessClient(() => new FakeWorker(), registry);
+    c.run(project, project.wells[0]!.well.id, conclusionsJob);
+    FakeWorker.all[0]!.onmessage?.({ data: { type: 'resync', seq: 1, gen: 1, syncId: 0, message: 'x' } } as MessageEvent);
+    expect(c.getState()).toMatchObject({ status: 'error' });
+    expect(FakeWorker.all[0]!.terminated).toBe(true);
+
+    const broken = new RobustnessClient(() => {
+      const w = new FakeWorker();
+      w.postMessage = () => {
+        throw new Error('DataCloneError');
+      };
+      return w;
+    }, registry);
+    broken.run(project, project.wells[0]!.well.id, conclusionsJob);
+    expect(broken.getState()).toMatchObject({ status: 'error', error: expect.stringMatching(/DataCloneError/) });
+    c.dispose();
+    broken.dispose();
+  });
+});
+
+describe('selección de modo del worker del motor', () => {
+  it('solo el nombre de «¿Qué tendría que pasar?» sirve el análisis; el resto, el motor', () => {
+    expect(workerMode(ROBUSTNESS_WORKER_NAME)).toBe('robustness');
+    for (const name of ['motor', 'motor-snapshots', '', undefined, null, 'que-tendria']) expect(workerMode(name)).toBe('engine');
+    // engine.worker.ts despacha con esta función (y no con otra comparación propia).
+    expect(engineWorkerSource).toMatch(/workerMode\(.*\) === 'robustness'\) startRobustnessWorker/);
+    expect(engineWorkerSource).toMatch(/else serveEngine\(/);
   });
 });

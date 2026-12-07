@@ -16,36 +16,51 @@
  *   frontera es plana (índice de confiabilidad de Hasofer y Lind 1974; ver `flipProbability`).
  *
  * MÉTODO (determinista, sin Math.random; todas las evaluaciones pasan por el predicado exacto)
- *   1. Ejes. Para cada dimensión y signo se rastrea la recta ±eᵢ con una grilla geométrica (razón 1,7 desde 0,25 σ,
- *      hasta min(cota física, R·min(√d, 3))) y se biseca entre el último punto que cumple y el primero que da vuelta
+ *   1. Ejes. Para cada dimensión y signo se rastrea la recta ±eᵢ con una grilla geométrica (0,5; 1; 2; 4… σ, hasta
+ *      min(cota física, R·min(√d, 2))) y se biseca entre el último punto que cumple y el primero que da vuelta
  *      (hasta ≈ 5 % del radio; el pulido final afina a tol). Resulta el intercepto rᵢ del «tornado de cuánto hace
  *      falta». Sin vuelta dentro del alcance, el peso 1/rᵢ se acota por 1/alcance.
  *   2. Combinación. Si la frontera fuera el hiperplano Σ sᵢ·xᵢ/rᵢ = 1 (sᵢ = signo de menor intercepto), el punto de
- *      norma mínima es  xᵢ* = sᵢ·(1/rᵢ) / Σⱼ(1/rⱼ²)  y  r* = (Σⱼ rⱼ⁻²)^(−1/2). Se prueba esa dirección y, si no da vuelta
- *      a radio R, direcciones vecinas (±δ·eᵢ). Se biseca a lo largo de la que da vuelta. Las cotas se aplican
- *      recortando cada componente a [lo, hi] sobre el rayo (la norma crece monótona con el rayo).
- *   3. Si nada dio vuelta: sondeo de esquinas (±1,…,±1)/√d a radio R (todas si d ≤ 6; 64 combinaciones de una
+ *      norma mínima es  xᵢ* = sᵢ·(1/rᵢ) / Σⱼ(1/rⱼ²)  y  r* = (Σⱼ rⱼ⁻²)^(−1/2). Se prueba esa dirección y la de
+ *      LLENADO POR AGUA con cotas (xᵢ = min(capᵢ, λ·|wᵢ|), que respeta las cotas físicas; los ejes que se cierran en
+ *      su cota sin dar vuelta entran con peso 1/cota) a radio R, o sea un poco por encima del 0,9·R que pide el
+ *      criterio de «robusta»; si no dan vuelta, direcciones vecinas (±δ·eᵢ).
+ *   3. Abanico determinista de direcciones (72 en 2D, 60 en 3D o más: círculo, espiral de Fibonacci o gaussianas de
+ *      semilla fija) con UN solo chequeo cada una justo por debajo del mejor radio (o a R). Encuentra regiones de
+ *      vuelta que ningún eje toca (esquinas, uniones de semiplanos). Límite: una región acotada también en el
+ *      sentido radial (un «parche» más angosto que la distancia al mejor radio) puede no tocarse con un punto.
+ *   4. Si nada dio vuelta: sondeo de esquinas (±1,…,±1)/√d a radio R (todas si d ≤ 6; 64 combinaciones de una
  *      secuencia pseudoaleatoria de semilla fija si d > 6).
- *   4. Refinamiento local por patrones sobre la esfera: se perturba la dirección del mejor punto con ±δ·eᵢ, se
- *      prueba un solo punto justo por debajo del mejor radio y, solo si da vuelta, se acota la frontera (retroceso
- *      exponencial + bisección). Si ninguna perturbación mejora, δ se divide por 2 (de 0,3 hasta 0,04).
- *   5. Pulido del mejor punto sobre su propio rayo hasta tol.
+ *   5. Refinamiento local por patrones desde el mejor punto y, con otra dirección, desde los 1 o 2 mejores ejes:
+ *      se perturba la dirección con ±δ·eᵢ, se prueba un solo punto justo por debajo del radio actual y, solo si da
+ *      vuelta, se acota la frontera (retroceso exponencial + bisección). Si ninguna perturbación mejora, δ se divide
+ *      por 2 (de 0,3 hasta 0,04).
+ *   6. Pulido del mejor punto sobre su propio rayo hasta tol.
  *
- * GARANTÍAS
+ * GARANTÍAS (qué sí y qué no)
  *   - El punto devuelto da vuelta el predicado EXACTO (`holds(metrics) === false`) y está a distancia radial ≤ tol
  *     de un punto de su mismo rayo que cumple la conclusión (si el predicado es monótono sobre el rayo, ≤ tol de la
  *     frontera).
- *   - Para fronteras lineales el radio queda en [r*, r* + ≈ 2·tol] (medido con 60-150 casos aleatorios por tamaño,
- *     2 a 8 dimensiones, σ y signos distintos: error máximo 0,036 σ con tol = 0,02) y con cotas activas (2D exacto).
- *   - Para fronteras no convexas o no monótonas es una búsqueda local con varios arranques: el punto es válido pero
- *     no se garantiza que sea el mínimo global.
- *   - `robust` significa «no se encontró vuelta con radio ≤ maxRadius»: se sondearon los ejes, la dirección
- *     combinada, sus vecinas y las esquinas. Con un predicado booleano no hay gradiente, así que una vuelta cuyo
- *     radio está cerca de maxRadius (≳ 0,85·R con 2-3 parámetros, ≳ 0,75·R con 5-8) puede escaparse y declararse
- *     robusta; con R = 4 σ eso no cambia la clase (robusta desde 2 σ).
+ *   - El radio es una COTA SUPERIOR de r* (la distancia mínima real a la región de vuelta), no el mínimo global:
+ *     cuando la frontera no es lineal o es escalonada puede quedar por encima. Es exacto salvo tolerancia para
+ *     fronteras lineales SIN cotas activas: radio en [r*, r* + ≈ 2·tol] (60-120 casos aleatorios por tamaño, 2 a 8
+ *     dimensiones, σ y signos distintos: error máximo 0,026 σ con tol = 0,02). Con varias cotas físicas activas el
+ *     error puede ser mayor: en 2D sigue exacto, pero con 4-8 dimensiones una revisión independiente (48 000 casos)
+ *     halló 13 por encima de 0,06 σ y un máximo de 0,34 σ (r* = 2,44, radio 2,78); con uniones de semiplanos en 4-8
+ *     dimensiones, hasta 0,9 σ en casos aislados. Contra una grilla
+ *     fina en 2D con un contador de pay escalonado, el error medido fue ≤ 0,02 σ; con regiones en esquina o
+ *     uniones de semiplanos que ningún eje toca, ≤ 0,1 σ (tests).
+ *   - `robust` significa «no se encontró vuelta con radio ≤ maxRadius». Con un predicado booleano no hay gradiente y
+ *     la detección cerca de R no está garantizada: en fronteras lineales con cotas anchas el método encontró todas
+ *     las vueltas hasta ≈ 0,85·R con 2-3 parámetros y hasta ≈ 0,75·R (3 σ con R = 4) con 6-8 (a partir de ahí se
+ *     pierden varias). Si las cotas físicas cierran todos los ejes antes de que alguno dé vuelta solo (hay que
+ *     combinarlos sin información previa), pueden perderse vueltas desde ≈ 0,6·R (2,3 σ con 6-8 parámetros). Con
+ *     R = 4 σ nada de esto cambia la clase (robusta desde 2 σ) salvo en ese caso límite.
  *   - Determinista: dos corridas con la misma entrada dan el mismo resultado.
- *   - Costo medido (frontera lineal aleatoria, mediana / máximo): 2 parámetros 57 / 83 evaluaciones, 3 → 93 / 135,
- *     5 → 160 / 210, 8 → 250 / 390. `budget` (600 por defecto) limita.
+ *   - Costo medido (frontera lineal aleatoria, mediana / máximo): 2 parámetros 135 / 225 evaluaciones, 3 → 165 / 300,
+ *     6 → 270 / 390, 8 → 345 / 510. `budget` (600 por defecto) limita; con 8 parámetros y cotas muy cerradas
+ *     puede agotarse y el resultado vuelve como `budget` con el mejor parcial.
+ *   - Restricción conjunta grClean < grShale (Vsh): ver `robustnessPriors.ts`; el motor no conoce las claves.
  *
  * Unidades: las que use quien llama (el motor es agnóstico). σ, min, max y base en las mismas unidades físicas.
  *
@@ -118,9 +133,12 @@ export function robustnessClass(radius: number): 'fragile' | 'moderate' | 'robus
 }
 
 /**
- * Probabilidad aproximada de que la conclusión se dé vuelta, Φ(−r), para una frontera plana a distancia r (σ) con
- * incertidumbres gaussianas independientes (primer orden, índice de Hasofer y Lind). Orientativa: las fronteras
- * escalonadas y las cotas la alteran. Φ(−1) = 0,159; Φ(−2) = 0,0228; Φ(−3) = 0,00135.
+ * Índice COMPARATIVO Φ(−r) ∈ [0, 0,5]: la probabilidad de que la conclusión se dé vuelta SOLO bajo supuestos que no
+ * se cumplen en la práctica (frontera plana a distancia r, parámetros gaussianos independientes con los σ dados,
+ * una única región de vuelta). NO es la probabilidad real de que cambie la conclusión: los σ son criterios de
+ * práctica, puede haber varias regiones de vuelta, las cotas y los escalones alteran la frontera y no se consideran
+ * correlaciones (a y m, Rw y temperatura…). Sirve para ordenar conclusiones entre sí (primer orden, índice de
+ * confiabilidad de Hasofer y Lind). Φ(−1) = 0,159; Φ(−2) = 0,0228; Φ(−3) = 0,00135.
  * Se usa erfc de Abramowitz y Stegun 7.1.26 (error absoluto < 1,5·10⁻⁷).
  */
 export function flipProbability(radius: number): number {
@@ -156,9 +174,15 @@ interface Ray {
   nMax: number;
 }
 
-const GRID_START = 0.25;
-const GRID_RATIO = 1.7;
+const GRID_START = 0.5;
+const GRID_RATIO = 2;
 const EPS = 1e-12;
+
+function dot(a: readonly number[], b: readonly number[]): number {
+  let s = 0;
+  for (let i = 0; i < a.length; i++) s += a[i]! * b[i]!;
+  return s;
+}
 
 function norm(x: readonly number[]): number {
   let s = 0;
@@ -181,10 +205,10 @@ function mulberry32(seed: number): () => number {
 function search(
   evaluate: (values: number[]) => number[],
   dims: readonly RobustDim[],
-  holds: (metrics: number[]) => boolean,
+  holdsOf: (baseMetrics: number[]) => (metrics: number[]) => boolean,
   opts: RobustOptions,
-  preMetrics?: number[],
 ): RobustResult {
+  let holds: (metrics: number[]) => boolean = () => true;
   const R = opts.maxRadius ?? 4;
   const tol = opts.tol ?? 0.02;
   const budget = opts.budget ?? 600;
@@ -217,8 +241,7 @@ function search(
   }
 
   let evals = 0;
-  const st: { best: Best | null; baseMetrics: number[] | null } = { best: null, baseMetrics: preMetrics ?? null };
-  if (preMetrics) evals = 1;
+  const st: { best: Best | null; baseMetrics: number[] | null } = { best: null, baseMetrics: null };
 
   function ev(x: number[]): boolean {
     if (opts.shouldStop?.()) throw new StopSignal('cancelled');
@@ -318,15 +341,22 @@ function search(
     return { r: Infinity, reach: top, capped: ray.nMax <= limit };
   }
 
+  interface Pt {
+    radius: number;
+    x: number[];
+  }
+
   /**
-   * Prueba un solo punto sobre el rayo `u`, un poco por debajo del mejor radio (o en R si no hay mejor). Si da vuelta,
-   * acota la frontera (con retroceso exponencial si `backoff`, o bisección desde el origen) y devuelve true.
+   * Prueba un solo punto sobre el rayo `u`, un poco por debajo de `ref` (el mejor radio, o R si no hay mejor). Si da
+   * vuelta, acota la frontera (con retroceso exponencial si `backoff`, o bisección desde el origen) y devuelve el
+   * punto hallado; si no, null.
    */
-  function tryImprove(u: number[], backoff: boolean): boolean {
+  function tryImprove(u: number[], backoff: boolean, ref?: Pt): Pt | null {
     const ray = makeRay(u);
-    const top = Math.min(st.best ? st.best.radius - tol / 2 : R, ray.nMax);
-    if (!(top > tol / 2)) return false;
-    if (!ev(pointAtRadius(ray, top))) return false;
+    const cur = ref ? ref.radius : st.best ? st.best.radius : Infinity;
+    const top = Math.min(Number.isFinite(cur) ? cur - tol / 2 : R, ray.nMax);
+    if (!(top > tol / 2)) return null;
+    if (!ev(pointAtRadius(ray, top))) return null;
     let hiR = top;
     let loR = 0;
     if (backoff) {
@@ -343,8 +373,9 @@ function search(
         }
       }
     }
-    bisect(ray, loR, hiR);
-    return true;
+    hiR = bisect(ray, loR, hiR);
+    const x = pointAtRadius(ray, hiR);
+    return { radius: norm(x), x };
   }
 
   function unit(v: number[]): number[] | null {
@@ -352,23 +383,95 @@ function search(
     return n > EPS ? v.map((c) => c / n) : null;
   }
 
+  /**
+   * Dirección de mínima norma de la frontera lineal ajustada a los pesos (1/rᵢ con signo) con las cotas: llenado por
+   * agua xᵢ = min(capᵢ, λ·|wᵢ|) con Σ|wᵢ|·xᵢ = 1, que se toma como dirección del rayo recortado.
+   */
+  function waterFillingDirection(w: number[]): number[] | null {
+    const cap = w.map((wi, i) => (wi >= 0 ? hi[i]! : -lo[i]!));
+    const aw = w.map(Math.abs);
+    if (!aw.some((v, i) => v > EPS && cap[i]! > EPS)) return null;
+    const total = (lam: number) => aw.reduce((sum, wi, i) => sum + wi * Math.min(cap[i]!, lam * wi), 0);
+    let a = 0;
+    let b = 1;
+    while (total(b) < 1 && b < 1e12) b *= 2;
+    if (total(b) < 1) return unit(w.map((wi, i) => Math.min(cap[i]!, 1e6 * Math.abs(wi)) * Math.sign(wi)));
+    for (let k = 0; k < 80; k++) {
+      const mid = (a + b) / 2;
+      if (total(mid) < 1) a = mid;
+      else b = mid;
+    }
+    return unit(w.map((wi, i) => Math.sign(wi) * Math.min(cap[i]!, b * Math.abs(wi))));
+  }
+
+  /** Abanico determinista de `count` direcciones sobre la esfera: círculo (2D), espiral de Fibonacci (3D), gaussianas de semilla fija (≥ 4D). */
+  function fan(): number[][] {
+    if (d === 2) {
+      const n = 72;
+      return Array.from({ length: n }, (_, k) => [Math.cos((2 * Math.PI * (k + 0.5)) / n), Math.sin((2 * Math.PI * (k + 0.5)) / n)]);
+    }
+    if (d === 3) {
+      const n = 60;
+      const golden = Math.PI * (3 - Math.sqrt(5));
+      return Array.from({ length: n }, (_, k) => {
+        const z = 1 - (2 * (k + 0.5)) / n;
+        const rr = Math.sqrt(1 - z * z);
+        return [rr * Math.cos(golden * k), rr * Math.sin(golden * k), z];
+      });
+    }
+    const rnd = mulberry32(20261206);
+    const gauss = () => Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd());
+    return Array.from({ length: 60 }, () => unit(Array.from({ length: d }, gauss)) ?? new Array<number>(d).fill(0));
+  }
+
+  /** Refinamiento local por patrones desde `start`: perturba la dirección con ±δ·eᵢ y acepta mejoras. */
+  function refine(start: Pt, secondary: boolean): void {
+    const cur: Pt = { radius: start.radius, x: start.x.slice() };
+    let delta = 0.3;
+    while (delta >= 0.04) {
+      // un arranque secundario que tras el primer barrido sigue claramente por encima del mejor no promete: se abandona
+      if (secondary && delta < 0.3 && st.best) {
+        if (cur.radius > 1.15 * st.best.radius) return;
+        if (dot(cur.x, st.best.x) / (cur.radius * st.best.radius) > 0.995) return; // ya cayó en la misma cuenca
+      }
+      let improved = false;
+      for (let i = 0; i < d; i++) {
+        for (const s of [1, -1] as const) {
+          const u0 = cur.x.map((c) => c / cur.radius);
+          u0[i] = u0[i]! + s * delta;
+          const u = unit(u0);
+          const hit = u ? tryImprove(u, true, cur) : null;
+          if (hit) {
+            cur.radius = hit.radius;
+            cur.x = hit.x;
+            improved = true;
+          }
+        }
+      }
+      if (!improved) delta /= 2;
+    }
+  }
+
   try {
     // Base
-    if (!st.baseMetrics) {
+    {
       if (opts.shouldStop?.()) throw new StopSignal('cancelled');
       if (evals >= budget) throw new StopSignal('budget');
       evals++;
       st.baseMetrics = evaluate(baseValues.slice());
+      holds = holdsOf(st.baseMetrics);
       opts.onProgress?.({ evaluations: evals, bestRadius: Infinity });
     }
     if (!holds(st.baseMetrics)) return finish('already');
     if (d === 0) return finish('robust');
 
     // 1. Ejes
-    const Lext = R * Math.min(Math.sqrt(d), 3);
+    const Lext = R * Math.min(Math.sqrt(d), 2);
     // peso 1/r de cada lado: r = intercepto; sin vuelta dentro del alcance, r = alcance (cota superior del peso real);
-    // 0 si el lado está cerrado por la cota física
-    const weight: [number, number][] = dims.map(() => [0, 0]); // [signo +, signo −]
+    // `capped`: el lado se cierra en la cota física antes de dar vuelta (peso real desconocido, ≤ 1/cota)
+    const weight: [number, number][] = dims.map(() => [0, 0]); // [signo +, signo −], con alcance
+    const weightCapped: [number, number][] = dims.map(() => [0, 0]); // ídem, con los lados cerrados por cota en 1/cota
+    const axisPts: Pt[] = [];
     for (let i = 0; i < d; i++) {
       for (const s of [1, -1] as const) {
         const cap = s > 0 ? hi[i]! : -lo[i]!;
@@ -377,21 +480,29 @@ function search(
         u[i] = s;
         const limit = st.best ? Math.min(Lext, 2.5 * st.best.radius) : Lext;
         const { r, reach, capped } = scanRay(u, limit, d >= 2);
-        weight[i]![s > 0 ? 0 : 1] = r < Infinity ? 1 / r : capped ? 0 : 1 / reach;
+        const k = s > 0 ? 0 : 1;
+        weight[i]![k] = r < Infinity ? 1 / r : capped ? 0 : 1 / reach;
+        weightCapped[i]![k] = r < Infinity ? 1 / r : 1 / reach;
+        if (r <= R) {
+          const x = new Array<number>(d).fill(0);
+          x[i] = s * r;
+          axisPts.push({ radius: r, x });
+        }
       }
     }
 
-    // 2. Combinación con la regla del punto lineal
     if (d >= 2) {
-      const dir = dims.map((_, i) => {
-        const [wp, wn] = weight[i]!;
-        return wp >= wn ? wp : -wn;
-      });
-      const u0 = dir.filter((c) => c !== 0).length >= 2 ? unit(dir) : null;
-      if (u0) {
-        tryImprove(u0, false);
-        // sin vuelta en esa dirección: se tantean direcciones vecinas a radio R (la dirección puede estar sesgada
-        // porque los interceptos lejanos se acotaron por el alcance explorado)
+      // 2. Combinación con la regla del punto lineal y su versión con cotas (llenado por agua)
+      const signed = (w: [number, number][]) => dims.map((_, i) => (w[i]![0] >= w[i]![1] ? w[i]![0] : -w[i]![1]));
+      const dirA = signed(weight);
+      const dirB = signed(weightCapped);
+      const u0 = dirA.filter((c) => c !== 0).length >= 2 ? unit(dirA) : null;
+      if (u0) tryImprove(u0, false);
+      const uWf = waterFillingDirection(dirB);
+      if (uWf) tryImprove(uWf, false);
+      if (u0 && !st.best) {
+        // sin vuelta: direcciones vecinas a radio R (la dirección puede estar sesgada porque los interceptos lejanos
+        // se acotaron por el alcance explorado)
         for (const delta of [0.25, 0.5, 0.12]) {
           for (let i = 0; i < d && !st.best; i++) {
             for (const s of [1, -1] as const) {
@@ -403,52 +514,49 @@ function search(
           }
         }
       }
-    }
 
-    // 3. Esquinas, si nada dio vuelta
-    if (!st.best && d >= 2) {
-      const seen = new Set<string>();
-      const corners: number[][] = [];
-      const push = (signs: number[]) => {
-        const v = signs.map((s, i) => ((s > 0 ? hi[i]! : -lo[i]!) > EPS ? s : 0));
-        const key = v.join(',');
-        const u = unit(v);
-        if (u && !seen.has(key)) {
-          seen.add(key);
-          corners.push(u);
-        }
-      };
-      if (d <= 6) {
-        for (let mask = 0; mask < 1 << d; mask++) push(dims.map((_, i) => (mask & (1 << i) ? -1 : 1)));
-      } else {
-        const rnd = mulberry32(20260901);
-        for (let k = 0; k < 64; k++) push(dims.map(() => (rnd() < 0.5 ? -1 : 1)));
-      }
-      for (const u of corners) tryImprove(u, false);
-    }
+      // 3. Abanico de direcciones: un solo chequeo cada una justo por debajo del mejor radio (o a R)
+      for (const u of fan()) tryImprove(u, false);
 
-    // 4. Refinamiento local por patrones
-    if (st.best && d >= 2) {
-      let delta = 0.3;
-      while (delta >= 0.04) {
-        let improved = false;
-        for (let i = 0; i < d; i++) {
-          for (const s of [1, -1] as const) {
-            const b = st.best;
-            if (!b) break;
-            const u0 = b.x.map((c) => c / b.radius);
-            u0[i] = u0[i]! + s * delta;
-            const u = unit(u0);
-            if (u && tryImprove(u, true)) improved = true;
+      // 4. Esquinas, si nada dio vuelta
+      if (!st.best) {
+        const seen = new Set<string>();
+        const corners: number[][] = [];
+        const push = (signs: number[]) => {
+          const v = signs.map((s, i) => ((s > 0 ? hi[i]! : -lo[i]!) > EPS ? s : 0));
+          const key = v.join(',');
+          const u = unit(v);
+          if (u && !seen.has(key)) {
+            seen.add(key);
+            corners.push(u);
           }
+        };
+        if (d <= 6) {
+          for (let mask = 0; mask < 1 << d; mask++) push(dims.map((_, i) => (mask & (1 << i) ? -1 : 1)));
+        } else {
+          const rnd = mulberry32(20260901);
+          for (let k = 0; k < 64; k++) push(dims.map(() => (rnd() < 0.5 ? -1 : 1)));
         }
-        if (!improved) delta /= 2;
+        for (const u of corners) tryImprove(u, false);
       }
-    }
-    // 5. Pulido: el mejor punto queda a ≤ tol de la frontera sobre su propio rayo
-    if (st.best && d >= 2) {
-      const u = unit(st.best.x.slice());
-      if (u) tryImprove(u, true);
+
+      // 5. Refinamiento local por patrones: desde el mejor punto y desde los mejores ejes que apunten a otra zona
+      if (st.best) {
+        const starts: Pt[] = [{ radius: st.best.radius, x: st.best.x.slice() }];
+        const bestRadius0 = st.best.radius;
+        for (const ax of axisPts.sort((p, q) => p.radius - q.radius)) {
+          if (starts.length >= (d <= 3 ? 3 : 2) || ax.radius > 1.6 * bestRadius0) break;
+          const far = starts.every((p) => dot(p.x, ax.x) / (p.radius * ax.radius) < 0.97);
+          if (far) starts.push(ax);
+        }
+        starts.forEach((start, k) => refine(start, k > 0));
+      }
+
+      // 6. Pulido: el mejor punto queda a ≤ tol de la frontera sobre su propio rayo
+      if (st.best) {
+        const u = unit(st.best.x.slice());
+        if (u) tryImprove(u, true);
+      }
     }
     return finish(st.best ? 'flipped' : 'robust');
   } catch (e) {
@@ -474,7 +582,7 @@ export function flipSearch(
   holds: (metrics: number[]) => boolean,
   opts: RobustOptions = {},
 ): RobustResult {
-  return search(evaluate, dims, holds, opts);
+  return search(evaluate, dims, () => holds, opts);
 }
 
 /**
@@ -492,9 +600,14 @@ export function seekTarget(
   target: number,
   opts: RobustOptions = {},
 ): RobustResult {
-  const baseMetrics = evaluate(dims.map((d) => d.base));
-  const m0 = metric(baseMetrics);
-  const up = !(target < m0);
-  const holds = up ? (m: number[]) => !(metric(m) >= target) : (m: number[]) => !(metric(m) <= target);
-  return search(evaluate, dims, holds, opts, baseMetrics);
+  // La base se evalúa dentro de la búsqueda (con shouldStop, presupuesto y onProgress, y contada una sola vez).
+  return search(
+    evaluate,
+    dims,
+    (baseMetrics) => {
+      const up = !(target < metric(baseMetrics));
+      return up ? (m: number[]) => !(metric(m) >= target) : (m: number[]) => !(metric(m) <= target);
+    },
+    opts,
+  );
 }

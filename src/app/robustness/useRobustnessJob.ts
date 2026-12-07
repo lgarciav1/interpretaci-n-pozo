@@ -3,7 +3,7 @@
  * El worker se crea recién con el primer trabajo. Es el archivo del motor (`engine.worker.ts`) con otro nombre: ver
  * `workerEntry.ts`.
  */
-import { useCallback, useEffect, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import { sameContext } from '../../core/engine/context';
 import type { RobustnessJobSpec } from '../../core/robustness/types';
 import { registry } from '../../modules';
@@ -22,8 +22,9 @@ export interface UseRobustnessJob {
    * activo: la interfaz tiene que mostrarlo como desactualizado o relanzarlo.
    */
   stale: boolean;
-  /** Lanza un trabajo sobre el pozo activo (cancela el anterior). Devuelve el id, o null si no hay pozo activo. */
+  /** Lanza un trabajo sobre el pozo activo (cancela el anterior, de quien sea). Devuelve el id, o null sin pozo activo. */
   run(spec: RobustnessJobSpec): string | null;
+  /** Cancela el último trabajo que lanzó este hook, si sigue en curso. */
   cancel(): void;
 }
 
@@ -32,13 +33,18 @@ export function useRobustnessJob(opts: { cancelOnUnmount?: boolean } = {}): UseR
   const state = useSyncExternalStore(client.subscribe, client.getState);
   const entry = useProject(selectActiveEntry);
   const stale = state.status !== 'idle' && (!entry || entry.well.id !== state.wellId || !state.context || !sameContext(state.context, entryContext(entry)));
+  // Último trabajo lanzado por ESTE hook: cancelar (a mano o al desmontar) nunca corta el de otro panel.
+  const own = useRef<string | null>(null);
   const run = useCallback((spec: RobustnessJobSpec) => {
     const project = useProject.getState().project;
     const active = selectActiveEntry(useProject.getState());
-    return active ? client.run(project, active.well.id, spec) : null;
+    own.current = active ? client.run(project, active.well.id, spec) : null;
+    return own.current;
   }, [client]);
-  const cancel = useCallback(() => client.cancel(), [client]);
+  const cancel = useCallback(() => {
+    if (own.current) client.cancel(own.current);
+  }, [client]);
   const cancelOnUnmount = opts.cancelOnUnmount ?? true;
-  useEffect(() => (cancelOnUnmount ? () => client.cancel() : undefined), [client, cancelOnUnmount]);
+  useEffect(() => (cancelOnUnmount ? () => { if (own.current) client.cancel(own.current); } : undefined), [client, cancelOnUnmount]);
   return { state, stale, run, cancel };
 }

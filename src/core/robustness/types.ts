@@ -77,7 +77,12 @@ export interface ExcludedParam {
   key: string;
   label: string;
   moduleIds: string[];
-  reason: 'no-prior' | 'not-numeric' | 'degenerate';
+  /**
+   * no-prior: sin σ definido · not-numeric: enum o casilla · degenerate: sin valor utilizable en la zona ·
+   * no-metric: su módulo solo llega al Sumario por columnas que no están en `METRIC_KEYS` (Vsh o k del pay), así que no
+   * puede dar vuelta ninguna conclusión ni mover un objetivo.
+   */
+  reason: 'no-prior' | 'not-numeric' | 'degenerate' | 'no-metric';
 }
 
 export interface RobustnessCatalog {
@@ -176,6 +181,20 @@ export interface RobustnessOutcome {
   /** Parámetros que se movieron (de → a), con la dimensión completa: listos para mostrar o abrir como escenario. */
   moves: ParamMove[];
   ms: number;
+  /**
+   * Evaluaciones de esta búsqueda sin dato (la métrica de la conclusión u objetivo salió NaN donde la base tenía valor)
+   * o en las que el motor falló. Opcional por compatibilidad; el runtime siempre lo llena.
+   */
+  incompleteEvaluations?: number;
+  /**
+   * true si las evaluaciones incompletas superan `INCOMPLETE_LIMIT` (5 %) o si alguna cae dentro del radio informado
+   * (o del radio máximo, cuando no se halló vuelta): una región sin dato puede esconder una vuelta más cercana, así que
+   * `robustness` solo conserva «frágil» (una vuelta real ya hallada) y si no queda en null. Sw y φ del pay NaN con pay
+   * nulo no cuentan como incompletos.
+   */
+  incomplete?: true;
+  /** Aviso en español para mostrar junto al resultado (solo cuando `incomplete`). */
+  warning?: string;
 }
 
 export interface ParamMove {

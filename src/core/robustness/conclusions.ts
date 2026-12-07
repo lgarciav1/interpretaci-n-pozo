@@ -75,17 +75,22 @@ export function conclusionHolds(c: Pick<Conclusion, 'kind' | 'threshold'>, metri
   }
 }
 
+/** Posición en el vector de métricas de la métrica que decide la conclusión. */
+export function conclusionMetricIndex(kind: Conclusion['kind']): number {
+  return kind === 'sw-pay-below' || kind === 'sw-pay-not-below' ? METRIC_INDEX.swPay : METRIC_INDEX.netPay;
+}
+
 /** Predicado como función (lo que recibe `flipSearch`). */
 export function conclusionPredicate(c: Pick<Conclusion, 'kind' | 'threshold'>): (metrics: number[]) => boolean {
   return (metrics) => conclusionHolds(c, metrics);
 }
 
 /** Métricas que admiten búsqueda de objetivo, con rótulo y unidad para la interfaz. */
-export const TARGET_METRICS: Readonly<Record<TargetMetric, { label: string; unit: 'm' | 'v/v'; digits: number }>> = {
-  netPay: { label: 'espesor útil', unit: 'm', digits: 1 },
-  swPay: { label: 'saturación de agua media del espesor útil', unit: 'v/v', digits: 2 },
-  phiPay: { label: 'porosidad media del espesor útil', unit: 'v/v', digits: 3 },
-  hphiShPay: { label: 'columna de hidrocarburo (h·φ·Sh)', unit: 'm', digits: 2 },
+export const TARGET_METRICS: Readonly<Record<TargetMetric, { label: string; article: 'el' | 'la'; unit: 'm' | 'v/v'; digits: number }>> = {
+  netPay: { label: 'espesor útil', article: 'el', unit: 'm', digits: 1 },
+  swPay: { label: 'saturación de agua media del espesor útil', article: 'la', unit: 'v/v', digits: 2 },
+  phiPay: { label: 'porosidad media del espesor útil', article: 'la', unit: 'v/v', digits: 3 },
+  hphiShPay: { label: 'columna de hidrocarburo (h·φ·Sh)', article: 'la', unit: 'm', digits: 2 },
 };
 
 /** Lectura de la métrica objetivo en el vector (lo que recibe `seekTarget`). */
@@ -107,6 +112,6 @@ export function targetRequest(zone: { id: string; name: string }, metric: Target
     metric,
     target,
     baseValue: base,
-    text: `Llevar la ${info.label} de la zona ${zone.name} a ${num(target, info.digits)}${unit} (hoy ${Number.isFinite(base) ? num(base, info.digits) + unit : 'sin dato'}).`,
+    text: `Llevar ${info.article} ${info.label} de la zona ${zone.name} a ${num(target, info.digits)}${unit} (hoy ${Number.isFinite(base) ? num(base, info.digits) + unit : 'sin dato'}).`,
   };
 }

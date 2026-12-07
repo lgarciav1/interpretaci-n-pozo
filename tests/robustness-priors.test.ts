@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { paramStorageKey } from '../src/core/params';
 import { registry } from '../src/modules';
-import { PARAM_PRIORS, priorFor } from '../src/petro/robustnessPriors';
+import { PARAM_PRIORS, orderViolations, priorFor } from '../src/petro/robustnessPriors';
 
 /** clave de almacenamiento → especificación numérica (la primera que aparece, con su rango de módulo). */
 function registeredNumericParams() {
@@ -26,9 +26,29 @@ describe('tabla de incertidumbres', () => {
 
   it('no está vacía y cubre Vsh, porosidad, Rw, Sw y cutoffs', () => {
     expect(entries.length).toBeGreaterThanOrEqual(12);
-    for (const k of ['grClean', 'grShale', 'a', 'm', 'n', 'rsh', 'vshCutoff', 'phiCutoff', 'swCutoff', 'rw-manual.rwRef', 'phi-density.rhoMa', 'phi-density.rhoFl']) {
+    for (const k of ['grClean', 'grShale', 'm', 'n', 'rsh', 'vshCutoff', 'phiCutoff', 'swCutoff', 'rw-manual.rwRef', 'phi-density.rhoMa', 'phi-density.rhoFl']) {
       expect(PARAM_PRIORS[k], k).toBeDefined();
     }
+  });
+
+  it('a no está (colineal con m: F = a/φ^m) y su decisión está explicada en la nota de m', () => {
+    expect(PARAM_PRIORS.a).toBeUndefined();
+    expect(priorFor('a', 1)).toBeNull();
+    expect(PARAM_PRIORS.m!.note).toMatch(/colineales/);
+  });
+
+  it('cada nota declara su criterio ([Rango publicado] o [Criterio de práctica]) y los de rango son σ = rango/4', () => {
+    for (const [key, p] of entries) expect(p.note, key).toMatch(/^\[(Rango publicado|Criterio de práctica)\]/);
+    // rango completo ≈ ±2σ → σ = rango/4
+    expect(PARAM_PRIORS.m!.sigma).toBeCloseTo((2.2 - 1.8) / 4, 12);
+    expect(PARAM_PRIORS.dtMa!.sigma).toBeCloseTo((55.5 - 51.0) / 4, 1);
+    expect(PARAM_PRIORS['phi-sonic-wyllie.dtFl']!.sigma).toBeCloseTo((189 - 185) / 4, 12);
+    expect(PARAM_PRIORS['phi-density.rhoMa']!.sigma).toBeCloseTo((2.71 - 2.63) / 4, 12);
+  });
+
+  it('permCutoff: la alternativa gas/petróleo (0,1 mD frente a 1 mD) queda a ≈ 1 σ', () => {
+    const p = priorFor('permCutoff', 1)!;
+    expect((1 - 0.1) / p.sigma).toBeCloseTo(1, 1);
   });
 
   it('todas las entradas son finitas, con min < max, σ > 0 y texto', () => {
@@ -88,5 +108,18 @@ describe('priorFor', () => {
     expect(priorFor('m', Number.NaN)).toBeNull();
     expect(priorFor('rw-manual.rwRef', 0)).toBeNull(); // σ relativo sin base: no hay σ
     expect(priorFor('rw-manual.rwRef', Infinity)).toBeNull();
+  });
+});
+
+describe('restricción grClean < grShale', () => {
+  it('detecta el cruce y no se alcanza dentro de 4 σ con las bases por defecto', () => {
+    expect(orderViolations({ grClean: 30, grShale: 120 })).toEqual([]);
+    expect(orderViolations({ grClean: 130, grShale: 120 })).toHaveLength(1);
+    expect(orderViolations({ grClean: 120, grShale: 120 })).toHaveLength(1);
+    expect(orderViolations({ grClean: 50 })).toEqual([]);
+    // distancia mínima en σ para cruzar: (120 − 30)/√(5² + 10²) = 8,05 σ > 4 σ
+    const c = priorFor('grClean', 30)!;
+    const sh = priorFor('grShale', 120)!;
+    expect(90 / Math.hypot(c.sigma, sh.sigma)).toBeGreaterThan(4);
   });
 });

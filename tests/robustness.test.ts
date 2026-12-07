@@ -82,7 +82,7 @@ describe('frontera lineal: contra la solución cerrada', () => {
     expect(Math.hypot(res.x[0]! - 0.75, res.x[1]! + 2.25)).toBeLessThan(0.35);
     expect(res.contributions[0]!.key).toBe('p1'); // share = 0,9 el segundo parámetro
     expect(res.contributions[0]!.share).toBeCloseTo(0.9, 1);
-    expect(res.evaluations).toBeLessThan(120);
+    expect(res.evaluations).toBeLessThan(260);
   });
 
   it('5 dimensiones con σ distintos: radio y punto', () => {
@@ -97,7 +97,7 @@ describe('frontera lineal: contra la solución cerrada', () => {
     expect(res.radius).toBeGreaterThanOrEqual(c.rStar - 1e-9);
     expect(res.radius).toBeLessThanOrEqual(c.rStar + 1.5 * TOL);
     expect(Math.hypot(...res.x.map((v, i) => v - c.xStar[i]!))).toBeLessThan(0.3 * c.rStar); // óptimo plano
-    expect(res.evaluations).toBeLessThan(400);
+    expect(res.evaluations).toBeLessThan(500);
   });
 
   it('la regla de los interceptos: ningún eje alcanza el radio máximo pero la combinación sí', () => {
@@ -192,6 +192,126 @@ describe('frontera escalonada', () => {
     }
     return best;
   }
+
+  it('pay escalonado en 2D contra una grilla fina: el radio queda a ≤ 0,1 σ del mínimo real', () => {
+    // Contador de muestras (frontera escalonada y no convexa en general). Se prueban 4 pares de parámetros × 6 zonas
+    // sintéticas; la grilla fina (paso 0,05 σ) da el mínimo de referencia con error ≤ 0,04 σ.
+    let seed = 99;
+    const rnd = () => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    const all: RobustDim[] = [
+      { key: 'phiCutoff', base: 0.08, sigma: 0.01, min: 0, max: 0.4 },
+      { key: 'vshCutoff', base: 0.4, sigma: 0.05, min: 0, max: 1 },
+      { key: 'rwRef', base: 0.05, sigma: 0.01, min: 0.005, max: 5 },
+      { key: 'm', base: 2, sigma: 0.1, min: 1, max: 3.5 },
+    ];
+    const pairs = [
+      [0, 1],
+      [2, 3],
+      [0, 2],
+      [1, 3],
+    ] as const;
+    let cases = 0;
+    let worst = 0;
+    for (let z = 0; z < 24; z++) {
+      const N = 200;
+      const phi = Array.from({ length: N }, () => 0.05 + 0.2 * rnd());
+      const vsh = Array.from({ length: N }, () => 0.5 * rnd());
+      const rt = Array.from({ length: N }, () => 3 + 60 * rnd());
+      const baseAll = all.map((dm) => dm.base);
+      const pay = (v: number[]) => {
+        let n = 0;
+        for (let i = 0; i < N; i++) {
+          const sw = archieSw(rt[i]!, phi[i]!, v[2]!, 1, v[3]!, 2);
+          if (vsh[i]! < v[1]! && phi[i]! > v[0]! && sw < 0.6) n++;
+        }
+        return [n * 0.1524];
+      };
+      const p0 = pay(baseAll)[0]!;
+      const frac = 0.5 + 0.45 * rnd();
+      const holdsF = (m: number[]) => m[0]! >= frac * p0;
+      const [i0, i1] = pairs[z % 4]!;
+      const dims = [all[i0]!, all[i1]!];
+      const evalPair = (v: number[]) => {
+        const full = baseAll.slice();
+        full[i0] = v[0]!;
+        full[i1] = v[1]!;
+        return pay(full);
+      };
+      const res = flipSearch(evalPair, dims, holdsF);
+      let ref = Infinity;
+      const step = 0.05;
+      for (let a = -80; a <= 80; a++) {
+        for (let b = -80; b <= 80; b++) {
+          const x = a * step;
+          const y = b * step;
+          const rr = Math.hypot(x, y);
+          if (rr >= ref || rr > 4) continue;
+          const v0 = dims[0]!.base + dims[0]!.sigma * x;
+          const v1 = dims[1]!.base + dims[1]!.sigma * y;
+          if (v0 < dims[0]!.min || v0 > dims[0]!.max || v1 < dims[1]!.min || v1 > dims[1]!.max) continue;
+          if (!holdsF(evalPair([v0, v1]))) ref = rr;
+        }
+      }
+      if (!Number.isFinite(ref)) {
+        expect(res.status === 'robust' || res.radius > 3.9).toBe(true);
+        continue;
+      }
+      cases++;
+      expect(res.status).toBe('flipped');
+      expect(holdsF(evalPair(res.values))).toBe(false);
+      expect(res.radius).toBeGreaterThanOrEqual(ref - 0.07); // la grilla es una referencia con resolución 0,05
+      worst = Math.max(worst, res.radius - ref);
+      expect(res.radius - ref, `zona ${z}`).toBeLessThanOrEqual(0.1);
+    }
+    expect(cases).toBeGreaterThanOrEqual(12);
+    expect(worst).toBeLessThanOrEqual(0.1);
+  });
+
+  it('unión de dos semiplanos: encuentra el más cercano aunque el eje más cercano apunte al otro', () => {
+    // Vuelta si x0 ≥ 1,2 (eje) o si (x0 + x1)/√2 ≥ 0,9 (oblicuo, a 0,9 σ del origen, con interceptos de eje 1,27).
+    const evaluate = (v: number[]) => [v[0]!, (v[0]! + v[1]!) / Math.SQRT2];
+    const holds = (m: number[]) => m[0]! < 1.2 && m[1]! < 0.9;
+    const dims: RobustDim[] = [
+      { key: 'u', base: 0, sigma: 1, min: -20, max: 20 },
+      { key: 'v', base: 0, sigma: 1, min: -20, max: 20 },
+    ];
+    const res = flipSearch(evaluate, dims, holds);
+    expectFlipped(res, evaluate, holds);
+    expect(res.radius).toBeGreaterThanOrEqual(0.9 - 1e-9);
+    expect(res.radius).toBeLessThanOrEqual(0.9 + 0.06);
+    // y una unión donde el plano oblicuo está lejos de los ejes pero a 2,0 σ, mientras el de eje está a 2,6 σ
+    const holds2 = (m: number[]) => m[0]! < 2.6 && m[1]! < 2;
+    const res2 = flipSearch(evaluate, dims, holds2);
+    expectFlipped(res2, evaluate, holds2);
+    expect(res2.radius).toBeLessThanOrEqual(2 + 0.06);
+  });
+
+  it('región de vuelta que ningún eje toca (esquina de un cuadrante): el abanico la encuentra', () => {
+    // Vuelta si x0 ≥ 3 (el eje la encuentra a 3,0 σ) o si x0 ≥ 1,2 Y x1 ≥ 1,2 (esquina a √2·1,2 = 1,697 σ del origen,
+    // que ningún eje corta). Un arranque desde el eje daría 3,0 σ; el abanico y el refinamiento dan ≈ 1,70.
+    const evaluate = (v: number[]) => [v[0]!, Math.min(v[0]!, v[1]!)];
+    const holds = (m: number[]) => !(m[0]! >= 3 || m[1]! >= 1.2);
+    const dims: RobustDim[] = [
+      { key: 'u', base: 0, sigma: 1, min: -20, max: 20 },
+      { key: 'v', base: 0, sigma: 1, min: -20, max: 20 },
+    ];
+    const res = flipSearch(evaluate, dims, holds);
+    expectFlipped(res, evaluate, holds);
+    const exact = 1.2 * Math.SQRT2;
+    expect(res.radius).toBeGreaterThanOrEqual(exact - 1e-9);
+    expect(res.radius).toBeLessThanOrEqual(exact + 0.1);
+    expect(res.evaluations).toBeLessThan(260);
+    // en 3D (esquina del octante a √3·1,2 = 2,078 σ) con el abanico de Fibonacci
+    const evaluate3 = (v: number[]) => [v[0]!, Math.min(v[0]!, v[1]!, v[2]!)];
+    const dims3: RobustDim[] = [...dims, { key: 'w', base: 0, sigma: 1, min: -20, max: 20 }];
+    const res3 = flipSearch(evaluate3, dims3, holds);
+    expectFlipped(res3, evaluate3, holds);
+    expect(res3.radius).toBeGreaterThanOrEqual(1.2 * Math.sqrt(3) - 1e-9);
+    expect(res3.radius).toBeLessThanOrEqual(1.2 * Math.sqrt(3) + 0.1);
+  });
 
   it('una zona con muestras: pay neto de Archie con cutoffs, contra el predicado exacto', () => {
     // 300 muestras sintéticas de 0,1524 m (determinista); pay = muestras con Vsh < cV, φ > cφ y Sw < cSw
@@ -407,6 +527,17 @@ describe('búsqueda de objetivo', () => {
     // una métrica NaN nunca alcanza el objetivo
     const nan = seekTarget(() => [Number.NaN], dims, metric, 10);
     expect(nan.status).toBe('robust');
+  });
+
+  it('la evaluación de la base respeta shouldStop, presupuesto y onProgress', () => {
+    const stopped = seekTarget(evaluate, dims, metric, 30, { shouldStop: () => true });
+    expect(stopped.status).toBe('cancelled');
+    expect(stopped.evaluations).toBe(0);
+    expect(stopped.metrics).toBeNull();
+    const log: number[] = [];
+    seekTarget(evaluate, dims, metric, 30, { onProgress: (p) => log.push(p.evaluations), budget: 3 });
+    expect(log).toEqual([1, 2, 3]);
+    expect(seekTarget(evaluate, dims, metric, 30, { budget: 3 }).status).toBe('budget');
   });
 
   it('cuenta la evaluación de la base una sola vez', () => {

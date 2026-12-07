@@ -19,7 +19,7 @@ export const SUMMARY_MODULE_ID = 'zone-summary';
  * Ids de los módulos activos que alimentan al Sumario (incluido), en el orden de ejecución de la corrida. Solo cuenta
  * nodos `ok` y entradas efectivamente usadas: un método alternativo que no es la fuente elegida no aparece.
  */
-export function summaryAncestors(nodes: readonly NodeReport[], targetId = SUMMARY_MODULE_ID): string[] {
+export function summaryAncestors(nodes: readonly NodeReport[], targetId = SUMMARY_MODULE_ID, skipTargetInputs: readonly string[] = []): string[] {
   const byId = new Map(nodes.map((n) => [n.moduleId, n]));
   const seen = new Set<string>();
   const stack = [targetId];
@@ -29,10 +29,21 @@ export function summaryAncestors(nodes: readonly NodeReport[], targetId = SUMMAR
     const node = byId.get(id);
     if (!node || node.status !== 'ok') continue;
     seen.add(id);
-    for (const src of Object.values(node.inputs ?? {})) if (src?.kind === 'module') stack.push(src.moduleId);
+    for (const [key, src] of Object.entries(node.inputs ?? {})) {
+      if (id === targetId && skipTargetInputs.includes(key)) continue;
+      if (src?.kind === 'module') stack.push(src.moduleId);
+    }
   }
   return nodes.filter((n) => seen.has(n.moduleId)).map((n) => n.moduleId);
 }
+
+/**
+ * Entradas del Sumario que solo alimentan columnas fuera de `METRIC_KEYS` (Vsh del pay, k y kh del pay). Un módulo que
+ * llega al Sumario únicamente por ellas (p. ej. perm-core por la entrada opcional PERM, si el corte de k no la usa) no
+ * puede mover ninguna métrica de la búsqueda. Mantener en sincronía con `METRIC_KEYS` y con las entradas de
+ * `src/modules/zone-summary`: una entrada nueva cuenta como relevante mientras no se la liste acá.
+ */
+export const SUMMARY_NON_METRIC_INPUTS: readonly string[] = ['vsh', 'k'];
 
 interface ParamEntry {
   key: string;
@@ -41,6 +52,8 @@ interface ParamEntry {
   moduleName: string;
   /** Valor efectivo en la zona (lo que recibió `compute`); undefined si no es numérico o no se pudo resolver. */
   base: number | undefined;
+  /** true si algún módulo que lo lee llega a una columna de `METRIC_KEYS`. */
+  reachesMetrics: boolean;
 }
 
 /**
@@ -49,6 +62,7 @@ interface ParamEntry {
  */
 function summaryParams(registry: Registry, interpretation: Interpretation, result: { nodes: readonly NodeReport[] }, zoneId: string): { entries: ParamEntry[]; moduleIds: string[] } {
   const moduleIds = summaryAncestors(result.nodes);
+  const metricModules = new Set(summaryAncestors(result.nodes, SUMMARY_MODULE_ID, SUMMARY_NON_METRIC_INPUTS));
   const nodes = new Map(result.nodes.map((n) => [n.moduleId, n]));
   const entries: ParamEntry[] = [];
   const byKey = new Map<string, ParamEntry>();
@@ -70,11 +84,12 @@ function summaryParams(registry: Registry, interpretation: Interpretation, resul
         fallback ??= resolveParamsForModule(m, interpretation.params, zoneIds).byZone.get(zoneId) ?? {};
         base = fallback[local];
       }
-      const entry: ParamEntry = { key, spec, moduleIds: [id], moduleName: m.name, base: spec.type === 'number' && typeof base === 'number' && Number.isFinite(base) ? base : undefined };
+      const entry: ParamEntry = { key, spec, moduleIds: [id], moduleName: m.name, base: spec.type === 'number' && typeof base === 'number' && Number.isFinite(base) ? base : undefined, reachesMetrics: false };
       byKey.set(key, entry);
       entries.push(entry);
     }
   }
+  for (const e of entries) e.reachesMetrics = e.moduleIds.some((id) => metricModules.has(id));
   return { entries, moduleIds };
 }
 
@@ -94,8 +109,13 @@ export function robustnessCatalog(
   const { entries, moduleIds } = summaryParams(registry, interpretation, result, zoneId);
   const dims: RobustnessDim[] = [];
   const excluded: ExcludedParam[] = [];
-  for (const { key, spec, moduleIds: ids, moduleName, base } of entries) {
+  for (const { key, spec, moduleIds: ids, moduleName, base, reachesMetrics } of entries) {
     const skip = (reason: ExcludedParam['reason']) => excluded.push({ key, label: spec.label, moduleIds: ids, reason });
+    // Antes que la criba (y aunque esté apagada): sin camino a una métrica, no hay vuelta posible.
+    if (!reachesMetrics) {
+      skip('no-metric');
+      continue;
+    }
     if (spec.type !== 'number') {
       skip('not-numeric');
       continue;

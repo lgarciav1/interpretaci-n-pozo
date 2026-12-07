@@ -46,6 +46,8 @@ export function serveRobustness(endpoint: Endpoint, registry: Registry, search: 
   const masks = new MaskEvaluator();
   let session: RobustnessSession | null = null;
   let latest: string | null = null;
+  /** Trabajos recibidos y todavía no terminados; solo esos admiten `cancel` (el Set de cancelados no acumula). */
+  const queued = new Set<string>();
   const cancelled = new Set<string>();
   let chain: Promise<void> = Promise.resolve();
   let stopped = false;
@@ -98,6 +100,7 @@ export function serveRobustness(endpoint: Endpoint, registry: Registry, search: 
       if (stop()) reply({ type: 'cancelled', jobId: job.id });
       else reply({ type: 'error', jobId: job.id, message: error instanceof Error ? error.message : String(error) });
     } finally {
+      queued.delete(job.id);
       cancelled.delete(job.id);
     }
   };
@@ -105,11 +108,12 @@ export function serveRobustness(endpoint: Endpoint, registry: Registry, search: 
   const onMessage = (ev: MessageEvent) => {
     const msg = ev.data as ToRobustness;
     if (msg?.type === 'cancel') {
-      cancelled.add(msg.jobId);
+      if (queued.has(msg.jobId)) cancelled.add(msg.jobId);
       return;
     }
     if (msg?.type === 'run') {
       latest = msg.job.id;
+      queued.add(msg.job.id);
       chain = chain.then(() => execute(msg.job, msg.inputs));
     }
   };
