@@ -208,9 +208,9 @@ describe('impacto contra el motor (pozo sintético)', () => {
       expect(z.netPay.sign === 0 || z.netPay.sign === null).toBe(true);
     }
     const text = describeScenarioImpact(impact);
-    expect(text).toContain(`Zona ${zC!.name}: neto pay`);
+    expect(text).toContain(`Zona ${zC!.name}: espesor útil`);
     expect(text).toContain('dejan de ser pay');
-    expect(text).toMatch(/pay → reservorio sin pay/);
+    expect(text).toMatch(/útil → permeable sin útil/);
   });
 
   it('un cambio de método de Sw cambia la Sw de las zonas', () => {

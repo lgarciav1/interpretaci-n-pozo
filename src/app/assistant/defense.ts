@@ -162,7 +162,7 @@ export function buildDefensePrep(context: AssistantContext): DefenseCard[] {
       question: `En la zona ${g.name}, ¿qué ocurre con los ${fmtPlain(g.netRes, 2)} m de espesor permeable frente al útil (${fmt(g.netPay)})?`,
       summary:
         Number.isFinite(g.noDataPay) && g.noDataPay > 0
-          ? `Quedan ${fmtPlain(g.noDataPay, 2)} m de reservorio neto sin Sw (no clasificados como pay ni no-pay).`
+          ? `Quedan ${fmtPlain(g.noDataPay, 2)} m de espesor permeable sin Sw (no clasificados como pay ni no-pay).`
           : `La zona tiene ${fmtPlain(g.netRes, 2)} m de espesor permeable pero el corte de Sw descarta prácticamente todo el espesor.`,
       evidence: [`Verificá cobertura de RT/RXO/PHIE y Rw en ${g.name}.`],
       sources: [SUMMARY_SRC],

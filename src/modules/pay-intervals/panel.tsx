@@ -50,7 +50,7 @@ function PayIntervalsPanel({ module, interpretation, result }: ModulePanelProps)
         size="sm"
         icon="layers"
         title="Faltan los cutoffs"
-        description="Los tramos de pay salen de la bandera de pay neto (NET_PAY), con φ y Sw. Definí los cutoffs en el paso Cutoffs y volvé al Sumario."
+        description="Los tramos de pay salen de la bandera de espesor útil (NET_PAY), con φ y Sw. Definí los cutoffs en el paso Cutoffs y volvé al Sumario."
       />
     );
   }
@@ -129,7 +129,7 @@ function PayIntervalsPanel({ module, interpretation, result }: ModulePanelProps)
     },
     {
       key: 'net',
-      header: 'Neto',
+      header: 'Útil',
       align: 'num',
       title: anyGaps ? 'Espesor útil (m); debajo, el total con las intercalaciones unidas' : 'Espesor útil (m)',
       render: (r) => (
@@ -189,7 +189,7 @@ function PayIntervalsPanel({ module, interpretation, result }: ModulePanelProps)
           <div className="pay-kpi__value num" data-testid="pay-net">
             {fmt(sum.net, 2)} <span className="pay-kpi__unit">m</span>
           </div>
-          <div className="pay-kpi__sub num">{sum.gross > sum.net + 1e-6 ? `bruto ${fmt(sum.gross, 2)}` : 'sin intercalaciones'}</div>
+          <div className="pay-kpi__sub num">{sum.gross > sum.net + 1e-6 ? `total ${fmt(sum.gross, 2)}` : 'sin intercalaciones'}</div>
         </div>
         <div className="pay-kpi">
           <div className="pay-kpi__label" title="Capacidad de flujo de los tramos listados">Σ k·h</div>

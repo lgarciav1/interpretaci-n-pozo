@@ -160,7 +160,7 @@ function CgrPanel({ module, result }: ModulePanelProps) {
       )}
 
       <p className="cgr-panel__note">
-        CGR elimina la radiactividad del uranio pero conserva torio y potasio (arcillas, feldespatos y micas). Activá «Comparar» en IGR desde CGR o guardá un snapshot con Cortina para ver el cambio en Vsh, porosidad efectiva y pay neto.
+        CGR elimina la radiactividad del uranio pero conserva torio y potasio (arcillas, feldespatos y micas). Activá «Comparar» en IGR desde CGR o guardá un snapshot con Cortina para ver el cambio en Vsh, porosidad efectiva y espesor útil.
       </p>
     </div>
   );

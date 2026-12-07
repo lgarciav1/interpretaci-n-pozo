@@ -51,7 +51,7 @@ function IgrCgrPanel({ result }: ModulePanelProps) {
         )}
       </div>
       <p className="cgr-panel__note">
-        Los extremos de arena limpia y arcilla de este módulo son independientes de los del GR total. Activá «Comparar» arriba o usá Snapshots y Cortina para contrastar el impacto en Vsh, porosidad efectiva y pay neto.
+        Los extremos de arena limpia y arcilla de este módulo son independientes de los del GR total. Activá «Comparar» arriba o usá Snapshots y Cortina para contrastar el impacto en Vsh, porosidad efectiva y espesor útil.
       </p>
     </div>
   );

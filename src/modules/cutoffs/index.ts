@@ -9,7 +9,7 @@ import { SHARED_PARAMS } from '../sharedParams';
 
 export default defineModule({
   id: 'cutoffs',
-  name: 'Cutoffs de reservorio y pay',
+  name: 'Cutoffs de espesores',
   description: 'Marca el espesor de Arena (poco arcillosa), dentro de él el espesor permeable (poroso y, si se pide, con k) y, dentro de él, el espesor útil (con poca agua).',
   category: 'cutoffs',
   workspace: 'petrophysics',
@@ -93,7 +93,7 @@ export default defineModule({
         description: 'El término de k solo cuenta con el corte de permeabilidad activo. Si no, 0.',
       },
       { latex: 'NET_{pay} = 1 \\iff NET_{res} = 1\\ \\wedge\\ S_w \\le S_{w,max}', description: 'Si no, 0.' },
-      { latex: 'H_{pay} \\le H_{res} \\le H_{arena} \\le H_{bruto}', description: 'Por construcción, cada espesor está contenido en el anterior.' },
+      { latex: 'H_{pay} \\le H_{res} \\le H_{arena} \\le H_{total}', description: 'Por construcción, cada espesor está contenido en el anterior.' },
     ],
     references: [
       'Asquith, G. y Krygowski, D. (2004). Basic Well Log Analysis, 2.ª ed. AAPG Methods in Exploration 16.',

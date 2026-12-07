@@ -69,7 +69,7 @@ export function scenarioMethodAnswer(
   const current = result.sources?.[m.port];
   const currentName = current?.kind === 'module' ? (context.registry?.get(current.moduleId)?.name ?? current.moduleId) : current?.kind === 'curve' ? `la curva medida ${current.curveId}` : 'la regla por defecto';
   return textAnswer(
-    `Escenario: ${m.port} con ${m.name} en lugar de ${currentName}${where}. Abrilo en Escenarios para ver cuánto cambian Sw, el pay neto y el volumen, y dónde cambia la clasificación. No modifica la interpretación hasta que lo confirmes.${zoneNote}`,
+    `Escenario: ${m.port} con ${m.name} en lugar de ${currentName}${where}. Abrilo en Escenarios para ver cuánto cambian Sw, el espesor útil y el volumen, y dónde cambia la clasificación. No modifica la interpretación hasta que lo confirmes.${zoneNote}`,
     [SCENARIO_SRC],
     [{ kind: 'scenario', name: `${m.port} con ${m.name}`, zoneId: zone?.id ?? null, changes: [{ kind: 'source', port: m.port, source: ref }], label: 'Comparar en Escenarios' }],
   );

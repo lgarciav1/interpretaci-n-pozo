@@ -243,7 +243,7 @@ export function buildCrossCheckReport(
       }
     } else if (Number.isFinite(payBase) && payBase > payTop) {
       observedColumnM = payBase - payTop;
-      columnBasis = 'rango vertical con pay neto (sin FWL confirmado)';
+      columnBasis = 'rango vertical con espesor útil (sin FWL confirmado)';
     }
   }
 

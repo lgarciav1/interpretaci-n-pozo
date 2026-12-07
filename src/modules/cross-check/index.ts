@@ -16,7 +16,7 @@ export default definePanelModule({
   workspace: ['petrophysics', 'geology'],
   docs: {
     summary:
-      'Audita en vivo la consistencia física entre mediciones independientes sin recalcular petrofísica ni ocultar ensayos faltantes: (1) porcentaje de pay con Sw por debajo de Swi de SCAL; (2) medianas de agua ligada en reservorio neto comparando Archie (BVW), RMN (BVI) y SCAL (φe·Swi); (3) sesgos de porosidad entre perfil (PHIE), RMN y corona distinguiendo derrumbes, déficit por gas/fluido o matriz; (4) contradicciones entre contactos MDT (OWC/GWC) y pay o arenas acuíferas; (5) columna máxima retenible desde la presión de desplazamiento Pd de MICP/SCAL declarando los supuestos interfaciales y de densidad; y (6) impacto de uranio espectral en GR y fracción móvil del hidrocarburo en pay cuando G06/G07 están activos.',
+      'Audita en vivo la consistencia física entre mediciones independientes sin recalcular petrofísica ni ocultar ensayos faltantes: (1) porcentaje de pay con Sw por debajo de Swi de SCAL; (2) medianas de agua ligada en el espesor permeable comparando Archie (BVW), RMN (BVI) y SCAL (φe·Swi); (3) sesgos de porosidad entre perfil (PHIE), RMN y corona distinguiendo derrumbes, déficit por gas/fluido o matriz; (4) contradicciones entre contactos MDT (OWC/GWC) y pay o arenas acuíferas; (5) columna máxima retenible desde la presión de desplazamiento Pd de MICP/SCAL declarando los supuestos interfaciales y de densidad; y (6) impacto de uranio espectral en GR y fracción móvil del hidrocarburo en pay cuando G06/G07 están activos.',
     equations: [
       {
         latex: '\\%(S_w < S_{wi} - \\varepsilon) = 100\\,\\frac{N_{\\text{pay}}(S_w < S_{wi} - \\varepsilon)}{N_{\\text{pay}}}',
@@ -26,7 +26,7 @@ export default definePanelModule({
       {
         latex: '\\text{BVW} = \\phi_e\\,S_w \\quad \\text{vs.} \\quad \\text{BVI}_{\\text{RMN}} \\quad \\text{vs.} \\quad \\text{BVI}_{\\text{SCAL}} = \\phi_e\\,S_{wi}',
         description:
-          'Medianas (P50) de volumen de agua y agua ligada en reservorio neto. Detecta sobreestimación de BVI por corte fijo de T2 (33 ms) cuando BVI_RMN / BVI_SCAL ≥ 1,25 (atención) o ≥ 1,5 (tensión).',
+          'Medianas (P50) de volumen de agua y agua ligada en el espesor permeable. Detecta sobreestimación de BVI por corte fijo de T2 (33 ms) cuando BVI_RMN / BVI_SCAL ≥ 1,25 (atención) o ≥ 1,5 (tensión).',
       },
       {
         latex: '\\Delta\\phi_{\\text{RMN}} = \\operatorname{mediana}(\\phi_{e,\\text{RMN}} - \\phi_e), \\qquad \\Delta\\phi_{\\text{corona}} = \\operatorname{mediana}(\\phi_e - \\phi_{\\text{corona}})',

@@ -9,6 +9,7 @@ import type { TrackBox } from './layout';
 import { formatReadout, valueAt } from './readout';
 import type { ResolvedCurve, ResolvedTrack } from './resolve';
 import { valueToFraction } from './scale';
+import { THICKNESS_SHORT } from '../core/thicknessLabels';
 
 /** Curva de línea de la pista más cercana al puntero en la muestra `idx` (o la de arriba si ninguna tiene dato). */
 export function nearestCurveAt(track: ResolvedTrack, box: Pick<TrackBox, 'x' | 'width'>, idx: number, x: number): ResolvedCurve | null {
@@ -129,17 +130,17 @@ export function measureCardItems(summary: DepthIntervalSummary | null | undefine
   const items: MeasureCardItem[] = [];
   if (summary.hasNetRes) {
     if (Number.isFinite(summary.netRes)) {
-      items.push({ label: 'Res.', value: `${formatNumber(summary.netRes, { digits: 2 })} m` });
+      items.push({ label: THICKNESS_SHORT.netRes, value: `${formatNumber(summary.netRes, { digits: 2 })} m` });
     }
     if (summary.hasNetPay && Number.isFinite(summary.netPay)) {
       const ntg = Number.isFinite(summary.ntgPay) ? ` · NTG ${formatNumber(summary.ntgPay, { digits: 2 })}` : '';
-      items.push({ label: 'Pay', value: `${formatNumber(summary.netPay, { digits: 2 })} m${ntg}`, accent: summary.netPay > 0 });
+      items.push({ label: THICKNESS_SHORT.netPay, value: `${formatNumber(summary.netPay, { digits: 2 })} m${ntg}`, accent: summary.netPay > 0 });
     }
     if (Number.isFinite(summary.phiRes)) {
-      items.push({ label: 'φe (res.)', value: `${formatNumber(summary.phiRes, { digits: 3 })} v/v` });
+      items.push({ label: 'φe (perm.)', value: `${formatNumber(summary.phiRes, { digits: 3 })} v/v` });
     }
     if (Number.isFinite(summary.swPay)) {
-      items.push({ label: 'Sw (pay)', value: `${formatNumber(summary.swPay, { digits: 3 })} v/v` });
+      items.push({ label: 'Sw (útil)', value: `${formatNumber(summary.swPay, { digits: 3 })} v/v` });
     }
     if (Number.isFinite(summary.kGeoPay)) {
       items.push({ label: 'k geom.', value: `${fmtK(summary.kGeoPay)} mD` });

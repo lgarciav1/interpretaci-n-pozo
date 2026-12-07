@@ -222,7 +222,7 @@ export default defineModule({
   },
   docs: {
     summary:
-      'Lectura automática hecha con reglas, sin inteligencia artificial: detecta los tramos contiguos de pay neto (y de reservorio acuífero), fusiona los huecos cortos, descarta los de poco espesor y, para cada uno, junta la evidencia (Sw baja, resistividad profunda relativa a un tramo acuífero, cruce densidad–neutrón) para decir si es probable gas, petróleo, agua o dudoso, con una confianza alta, media o baja. El derrumbe baja la confianza a baja; el carbón vuelve dudoso el fluido. Los tramos se ordenan por h·φ·Sh. Un pay seguido por agua dentro del mismo reservorio continuo se informa como contacto aparente.',
+      'Lectura automática hecha con reglas, sin inteligencia artificial: detecta los tramos contiguos de espesor útil (y de reservorio acuífero), fusiona los huecos cortos, descarta los de poco espesor y, para cada uno, junta la evidencia (Sw baja, resistividad profunda relativa a un tramo acuífero, cruce densidad–neutrón) para decir si es probable gas, petróleo, agua o dudoso, con una confianza alta, media o baja. El derrumbe baja la confianza a baja; el carbón vuelve dudoso el fluido. Los tramos se ordenan por h·φ·Sh. Un pay seguido por agua dentro del mismo reservorio continuo se informa como contacto aparente.',
     equations: [
       { latex: 'I = h \\cdot \\phi \\cdot (1 - S_w)', description: 'Importancia del tramo (m): espesor neto por porosidad media por saturación de hidrocarburo.' },
       { latex: 'R_t / R_{t,ref} \\ge r_{min}', description: 'Resistividad profunda del tramo contra la mediana de un tramo acuífero (misma zona, si no el del pozo).' },

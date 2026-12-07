@@ -237,7 +237,7 @@ const TOOLS: Readonly<Record<string, ReturnType<typeof tool>[]>> = {
     tool('tool:permeability', 'Permeabilidad', 'Escala logarítmica 0,01–10 000 mD', factory('petrophysics', 'permeability'), ['PERM']),
   ],
   flags: [
-    tool('tool:flags', 'Banderas', 'Reservorio y pay netos como franjas', factory('petrophysics', 'flags'), []),
+    tool('tool:flags', 'Banderas', 'Espesores permeable y útil como franjas', factory('petrophysics', 'flags'), []),
     tool('tool:indicators', 'Indicadores', 'Gas, arcilla, carbón, derrumbe y déficit de RMN como franjas', factory('petrophysics', 'indicators'), ['IND_GAS', 'IND_SHALE', 'IND_COAL', 'IND_WASHOUT', 'IND_NMR_DEFICIT']),
   ],
 };

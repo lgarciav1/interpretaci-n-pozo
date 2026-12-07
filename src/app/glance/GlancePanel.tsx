@@ -33,6 +33,7 @@ import { glanceCards, pickettCloud, positiveMedianAt, stackedHistogram, zoneInde
 import { useGlance } from './store';
 import { SETTLE_MS, useSettled } from '../useSettled';
 import './glance.css';
+import { THICKNESS_SHORT } from '../../core/thicknessLabels';
 
 type Rows = TableValue['rows'];
 
@@ -109,12 +110,12 @@ function GlanceBody({ live }: { live: SeriesContext }) {
       )}
 
       <div className="glance-cards" aria-label={`Resumen de ${zone ? `la zona ${zone.name}` : 'todas las zonas'}`}>
-        <Card label="Bruto" value={m(cards?.gross ?? NaN)} unit="m" />
-        <Card label="Neto" value={m(cards?.net ?? NaN)} unit="m" sub="reservorio" />
-        <Card label="N/G" value={pct(cards?.ntg ?? NaN)} sub="reservorio" />
-        <Card label="Pay" value={m(cards?.pay ?? NaN)} unit="m" />
-        <Card label="φ" value={pct(cards?.phiNet ?? NaN, 1)} sub="neto" />
-        <Card label="Sw" value={pct(cards?.swPay ?? NaN)} sub="pay" />
+        <Card label={THICKNESS_SHORT.gross} value={m(cards?.gross ?? NaN)} unit="m" />
+        <Card label={THICKNESS_SHORT.netRes} value={m(cards?.net ?? NaN)} unit="m" />
+        <Card label="N/G" value={pct(cards?.ntg ?? NaN)} sub="permeable" />
+        <Card label={THICKNESS_SHORT.netPay} value={m(cards?.pay ?? NaN)} unit="m" />
+        <Card label="φ" value={pct(cards?.phiNet ?? NaN, 1)} sub="permeable" />
+        <Card label="Sw" value={pct(cards?.swPay ?? NaN)} sub="útil" />
       </div>
       {!rows && <p className="glance-note">Las tarjetas aparecen cuando el sumario por zona tiene banderas de cutoffs, φe y Sw.</p>}
 

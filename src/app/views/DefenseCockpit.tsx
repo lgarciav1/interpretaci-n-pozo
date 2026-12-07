@@ -20,6 +20,7 @@ import { activeDefenseZoneId, buildDefenseZoneKpis, pickDefenseQuestion, stackCa
 import { useViewsUi } from './store';
 import { exitDefense } from './actions';
 import { requestZoneMarginFocus, useZoneMargins, zoneMarginKey, zoneMarginText, zoneMarginTitle, type ZoneMargin } from './zoneMargins';
+import { THICKNESS_SHORT } from '../../core/thicknessLabels';
 
 const fmt = (v: number | null, digits: number) => (v !== null && Number.isFinite(v) ? formatNumber(v, { digits }) : '—');
 
@@ -140,7 +141,7 @@ export function DefenseZoneStrip() {
               <span className="defense-zone-kpi__metrics">Zona sello</span>
             ) : (
               <span className="defense-zone-kpi__metrics num">
-                <span>Pay {fmt(z.netPay, 1)} m</span>
+                <span>{THICKNESS_SHORT.netPay} {fmt(z.netPay, 1)} m</span>
                 <span>φ {fmt(z.phiPay, 3)}</span>
                 <span>Sw {fmt(z.swPay, 3)}</span>
                 {z.volume && (
