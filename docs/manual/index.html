@@ -425,7 +425,7 @@ dialog.lb button { position: absolute; top: 8px; right: 8px; width: 36px; height
     <div class="wrap">
       <div class="hero__top">
         <span class="pill">Interpretación de perfiles · FIUBA · 2C 2026</span>
-        <span class="small mono">Manual de uso · versión 2026-11-27</span>
+        <span class="small mono">Manual de uso · versión 2026-12-07</span>
       </div>
       <div class="hero__grid">
         <div class="hero__mark">
@@ -466,15 +466,16 @@ dialog.lb button { position: absolute; top: 8px; right: 8px; width: 36px; height
           <h3>Cómo se abre</h3>
           <ol class="steps">
             <li><span>Extraé el ZIP de entrega y hacé <strong>doble clic en <code>Interpretacion.html</code></strong>. Funciona en Chrome, Edge y Firefox actuales.</span></li>
-            <li><span>En <strong>Inicio</strong> elegí <strong>Cargar pozo</strong> (Excel, LAS o CSV), <strong>Abrir proyecto</strong> (un <code>.pozo.json</code> guardado), <strong>Ver demostración</strong> (pozo sintético) o el <strong>Entrenador</strong>.</span></li>
+            <li><span>En <strong>Inicio</strong> elegí <strong>Cargar pozo</strong> (Excel, LAS o CSV), <strong>Datos del TP</strong>, <strong>Modo defensa</strong> (carga el pozo del TP ya configurado, con sus parámetros, presiones MDT, corona y vistas de presentación), <strong>Abrir proyecto</strong> (un <code>.pozo.json</code> guardado), <strong>Ver demostración</strong> (pozo sintético), el <strong>Entrenador</strong> o el <strong>Manual de uso</strong>.</span></li>
+            <li><span>Al terminar de cargar entrás <strong>directo</strong> al espacio de trabajo: no hay pantalla intermedia.</span></li>
             <li><span>Si ya trabajaste antes en ese navegador, Inicio ofrece <strong>Seguir donde quedaste</strong>: el autoguardado recupera zonas, parámetros, presiones, corona y snapshots.</span></li>
             <li><span>Esperá el estado <strong>Motor listo</strong> en la barra superior antes de exportar resultados.</span></li>
           </ol>
-          <div class="note"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="8"/><path d="M10 9v5M10 6.2v.1" stroke-linecap="round"/></svg><p>La sarta 3D de Inicio es interactiva: <b>arrastrá para girarla</b> y hacé clic en una herramienta para ver qué mide. Es una demostración armada con el catálogo; no corresponde a ningún pozo cargado.</p></div>
+          <div class="note"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="8"/><path d="M10 9v5M10 6.2v.1" stroke-linecap="round"/></svg><p>La sarta 3D de Inicio es de referencia: <b>arrastrá para girarla</b> y hacé clic en una herramienta para ver qué mide. Está armada con el catálogo y no corresponde a ningún pozo cargado. Con un pozo abierto, <strong>Explorar sarta</strong> vuelve a ella.</p></div>
         </div>
-        <figure tabindex="0" data-full="img/01-inicio.webp" data-cap="Pantalla de Inicio: cargar pozo, entrenador, abrir proyecto o ver la demostración.">
-          <div class="frame"><img src="img/01-inicio.webp" width="1800" height="1125" alt="Pantalla de Inicio de fiubaLog con la sarta triple combo en 3D" loading="lazy"></div>
-          <figcaption><b>Inicio</b>Las cuatro entradas a la app y la sarta triple combo en 3D.</figcaption>
+        <figure tabindex="0" data-full="img/01-inicio.webp" data-cap="Pantalla de Inicio: cargar pozo, datos del TP, modo defensa, abrir proyecto o ver la demostración, con la sarta de referencia en 3D.">
+          <div class="frame"><img src="img/01-inicio.webp" width="1800" height="1125" alt="Pantalla de Inicio de fiubaLog con las entradas a la app y la sarta triple combo en 3D" loading="lazy"></div>
+          <figcaption><b>Inicio</b>Las entradas directas a la app y la sarta triple combo de referencia.</figcaption>
         </figure>
       </div>
 
@@ -489,7 +490,7 @@ dialog.lb button { position: absolute; top: 8px; right: 8px; width: 36px; height
               <tr><td class="mono">Calidad</td><td>Leer derrumbes, caliper inválido y curvas a revisar</td><td>Qué tramos no son confiables para densidad y PE</td></tr>
               <tr><td class="mono">Arcilla → Rw</td><td>Fijar GR limpio y GR arcilla, matriz y fluido, temperatura</td><td>VSH, PHIE, TEMP y RW por zona</td></tr>
               <tr><td class="mono">Saturación → Perm.</td><td>Elegir modelo de Sw y exponentes, método de k</td><td>SW, BVW, R0 y PERM sobre el visor</td></tr>
-              <tr><td class="mono">Cutoffs → Volumen</td><td>Mover Vsh, φ y Sw de corte; cargar área y factor de volumen</td><td>Neto pay, N/G, sumario por zona y OOIP/OGIP</td></tr>
+              <tr><td class="mono">Cutoffs → Volumen</td><td>Mover Vsh, φ y Sw de corte; cargar área y factor de volumen</td><td>Espesor útil, N/G útil, sumario por zona y OOIP/OGIP</td></tr>
               <tr><td class="mono">Guardar</td><td><kbd>Ctrl</kbd> <kbd>S</kbd> y <kbd>Ctrl</kbd> <kbd>E</kbd> para exportar</td><td>Proyecto <code>.pozo.json</code>, LAS/CSV/Excel, figuras e informe</td></tr>
             </tbody>
           </table>
@@ -505,51 +506,83 @@ dialog.lb button { position: absolute; top: 8px; right: 8px; width: 36px; height
         <div class="bar"></div>
         <div class="eyebrow"><span class="tope">Capítulo 02</span><span>Mapa de la interfaz</span></div>
         <h2>Todo en una pantalla.</h2>
-        <p class="lede">El visor ocupa el centro. Arriba, el proyecto y el flujo; a la derecha, el panel del paso y un riel de pestañas con los gráficos y herramientas. Pasá el puntero por los números.</p>
+        <p class="lede">El visor ocupa el centro. Arriba, el proyecto, los espacios por tarea y el flujo; a la derecha, el panel del paso y un riel de pestañas con los gráficos y la biblioteca de herramientas. Pasá el puntero por los números.</p>
       </div>
 
       <div class="annot" id="annot">
-        <div class="frame"><img src="img/05-espacio.webp" width="1800" height="1125" alt="Espacio de trabajo con once zonas numeradas" loading="lazy"></div>
-        <button class="hs" style="left:12%;top:3.1%" data-k="1" aria-label="1: Ruta y pozo activo">1</button>
-        <button class="hs" style="left:37.5%;top:3.1%" data-k="2" aria-label="2: Espacios de trabajo">2</button>
-        <button class="hs" style="left:53.4%;top:3.1%" data-k="3" aria-label="3: Motor y deshacer">3</button>
-        <button class="hs" style="left:73.5%;top:3.1%" data-k="4" aria-label="4: Acciones del proyecto">4</button>
-        <button class="hs" style="left:34%;top:9.3%" data-k="5" aria-label="5: Barra del flujo">5</button>
-        <button class="hs" style="left:88%;top:9.3%" data-k="6" aria-label="6: Revisados y cronómetro">6</button>
-        <button class="hs" style="left:47%;top:16.1%" data-k="7" aria-label="7: Barra del visor">7</button>
-        <button class="hs" style="left:20.8%;top:36%" data-k="8" aria-label="8: Encabezados de pista">8</button>
-        <button class="hs" style="left:4.7%;top:67.5%" data-k="9" aria-label="9: Zonas">9</button>
-        <button class="hs" style="left:42%;top:78%" data-k="10" aria-label="10: Pistas">10</button>
-        <button class="hs" style="left:82%;top:28%" data-k="11" aria-label="11: Panel del paso">11</button>
-        <button class="hs" style="left:97.9%;top:36%" data-k="12" aria-label="12: Riel de pestañas">12</button>
+        <div class="frame"><img src="img/05-espacio-claro.webp" width="1800" height="1125" alt="Espacio de trabajo Interpretar con trece zonas numeradas" loading="lazy"></div>
+        <button class="hs" style="left:10%;top:3.2%" data-k="1" aria-label="1: Ruta y pozo activo">1</button>
+        <button class="hs" style="left:20.5%;top:3.2%" data-k="2" aria-label="2: Espacios de dominio">2</button>
+        <button class="hs" style="left:39%;top:3.2%" data-k="3" aria-label="3: Espacios por tarea">3</button>
+        <button class="hs" style="left:65.2%;top:3.2%" data-k="4" aria-label="4: Motor y deshacer">4</button>
+        <button class="hs" style="left:77.5%;top:3.2%" data-k="5" aria-label="5: Acciones del proyecto">5</button>
+        <button class="hs" style="left:75%;top:9.3%" data-k="6" aria-label="6: Barra del flujo">6</button>
+        <button class="hs" style="left:80.5%;top:9.3%" data-k="7" aria-label="7: Revisados y cronómetro">7</button>
+        <button class="hs" style="left:60.5%;top:16%" data-k="8" aria-label="8: Barra del visor">8</button>
+        <button class="hs" style="left:11%;top:33.6%" data-k="9" aria-label="9: Encabezados de pista">9</button>
+        <button class="hs" style="left:11.6%;top:64%" data-k="10" aria-label="10: Zonas">10</button>
+        <button class="hs" style="left:43.5%;top:72%" data-k="11" aria-label="11: Pistas">11</button>
+        <button class="hs" style="left:85%;top:32%" data-k="12" aria-label="12: Panel del paso">12</button>
+        <button class="hs" style="left:97.3%;top:72%" data-k="13" aria-label="13: Riel de pestañas">13</button>
       </div>
       <ul class="legend" id="legend" style="margin-top:22px">
-        <li data-k="1"><span>1</span><span><b>Ruta y pozo activo</b>Inicio › proyecto › pozo. Con varios pozos, el menú cambia de pozo.</span></li>
-        <li data-k="2"><span>2</span><span><b>Espacios de trabajo</b>Petrofísica (11 pasos) y Geología (5 pasos). Comparten pozo y zonas.</span></li>
-        <li data-k="3"><span>3</span><span><b>Motor, deshacer y rehacer</b>El punto verde indica el Web Worker listo; el ícono de guardado muestra el autoguardado.</span></li>
-        <li data-k="4"><span>4</span><span><b>Proyecto</b>Cargar pozo, guardar vista, exportar, menú Proyecto, pantalla completa, modo defensa, ecuaciones, manual de uso, buscar y preferencias.</span></li>
-        <li data-k="5"><span>5</span><span><b>Barra del flujo</b>Cada paso con su estado. Un clic abre sus parámetros en el panel.</span></li>
-        <li data-k="6"><span>6</span><span><b>Calculados · revisados y cronómetro</b>«11 · 2 rev.» distingue lo que tocaste de los valores de fábrica.</span></li>
-        <li data-k="7"><span>7</span><span><b>Barra del visor</b>Plantilla de pistas, armar pistas, intervalo, escala (1:8.100…), zoom y ver todo.</span></li>
-        <li data-k="8"><span>8</span><span><b>Encabezados</b>Escala, unidad y trazo de cada curva. Con el cursor muestran la lectura a esa profundidad.</span></li>
-        <li data-k="9"><span>9</span><span><b>Zonas</b>Bandas A–E con sus topes. Arrastrá un tope para moverlo.</span></li>
-        <li data-k="10"><span>10</span><span><b>Pistas</b>Medidas y calculadas, con rellenos, escala log en resistividad y columna volumétrica.</span></li>
-        <li data-k="11"><span>11</span><span><b>Panel del paso</b>Métodos disponibles, parámetros (global o por zona), herramientas y resultados.</span></li>
-        <li data-k="12"><span>12</span><span><b>Riel de pestañas</b>Paso, Resumen, Tablas, Avisos, Crossplot, Histograma, MDT, Corona, Tendencias y Más.</span></li>
+        <li data-k="1"><span>1</span><span><b>Ruta y pozo activo</b>El logo vuelve a Inicio. Con varios pozos, el menú del pozo cambia de uno a otro.</span></li>
+        <li data-k="2"><span>2</span><span><b>Espacios de dominio</b>Petrofísica (11 pasos) y Geología (5 pasos). Comparten pozo y zonas.</span></li>
+        <li data-k="3"><span>3</span><span><b>Espacios por tarea</b>Cargar, Interpretar, Analizar y Defender (<kbd>Alt</kbd> <kbd>1</kbd>…<kbd>4</kbd>). Cambian la disposición, no el cálculo.</span></li>
+        <li data-k="4"><span>4</span><span><b>Motor, deshacer y rehacer</b>El punto verde indica el Web Worker listo; el ícono de guardado muestra el autoguardado.</span></li>
+        <li data-k="5"><span>5</span><span><b>Proyecto</b>Cargar pozo, guardar vista, exportar, menú Proyecto, pantalla completa, modo defensa, manual de uso, ecuaciones, buscar y preferencias.</span></li>
+        <li data-k="6"><span>6</span><span><b>Barra del flujo</b>Cada paso con su estado: marcador vacío si está calculado con valores de fábrica, tilde si lo revisaste, punto de advertencia si tiene avisos. Un clic abre sus parámetros.</span></li>
+        <li data-k="7"><span>7</span><span><b>Revisados y cronómetro</b>«2/11 rev.» y la barra de progreso cuentan los pasos que revisaste, no los que se calcularon con valores de fábrica.</span></li>
+        <li data-k="8"><span>8</span><span><b>Barra del visor</b>Plantilla de pistas, armar pistas, intervalo, escala (1:6.900…), zoom y ver todo.</span></li>
+        <li data-k="9"><span>9</span><span><b>Encabezados</b>Escala, unidad y trazo de cada curva. Con el cursor muestran la lectura a esa profundidad.</span></li>
+        <li data-k="10"><span>10</span><span><b>Zonas</b>Bandas A–E con sus topes. Arrastrá un tope para moverlo.</span></li>
+        <li data-k="11"><span>11</span><span><b>Pistas</b>Medidas y calculadas, con rellenos, escala log en resistividad y columna volumétrica.</span></li>
+        <li data-k="12"><span>12</span><span><b>Panel del paso</b>Métodos disponibles, parámetros (global o por zona), herramientas y resultados.</span></li>
+        <li data-k="13"><span>13</span><span><b>Riel de pestañas</b>Paso, Resumen, Tablas, Avisos, Crossplot, Histograma, MDT, Corona, Tendencias y Biblioteca.</span></li>
       </ul>
 
+      <div class="block" id="espacios">
+        <h3>Cuatro espacios por tarea</h3>
+        <div class="prose"><p>El selector de la barra superior (o <kbd>Alt</kbd> <kbd>1</kbd> a <kbd>4</kbd>) cambia la disposición según lo que estés haciendo. Cada espacio recuerda sus anchos. El visor no se vuelve a cargar y el motor no recalcula: es la misma interpretación, mirada de otra manera.</p></div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Espacio</th><th>Atajo</th><th>Qué muestra</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Cargar</strong></td><td class="mono"><kbd>Alt</kbd> <kbd>1</kbd></td><td>Columna de curvas abierta, visor y control de calidad.</td></tr>
+              <tr><td><strong>Interpretar</strong></td><td class="mono"><kbd>Alt</kbd> <kbd>2</kbd></td><td>Visor ancho con el panel del paso a la derecha. Es el espacio con el que abre la app.</td></tr>
+              <tr><td><strong>Analizar</strong></td><td class="mono"><kbd>Alt</kbd> <kbd>3</kbd></td><td>El gráfico (crossplot, histograma, MDT…) al centro, con el visor angosto como referencia.</td></tr>
+              <tr><td><strong>Defender</strong></td><td class="mono"><kbd>Alt</kbd> <kbd>4</kbd></td><td>Tablero, Resumen, Asistente en Defensa y Vistas junto al visor, con el botón <em>Presentar</em>.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="small">Al abrir un paso de calidad la app pasa sola a Cargar, y al abrir el Sumario pasa a Defender. Ningún panel desaparece en ningún espacio: cambia dónde queda cada cosa.</p>
+      </div>
+
       <div class="block">
-        <h3>El riel y el menú «Más»</h3>
         <div class="split split--rev">
-          <figure tabindex="0" data-full="img/28-mas.webp" data-cap="Menú Más: agua de formación, perfil radial, tipos de roca, saturación por altura, SCAL, calibración, digitalizar, torneo, preparar datos, zonas, distribuciones, origen, vistas, asistente y motor.">
-            <div class="frame"><img src="img/28-mas.webp" width="1800" height="1125" alt="Menú Más desplegado sobre el panel lateral" loading="lazy"></div>
-            <figcaption><b>Más</b>Todas las pestañas secundarias en un menú agrupado.</figcaption>
+          <figure tabindex="0" data-full="img/espacio-analizar.webp" data-cap="Espacio Analizar: el crossplot de densidad contra neutrón al centro y el visor angosto a la izquierda, enlazado con el gráfico.">
+            <div class="frame"><img src="img/espacio-analizar.webp" width="1800" height="1125" alt="Espacio Analizar con el crossplot al centro y el visor angosto a la izquierda" loading="lazy"></div>
+            <figcaption><b>Analizar</b>El gráfico manda; el visor acompaña.</figcaption>
           </figure>
           <div class="prose">
-            <p>Las pestañas del riel abren paneles que conviven con el visor. Lo que no entra en el riel está en <strong>Más</strong>, agrupado en tres familias:</p>
-            <div class="chips"><span class="chip">Agua de formación</span><span class="chip">Perfil radial</span><span class="chip">Tipos de roca</span><span class="chip">Saturación por altura</span><span class="chip">SCAL</span></div>
-            <div class="chips"><span class="chip">Calibración</span><span class="chip">Digitalizar</span><span class="chip">Torneo</span><span class="chip">Preparar datos</span><span class="chip">Zonas</span><span class="chip">Distribuciones</span></div>
-            <div class="chips"><span class="chip">Origen</span><span class="chip">Vistas</span><span class="chip">Asistente</span><span class="chip">Motor</span></div>
+            <h3>Gráficos al centro, enlazados con el visor</h3>
+            <p>Cualquier gráfico del panel lateral tiene el botón <strong>Abrir al centro</strong>: se muestra en el área principal y el visor queda como pista de referencia a la izquierda, sin salir del espacio actual. La selección sigue enlazada: lo que marcás con un lazo en el crossplot se resalta en el perfil.</p>
+            <p><strong>Volver al lateral</strong> (o <kbd>Esc</kbd>) lo devuelve al panel de la derecha.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="block">
+        <h3>El riel y la biblioteca de herramientas</h3>
+        <div class="split split--rev">
+          <figure tabindex="0" data-full="img/28-biblioteca.webp" data-cap="Biblioteca de herramientas: buscador arriba y las herramientas en cuatro grupos, cada una con una línea de qué hace y su chinche para fijarla al riel.">
+            <div class="frame"><img src="img/28-biblioteca.webp" width="1800" height="1125" alt="Biblioteca de herramientas abierta en el panel lateral" loading="lazy"></div>
+            <figcaption><b>Biblioteca</b>Todas las herramientas, con buscador, en un solo panel.</figcaption>
+          </figure>
+          <div class="prose">
+            <p>Las pestañas del riel abren paneles que conviven con el visor. Lo demás está en <strong>Biblioteca</strong>, la última pestaña del riel: un buscador arriba (por nombre, gráfico o tabla) y las herramientas agrupadas en cuatro familias.</p>
+            <div class="chips"><span class="chip">Obligatorias del TP</span><span class="chip">Interpretación y laboratorio</span><span class="chip">Datos y validación</span><span class="chip">Defensa y consulta</span></div>
+            <p>Cada herramienta trae su ícono y una línea de para qué sirve. La <strong>chinche</strong> la fija al riel; las fijadas y las que usaste hace poco se recuerdan por pozo. Las obligatorias del TP quedan siempre fijas y con su nombre completo.</p>
             <p>Los paneles se pueden <strong>agrandar</strong>, <strong>mover abajo del perfil</strong> o <strong>plegar</strong> con los botones del borde. La disposición se recuerda en el navegador.</p>
           </div>
         </div>
@@ -688,7 +721,7 @@ dialog.lb button { position: absolute; top: 8px; right: 8px; width: 36px; height
         <div class="tbl-wrap"><table>
           <thead><tr><th>Pista</th><th>Curvas</th><th>Cómo se lee</th></tr></thead>
           <tbody>
-            <tr><td><strong>Correlación</strong></td><td><span class="chip chip--curve" style="--c:var(--c-gr)">GR</span> <span class="chip chip--curve" style="--c:var(--c-sp)">SP</span> CAL · BS</td><td>Arcilla a la derecha; el caliper separado del trépano marca derrumbe.</td></tr>
+            <tr><td><strong>Correlación</strong></td><td><span class="chip chip--curve" style="--c:var(--c-gr)">GR</span> <span class="chip chip--curve" style="--c:var(--c-sp)">SP</span> CAL · BS</td><td>El relleno del GR va del borde izquierdo hasta la curva: arena del lado limpio del corte, arcilla del lado sucio. El caliper separado del trépano marca derrumbe.</td></tr>
             <tr><td><strong>Profundidad</strong></td><td>MD (m)</td><td>Topes de zona y notas ancladas.</td></tr>
             <tr><td><strong>Resistividad</strong></td><td><span class="chip chip--curve" style="--c:var(--c-rt)">RT</span> AT90 · <span class="chip chip--curve" style="--c:var(--c-rw)">R0</span> +4</td><td>Escala logarítmica 0,2–2000 Ω·m. Rt por encima de R0 = hidrocarburo.</td></tr>
             <tr><td><strong>Densidad · neutrón</strong></td><td><span class="chip chip--curve" style="--c:var(--c-rhob)">ZDEN</span> <span class="chip chip--curve" style="--c:var(--c-nphi)">NPHI</span> <span class="chip chip--curve" style="--c:var(--c-pef)">PE</span></td><td>Escalas compatibles con arenisca; el cruce marca gas.</td></tr>
@@ -748,10 +781,10 @@ dialog.lb button { position: absolute; top: 8px; right: 8px; width: 36px; height
         <div class="split">
           <div class="prose">
             <h3>Regla viva de Pay al medir un intervalo</h3>
-            <p>Al activar la herramienta de medición en la barra del visor y arrastrar sobre un tramo, además del intervalo y espesor (<kbd>Δh</kbd>), muestra en vivo sobre la tarjeta flotante los promedios petrofísicos reales del intervalo usando las curvas activas vigentes: <strong>NET_RES</strong>, <strong>NET_PAY</strong> y <strong>NTG</strong>, porosidad efectiva media en reservorio, <strong>Sw</strong> ponderada por volumen poral, <strong>k</strong> geométrica, <strong>k·h</strong> y <strong>h·φ·Sh</strong>.</p>
+            <p>Al activar la herramienta de medición en la barra del visor y arrastrar sobre un tramo, además del intervalo y espesor (<kbd>Δh</kbd>), muestra en vivo sobre la tarjeta flotante los promedios petrofísicos reales del intervalo usando las curvas activas vigentes: <strong>espesor permeable</strong>, <strong>espesor útil</strong> y <strong>N/G útil</strong>, porosidad efectiva media en el espesor permeable, <strong>Sw</strong> ponderada por volumen poral, <strong>k</strong> geométrica, <strong>k·h</strong> y <strong>h·φ·Sh</strong>.</p>
             <p class="small">Con una medición fija en pantalla, el menú contextual incorpora <strong>«Copiar ficha del intervalo medido»</strong> (TSV para planilla) y <strong>«Crear nota en el intervalo medido»</strong>. <kbd>Esc</kbd> limpia la medida.</p>
           </div>
-          <figure tabindex="0" data-full="img/g01-regla-pay.webp" data-cap="Regla viva de Pay midiendo un banco en el visor: muestra espesor bruto, neto reservorio, neto pay, NTG, φe, Sw, k·h y h·φ·Sh en vivo.">
+          <figure tabindex="0" data-full="img/g01-regla-pay.webp" data-cap="Regla viva de Pay midiendo un banco en el visor: muestra espesor permeable, espesor útil, N/G útil, φe, Sw, k·h y h·φ·Sh en vivo.">
             <div class="frame"><img src="img/g01-regla-pay.webp" width="1366" height="768" alt="Tarjeta en vivo de la regla de Pay midiendo un tramo del visor" loading="lazy"></div>
           </figure>
         </div>
@@ -762,8 +795,9 @@ dialog.lb button { position: absolute; top: 8px; right: 8px; width: 36px; height
         <div class="cards">
           <div class="card"><h4><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 15c3-8 5 2 7-5s4 2 7-6" stroke-dasharray="2 2"/></svg>Curva fantasma</h4><p>Calcá un tramo de una curva (por ejemplo el GR de una arena) y arrastralo a otra profundidad para correlacionar. Muestra el desplazamiento en metros.</p><span class="how">Menú del perfil → Calcar un tramo</span></div>
           <div class="card"><h4><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 10h14M10 3v14"/><rect x="5" y="5" width="10" height="10" rx="2" opacity=".5"/></svg>Bandas de incertidumbre</h4><p>Una franja P10–P90 alrededor de Sw y de la porosidad efectiva muestra cuánto pueden variar con la incertidumbre de los parámetros.</p><span class="how">Panel del paso → Mostrar banda de incertidumbre</span></div>
-          <div class="card"><h4><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 16 16 4M6 4h10v10"/></svg>Curva por fórmula</h4><p>Creá una curva nueva escribiendo una expresión con mnemónicos o <code>@ROL</code>, por ejemplo <code>AT90/AT10</code> o <code>PHIE*(1-SW)</code>. Detecta errores de sintaxis, referencias inexistentes y ciclos; se exporta con su fórmula en el LAS.</p><span class="how">Paso Cargar → Nueva curva por fórmula</span></div>
+          <div class="card"><h4><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 16 16 4M6 4h10v10"/></svg>Curva por fórmula</h4><p>Creá una curva nueva escribiendo una expresión con mnemónicos o <code>@ROL</code>, por ejemplo <code>AT90/AT10</code> o <code>PHIE*(1-SW)</code>. Detecta errores de sintaxis, referencias inexistentes y ciclos; se exporta con su fórmula en el LAS. También admite condiciones (si, y, o, no, comparaciones) y la profundidad <code>@MD</code>, por ejemplo para quedarte con una curva solo donde otra cumple un criterio.</p><span class="how">Paso Cargar → Nueva curva por fórmula</span></div>
           <div class="card"><h4><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M10 3v14M3 10h14"/></svg>Tramo a gráficos</h4><p>Mayús + arrastre en el visor marca un tramo que se resalta en el crossplot y el histograma. Funciona al revés: una clase del histograma marca sus tramos en el perfil.</p><span class="how">Mayús + arrastre · Esc limpia</span></div>
+          <div class="card"><h4><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="14" height="6" rx="3"/><path d="M7 10h6"/></svg>Barra de acciones del visor</h4><p>Con un tramo seleccionado o medido, o con el cursor fijo sobre una curva calculada, aparece una barra flotante pegada al tramo: <em>Medir</em>, <em>¿De dónde sale?</em>, <em>Nota</em>, <em>Crear tope</em>, <em>Registrar decisión</em> y <em>Exportar tramo</em>. Son las mismas acciones del menú contextual, ahora a la vista. En el encabezado de cada pista, una pista discreta recuerda el clic derecho.</p><span class="how">Seleccioná un tramo · Esc la cierra</span></div>
           <div class="card"><h4><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 5h14M3 10h14M3 15h9"/></svg>Encabezado del pozo</h4><p>Metadatos del LAS sobre las pistas. Se puede compactar y activar la lectura amplia de encabezados.</p><span class="how">Barra del visor</span></div>
           <div class="card"><h4><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="7"/><path d="M10 6v8M6 10h8" opacity=".5"/></svg>Perfil clásico</h4><p>Una paleta alternativa con colores oscuros y trazos finos, como un perfil impreso de compañía de servicios.</p><span class="how">Plantillas de pistas</span></div>
         </div>
@@ -815,7 +849,7 @@ dialog.lb button { position: absolute; top: 8px; right: 8px; width: 36px; height
               <li><span>Abrí <strong>MDT</strong> en el riel y <strong>Cargar presiones</strong> (CSV o Excel) o <strong>Cargar presiones del TP</strong>.</span></li>
               <li><span>Elegí unidades: <code>psi</code> · <code>bar</code> · <code>kPa</code> · <code>kg/cm²</code>. Filtrá por <strong>movilidad mínima</strong> (mD/cP) para descartar pruebas apretadas.</span></li>
               <li><span>En <em>Gradientes → Nuevo</em> elegí <strong>Gas</strong>, <strong>Petróleo</strong> o <strong>Agua</strong> y <strong>arrastrá sobre la pista de presión</strong> para tomar los puntos del tramo.</span></li>
-              <li><span>Cada gradiente muestra <strong>psi/ft, bar/m y la densidad del fluido</strong> en g/cm³, con R², n y el tramo. Si la densidad no es física, lo avisa.</span></li>
+              <li><span>Cada gradiente muestra <strong>psi/ft, bar/m y la densidad del fluido</strong> en g/cm³, con R², n y el tramo. Si la densidad no es física, lo avisa y, con varias pruebas, propone <a href="#mdt">compartimentos</a>.</span></li>
               <li><span>Trazá los gradientes de dos fluidos contiguos: el <strong>contacto</strong> es la profundidad donde se cortan. Se puede usar como tope de zona.</span></li>
             </ol>
             <p class="small">Clic en una fila de la tabla ubica la prueba en el visor; clic en un punto del visor la incluye o la descarta. Los puntos se colorean por fluido o por <strong>drawdown</strong>.</p>
@@ -834,7 +868,34 @@ dialog.lb button { position: absolute; top: 8px; right: 8px; width: 36px; height
             <div class="frame"><img src="img/g05-mdt-exceso.webp" width="1366" height="768" alt="Pista y panel MDT con modo Exceso de presión y EMW" loading="lazy"></div>
           </figure>
         </div>
-      </div>
+      
+        <div class="split split--panel-l" style="margin-top:24px">
+          <figure class="panel-shot" tabindex="0" data-full="img/mdt-compartimentos-panel.webp" data-cap="Sección Compartimentos del panel MDT en la zona D: tres compartimentos sugeridos, una sola recta con 1,69 g/cm³ (no físico) y los saltos de +45,7 y +23,1 psi.">
+            <div class="frame"><img src="img/mdt-compartimentos-panel.webp" width="710" height="1136" alt="Sección Compartimentos del panel MDT con tres compartimentos sugeridos y dos saltos de presión" loading="lazy"></div>
+          </figure>
+          <div class="prose">
+            <h4>Compartimentos de presión</h4>
+            <p>Una sola recta de presión contra profundidad supone un único fluido continuo. Si hay sellos entre las pruebas, esa recta engaña. En la zona D del TP, una recta única da <strong>1,69 g/cm³</strong>, una densidad que no corresponde a ningún fluido: el panel lo marca como <em>no físico</em> y avisa «Posible compartimentalización».</p>
+            <p>La sección <strong>Compartimentos</strong> del panel MDT busca sola los saltos de presión y reparte las pruebas en tramos rectos:</p>
+            <ol class="steps" style="--z:var(--zA)">
+              <li><span>Elegí el <strong>alcance</strong> (por ejemplo «Zona D · 31 pruebas»).</span></li>
+              <li><span>La app <strong>sugiere</strong> los quiebres (etiqueta <em>Sugerida</em>) y dice cuántos compartimentos son, cuánto se aleja el ajuste de las pruebas (rms) y qué daría una sola recta. Es una sugerencia estadística prudente: ante la duda, prefiere menos quiebres.</span></li>
+              <li><span>Elegí el modo: <strong>Gradiente común</strong> (mismo fluido en todos, solo cambia la presión de partida) o <strong>Por compartimento</strong> (cada uno con su fluido).</span></li>
+              <li><span><strong>Aceptar quiebres</strong> los guarda con el proyecto (pasa a <em>Aceptada</em>). Podés quitar uno con la ✕ del salto y agregar otro con <strong>Partir…</strong>, que ofrece las profundidades entre pruebas; para mover un quiebre, quitalo y agregalo donde corresponda. <kbd>Ctrl</kbd> <kbd>Z</kbd> deshace cada cambio.</span></li>
+            </ol>
+            <p>Cada compartimento muestra su rango de profundidad, el número de pruebas, el fluido que sugiere la densidad y la densidad con su error; entre compartimentos, el <strong>salto de presión</strong> y la profundidad del quiebre. Si la densidad cae fuera del rango típico del fluido sugerido, aparece <em>fuera de rango</em>; si el tramo tiene pocas pruebas o mucho error, <em>poco definido</em>.</p>
+          </div>
+        </div>
+        <figure tabindex="0" style="margin-top:24px" data-full="img/mdt-compartimentos-visor.webp" data-cap="Zona D con los compartimentos aceptados: la pista de presión muestra las rectas por tramo y las etiquetas de salto +45,7 y +23,1 psi.">
+          <div class="frame"><img src="img/mdt-compartimentos-visor.webp" width="1800" height="1012" alt="Visor con la pista de presión de la zona D y las etiquetas de salto entre compartimentos" loading="lazy"></div>
+          <figcaption><b>Saltos en el visor</b>Cada quiebre aceptado dibuja su escalón en la pista de presión, con la etiqueta del salto.</figcaption>
+        </figure>
+        <div class="note"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="8"/><path d="M10 9v5M10 6.2v.1" stroke-linecap="round"/></svg><p><b>Zona D del TP.</b> Con dos quiebres, en 8.073 y 8.109 m, la densidad común baja de 1,69 a <strong>1,28 g/cm³</strong> y los saltos son de <strong>+45,7</strong> y <strong>+23,1 psi</strong>. Sigue por encima de una salmuera: el compartimento de arriba tiene curvatura y puede haber supercarga, así que el aviso <em>fuera de rango</em> es razonable. Un salto de presión es compatible con un sello, pero también con supercarga en pruebas de baja movilidad: revisá esas pruebas antes de afirmar un sello.</p></div>
+        <div class="prose" style="margin-top:20px">
+          <h4>Pendiente fija por fluido</h4>
+          <p>En cada gradiente, <strong>Pendiente fija</strong> con <em>Gas</em>, <em>Petróleo</em> o <em>Agua</em> traba la recta en la pendiente de ese fluido y la apoya en tus puntos; <em>Volver al ajuste</em> la suelta. Sirve para contrastar un contacto con una columna de fluido conocida.</p>
+        </div>
+</div>
 
       <!-- Crossplot -->
       <div class="block" id="crossplot">
@@ -844,8 +905,8 @@ dialog.lb button { position: absolute; top: 8px; right: 8px; width: 36px; height
           <div class="prose">
             <p><strong>Ejes.</strong> Elegí la curva de X y de Y en sus listas. Cada eje tiene escala <code>Auto · Lin · Log</code>, rango mínimo y máximo editable a mano con <em>Restablecer</em>, y el botón ⇅ intercambia los ejes.</p>
             <p><strong>Color.</strong> Por una tercera curva (rampa viridis) o por capa, con la leyenda de zonas debajo.</p>
-            <p><strong>Cutoffs arrastrables</strong> en X y en Y: agregalos y movelos sobre el gráfico. Si el cutoff es el del módulo de Cutoffs, moverlo recalcula el pay y el sumario.</p>
-            <p><strong>Filtros por capa, curva y bandera.</strong> Además de filtrar por zona, podés filtrar los puntos por cualquier curva (rangos) o por una bandera discreta creada por vos.</p>
+            <p><strong>Cutoffs arrastrables</strong> en X y en Y: agregalos y movelos sobre el gráfico. Si el cutoff es el del módulo de Cutoffs, moverlo recalcula el espesor útil y el sumario.</p>
+            <p><strong>Filtros por capa, curva, bandera y profundidad.</strong> Además de filtrar por zona, podés filtrar los puntos por cualquier curva (rangos), por una bandera (espesor útil, espesor permeable, sin derrumbe o una creada por vos) o por tramo de profundidad con <em>Por profundidad</em>. Los mismos filtros están en el histograma, en las distribuciones por zona y, como <em>Filtros adicionales por curva</em>, en el paso Cutoffs, con alcance global o por zona. La fila «Pasan N de M muestras» dice cuántas quedan.</p>
             <p><strong>Del Lazo a la Acción.</strong> Al encerrar puntos con lazo o rectángulo (o clases en Histograma), aparecen dos acciones rápidas deshacibles en un paso (<kbd>Ctrl</kbd> <kbd>Z</kbd>): <strong>Guardar como bandera…</strong> (crea una bandera <code>UFLAG_*</code> para filtrar otros gráficos y verla en el visor) y <strong>Excluir en Preparación…</strong> (envía los tramos a exclusión sin tocar las mediciones originales).</p>
           </div>
           <figure tabindex="0" data-full="img/g02-lazo-accion.webp" data-cap="Selección con lazo en Crossplot conectada al visor, con accesos para guardar bandera de usuario o enviar tramos a exclusión en Preparación.">
@@ -904,7 +965,7 @@ dialog.lb button { position: absolute; top: 8px; right: 8px; width: 36px; height
         <div class="split split--panel">
           <div class="prose">
             <p><strong>Cualquier curva</strong>, con escala <code>Auto · Lin · Log</code> y número de clases.</p>
-            <p><strong>Líneas de arcilla.</strong> Con GR, las líneas de GR limpio y GR arcilla se arrastran sobre el histograma y el Vsh se recalcula en vivo.</p>
+            <p><strong>Líneas de arcilla.</strong> Con GR, las líneas de GR limpio y GR arcilla se arrastran sobre el histograma y el Vsh se recalcula en vivo. <strong>Usar los dos picos</strong> las pone en los dos máximos del histograma (si se separan lo suficiente) y una línea punteada marca el corte de arena.</p>
             <p><strong>Varias capas superpuestas.</strong> Elegí zonas con los chips, activá <em>Un histograma por zona</em> y <em>Normalizar a %</em> para comparar zonas de distinto espesor. <em>Curva acumulada</em> agrega la frecuencia acumulada.</p>
             <p><strong>Cutoff libre</strong> para explorar sin tocar la petrofísica, o el cutoff del módulo, que sí la cambia.</p>
             <p><strong>Estadísticos</strong> por serie: n, media, P10, P50 y P90.</p>
@@ -953,7 +1014,7 @@ dialog.lb button { position: absolute; top: 8px; right: 8px; width: 36px; height
           <div class="prose">
             <h3>Rayos gamma sin uranio (CGR) conectado a IGR / Vsh</h3>
             <p>Cuando el pozo cuenta con registros espectrales (<code>THOR</code>, <code>POTA</code> y <code>URAN</code>), el módulo <strong>CGR</strong> ajusta una regresión lineal sin intercepto o coeficientes estándar para separar el aporte de uranio del <code>GR</code> total, produciendo <code>CGR</code> y la fracción de uranio <code>U_GR_FRAC</code>.</p>
-            <p>Podés elegir <strong>Índice de rayos gamma desde CGR</strong> como fuente alternativa del puerto <code>IGR</code> por zona y comparar el impacto en <code>VSH</code>, <code>PHIE</code> y pay sin alterar los valores por defecto del recorrido clásico, además de abrir la pista comparativa <strong>GR · CGR</strong> con relleno de exceso de uranio.</p>
+            <p>Podés elegir <strong>Índice de rayos gamma desde CGR</strong> como fuente alternativa del puerto <code>IGR</code> por zona y comparar el impacto en <code>VSH</code>, <code>PHIE</code> y espesor útil sin alterar los valores por defecto del recorrido clásico, además de abrir la pista comparativa <strong>GR · CGR</strong> con relleno de exceso de uranio.</p>
           </div>
           <figure tabindex="0" data-full="img/g06-cgr-espectral.webp" data-cap="Rayos gamma sin uranio (CGR): ajuste espectral en el paso Arcilla y pista comparativa GR · CGR destacando el exceso de uranio.">
             <div class="frame"><img src="img/g06-cgr-espectral.webp" width="1366" height="768" alt="Módulo CGR sin uranio y pista GR · CGR" loading="lazy"></div>
@@ -1115,10 +1176,58 @@ dialog.lb button { position: absolute; top: 8px; right: 8px; width: 36px; height
       <div class="block">
         <div class="split">
           <div class="prose">
-            <h3>Vistas guardadas y modo defensa</h3>
-            <p><strong>Guardar la vista actual</strong> captura intervalo, plantilla de pistas y paneles. El <strong>modo defensa</strong> oculta la interfaz y recorre las vistas a pantalla completa con <kbd>←</kbd> <kbd>→</kbd>; <kbd>Esc</kbd> sale. Preparás la presentación dentro de la propia app.</p>
+            <h3>Vistas guardadas y cabina de defensa</h3>
+            <p><strong>Guardar la vista actual</strong> captura intervalo, plantilla de pistas y paneles. En el espacio <strong>Defender</strong>, <strong>Presentar</strong> (o el ícono de presentación de la barra superior) oculta la interfaz y recorre las vistas a pantalla completa con <kbd>←</kbd> <kbd>→</kbd>; <kbd>Esc</kbd> sale. Desde Inicio, <strong>Modo defensa</strong> carga el pozo del TP ya armado, con sus parámetros, presiones MDT, corona y vistas, y lo deja listo para presentar.</p>
+            <p>La <strong>cabina</strong> suma, a la izquierda de las pistas, una columna con una tarjeta por zona alineada a su banda: espesor útil (la tarjeta lo rotula «Pay»), φ y Sw medias de ese espesor y el volumen. Son de solo lectura y salen del sumario vigente; mientras el motor calcula no muestran un valor viejo. El botón <strong>Indicadores</strong> (<kbd>I</kbd>) las oculta.</p>
+            <p>Arriba de la columna va la <strong>pregunta de defensa</strong> de la zona activa, con su gravedad (<em>Crítico</em>, <em>Atención</em> o <em>Revisar</em>); las flechas recorren las preguntas y <em>Ver detalle</em> muestra el resumen y la fuente. Las mismas preguntas están en el Asistente, pestaña Defensa.</p>
           </div>
-          <figure tabindex="0" data-full="img/67-defensa.webp" data-cap="Modo defensa: el perfil a pantalla completa, sin controles."><div class="frame"><img src="img/67-defensa.webp" width="1800" height="1125" alt="Modo defensa a pantalla completa" loading="lazy"></div></figure>
+          <figure tabindex="0" data-full="img/67-defensa.webp" data-cap="Cabina de defensa en la vista de presiones MDT: a la izquierda la pregunta activa y una tarjeta por zona, con el chip de margen de la zona D; a la derecha el panel MDT con los compartimentos."><div class="frame"><img src="img/67-defensa.webp" width="1800" height="1125" alt="Cabina de defensa con tarjetas por zona, pregunta activa y panel MDT" loading="lazy"></div><figcaption><b>Cabina</b>Indicadores por zona y la pregunta que te pueden hacer.</figcaption></figure>
+        </div>
+      </div>
+
+      <div class="block" id="tablero">
+        <div class="split split--rev">
+          <figure tabindex="0" data-full="img/tablero-defensa.webp" data-cap="Espacio Defender con el Tablero de defensa: intervalo de trabajo, espesores por zona, GR y ley k–φ, y contactos."><div class="frame"><img src="img/tablero-defensa.webp" width="1800" height="1125" alt="Espacio Defender con el panel Tablero de defensa" loading="lazy"></div><figcaption><b>Tablero</b>Lo que hace falta para defender, en un solo panel.</figcaption></figure>
+          <div class="prose">
+            <h3>Tablero de defensa</h3>
+            <p>El panel <strong>Tablero</strong> (espacio Defender, o desde la Biblioteca) junta lo que suele preguntar el jurado:</p>
+            <ul>
+              <li><strong>Intervalo de trabajo</strong>: un tramo propio, que no es una zona. <em>Tomar lo visible</em> lo fija con lo que ves en el visor y se ajusta arrastrando sus dos líneas; <em>Limitar histograma y crossplot</em> hace que esos gráficos usen solo ese tramo. Los topes de interpretación no se tocan.</li>
+              <li><strong>Espesores</strong> por zona y total, anidados: arena, permeable, útil, sobre el espesor total.</li>
+              <li><strong>GR y ley k–φ</strong>: accesos al histograma de GR y a Corona, con la ley de permeabilidad por zona.</li>
+              <li><strong>Contactos</strong> tomados de los gradientes de Presiones MDT, y <strong>Exportar figura</strong>.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="block" id="que-tendria-que-pasar">
+        <div class="eyebrow"><span class="tope">Defensa</span><span>¿Qué tendría que pasar?</span></div>
+        <h3>Cuánto habría que equivocarse para que una conclusión deje de valer.</h3>
+        <div class="split split--panel-l">
+          <figure class="panel-shot" tabindex="0" data-full="img/wit-conclusiones.webp" data-cap="¿Qué tendría que pasar? en la zona D: la conclusión más frágil está a 1,4 σ (moderada) y se da vuelta moviendo Vsh máxima, GR de arcilla y GR de arena limpia.">
+            <div class="frame"><img src="img/wit-conclusiones.webp" width="708" height="1240" alt="Panel con las conclusiones de la zona D, su margen en σ y los cambios que las dan vuelta" loading="lazy"></div>
+          </figure>
+          <div class="prose">
+            <p>Es la pregunta típica de la defensa: <em>«¿qué tendría que estar mal para que la zona D deje de tener espesor útil?»</em>. El panel <strong>¿Qué tendría que pasar?</strong> (Biblioteca, grupo Interpretación y laboratorio) responde con números, sin tocar tu interpretación.</p>
+            <ol class="steps" style="--z:var(--zE)">
+              <li><span>Elegí la <strong>zona</strong> y apretá <strong>Analizar</strong>. Para cada conclusión (por ejemplo «el espesor útil no baja de la mitad», «no pasa del doble» o «la Sw del espesor útil es menor que 0,5») la app busca la combinación más plausible de cambios en los parámetros que la da vuelta.</span></li>
+              <li><span>Cada tarjeta muestra el <strong>margen</strong> en σ, su clase y los cambios <em>de → a</em> que harían falta, con cuánto pesa cada uno.</span></li>
+              <li><span><strong>Abrir como escenario</strong> lleva esos cambios al Asistente, que los calcula aparte: la interpretación cambia solo si confirmás el escenario.</span></li>
+            </ol>
+            <p><strong>¿Qué es σ?</strong> Es la incertidumbre típica de un parámetro: cuánto puede razonablemente estar mal su valor (el GR de arcilla, el exponente de cementación, un cutoff). El margen suma, en esa escala, todo lo que hay que mover a la vez para cambiar la conclusión. Menos de 1 σ es <strong>frágil</strong>: alcanza con equivocarse un poco. De 1 a 2 σ es <strong>moderada</strong>, y desde 2 σ <strong>robusta</strong>: hace falta que varios parámetros estén bastante mal a la vez. Son valores de referencia del programa, no incertidumbres medidas en este pozo, y no son una probabilidad. El ícono <em>?</em> del panel lo explica.</p>
+          </div>
+        </div>
+        <div class="split split--panel-l" style="margin-top:24px">
+          <figure class="panel-shot" tabindex="0" data-full="img/wit-objetivo.webp" data-cap="Búsqueda de objetivo: llevar el espesor útil de la zona D de 44,8 a 30 m cuesta 1,0 σ.">
+            <div class="frame"><img src="img/wit-objetivo.webp" width="596" height="1014" alt="Búsqueda de objetivo con el marcador en 30 m y los cambios necesarios" loading="lazy"></div>
+          </figure>
+          <div class="prose">
+            <h4>Buscar un objetivo</h4>
+            <p>Al revés: en <strong>Buscar un objetivo</strong> elegís una métrica (espesor útil, Sw, φ o h·φ·Sh del espesor útil) y <strong>arrastrás el marcador</strong> al valor que querés, o lo escribís y apretás <em>Buscar</em>. La app dice qué haría falta para llegar y a cuántos σ queda. En el TP, llevar la zona D de 44,8 a 30 m de espesor útil cuesta 1,0 σ.</p>
+            <p><strong>Cómo leer el resultado.</strong> Las tres conclusiones de la zona D del TP dan 1,4 σ, 1,9 σ y 2,1 σ: la primera y la segunda son moderadas y la tercera, robusta. Una tarjeta puede decir <em>Sin dato</em> si el motor no pudo evaluar una región, y un margen con <em>≤</em> (por ejemplo «≤ 1,2 σ») es una cota superior: se agotó la búsqueda sin afinar más. «Parámetros que se consideran» permite fijar los que no querés mover, por ejemplo los cutoffs.</p>
+            <p>Si analizaste una zona, su tarjeta de la cabina lleva un chip <strong>Margen 1,4 σ</strong> con el valor de la conclusión más frágil; un clic sale de la presentación y abre el panel en esa zona. Si cambiaste la interpretación después, el panel avisa <em>Desactualizado</em> y conviene volver a analizar.</p>
+          </div>
         </div>
       </div>
 
@@ -1127,7 +1236,7 @@ dialog.lb button { position: absolute; top: 8px; right: 8px; width: 36px; height
         <div class="split">
           <div class="prose">
             <h4>Superficie 2D de estabilidad de Cutoffs</h4>
-            <p>En el paso <strong>Cutoffs → Sensibilidad a los cutoffs</strong>, el conmutador <strong>Curvas 1D | Superficie 2D</strong> abre el mapa bivariado de <code>φ × Sw</code>, <code>Vsh × φ</code> o <code>Vsh × Sw</code> para evaluar <em>Neto pay</em>, <em>h·φ·Sh</em>, <em>Petróleo</em> o <em>Gas</em> en una zona o en <em>Total</em>.</p>
+            <p>En el paso <strong>Cutoffs → Sensibilidad a los cutoffs</strong>, el conmutador <strong>Curvas 1D | Superficie 2D</strong> abre el mapa bivariado de <code>φ × Sw</code>, <code>Vsh × φ</code> o <code>Vsh × Sw</code> para evaluar <em>Espesor útil</em>, <em>h·φ·Sh</em>, <em>Petróleo</em> o <em>Gas</em> en una zona o en <em>Total</em>.</p>
             <ul>
               <li><strong>Semáforo de estabilidad local</strong>: evalúa variaciones simultáneas (±ΔVsh 0,05 · ±Δφ 0,01 · ±ΔSw 0,05) clasificadas como <em>Meseta estable</em> (≤ 10 %), <em>Zona sensible</em> (10–25 %) o <em>Barranco crítico</em> (&gt; 25 %).</li>
               <li><strong>Mira interactiva</strong>: clic, arrastre o flechas del teclado (<kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd>, <kbd>Mayús</kbd> paso rápido) actualizan ambos cortes a la vez; un único <kbd>Ctrl</kbd> <kbd>Z</kbd> revierte los dos.</li>
@@ -1138,7 +1247,7 @@ dialog.lb button { position: absolute; top: 8px; right: 8px; width: 36px; height
           </figure>
         </div>
         <div class="three" style="margin-top:20px">
-          <figure tabindex="0" data-full="img/p-64-sensibilidad.webp" data-cap="Sensibilidad 1D a los cutoffs: neto pay y volumen al mover cada cutoff con los otros fijos."><div class="frame"><img src="img/p-64-sensibilidad.webp" width="750" height="1576" alt="Sensibilidad 1D a los cutoffs" loading="lazy"></div><figcaption><b>Sensibilidad 1D</b>Cuánto cambian el pay y el volumen al mover un corte por vez.</figcaption></figure>
+          <figure tabindex="0" data-full="img/p-64-sensibilidad.webp" data-cap="Sensibilidad 1D a los cutoffs: espesor útil y volumen al mover cada cutoff con los otros fijos."><div class="frame"><img src="img/p-64-sensibilidad.webp" width="750" height="1576" alt="Sensibilidad 1D a los cutoffs" loading="lazy"></div><figcaption><b>Sensibilidad 1D</b>Cuánto cambian el espesor útil y el volumen al mover un corte por vez.</figcaption></figure>
           <figure tabindex="0" data-full="img/p-62-lorenz.webp" data-cap="Capacidad de flujo y Lorenz."><div class="frame"><img src="img/p-62-lorenz.webp" width="750" height="1576" alt="Capacidad de flujo y Lorenz" loading="lazy"></div><figcaption><b>Lorenz</b>φ·h, k·h y quiebres hidráulicos SMLP.</figcaption></figure>
           <figure tabindex="0" data-full="img/p-60-capas-pay.webp" data-cap="Capas de pay y punzados sugeridos."><div class="frame"><img src="img/p-60-capas-pay.webp" width="750" height="1576" alt="Capas de pay y punzados" loading="lazy"></div><figcaption><b>Capas de pay</b>Tramos continuos ordenados por k·h para elegir punzados.</figcaption></figure>
         </div>
@@ -1165,7 +1274,7 @@ dialog.lb button { position: absolute; top: 8px; right: 8px; width: 36px; height
             <p>La <strong>bitácora</strong> guarda cada decisión con su justificación, la zona o el intervalo, la evidencia, el impacto y un snapshot de referencia. Se abre desde <strong>Proyecto</strong>, la paleta (<em>Registrar decisión</em>, <em>Abrir la bitácora de decisiones</em>) o el menú del visor, que propone el tramo seleccionado.</p>
             <p>Al registrarla, la app guarda <strong>cómo estaba el pozo</strong>: datos de entrada, zona, métodos, parámetros y el sumario de esa zona. Si después cambia algo, la decisión pasa a <strong>Revisar</strong> y muestra el motivo y la tabla <em>Al decidir / Ahora</em>.</p>
             <ul>
-              <li><strong>Revisar</strong>: cambiaron los datos, la zona, un método, un parámetro de su zona, un cambio adoptado dejó de regir o el resultado se movió (0,5 m de pay, 0,02 de Sw…).</li>
+              <li><strong>Revisar</strong>: cambiaron los datos, la zona, un método, un parámetro de su zona, un cambio adoptado dejó de regir o el resultado se movió (0,5 m de espesor útil, 0,02 de Sw…).</li>
               <li><strong>Vigente</strong>: nada relevante cambió. <strong>Esperando el cálculo</strong>: el motor todavía no terminó. <strong>Sin referencia</strong>: decisión anterior a la revisión; <em>Tomar referencia ahora</em> la agrega.</li>
               <li><strong>Marcar como revisada</strong> toma la referencia de nuevo. El filtro <em>Para revisar</em> deja solo las pendientes.</li>
             </ul>
@@ -1180,10 +1289,10 @@ dialog.lb button { position: absolute; top: 8px; right: 8px; width: 36px; height
         <div class="prose">
           <p>El panel <strong>Asistente</strong> funciona sin conexión y sin modelos de lenguaje: un parser determinista entiende frases en español, cita la fuente de cada número y nunca cambia la interpretación sin un clic tuyo. Tiene tres pestañas: Preguntar, Escenarios y Defensa.</p>
           <ul>
-            <li><strong>Preguntar</strong>: pay, volumen (OOIP/OGIP), comparaciones y rankings entre zonas, coherencia cruzada, MDT/EMW, SMLP, CGR, movilidad <code>Sxo/MOS</code>, MICP, Monte Carlo y corona; simulación exacta de 1 o 2 cutoffs con aplicación reversible; consultas <code>@ MD</code> (<em>«¿Por qué a 7950 m no es pay?»</em>) y filtros al visor. Recuerda la pregunta anterior (<em>«¿y en la zona E?»</em>).</li>
+            <li><strong>Preguntar</strong>: espesor útil, volumen (OOIP/OGIP), comparaciones y rankings entre zonas, coherencia cruzada, MDT/EMW, SMLP, CGR, movilidad <code>Sxo/MOS</code>, MICP, Monte Carlo y corona; simulación exacta de 1 o 2 cutoffs con aplicación reversible; consultas <code>@ MD</code> (<em>«¿Por qué a 7950 m no es pay?»</em>) y filtros al visor. Recuerda la pregunta anterior (<em>«¿y en la zona E?»</em>).</li>
             <li><strong>Alcance y bitácora</strong>: <em>Todo el pozo</em> o <em>Usar visor</em> (la selección, la zona activa o el tramo visible). Responde <em>«¿Qué decidí en la zona D?»</em> o <em>«¿Por qué adopté este Rw?»</em> con la justificación y la evidencia registradas, y lleva a la entrada, al tramo o al snapshot.</li>
-            <li><strong>Escenarios</strong>: hasta tres escenarios temporales que combinan métodos, parámetros y cutoffs por zona, calculados aparte sin tocar lo vigente. Muestran cuánto cambian el neto pay, la Sw y el volumen, y dónde cambia la clasificación en el perfil, con <em>Resaltar en el perfil</em>. <strong>Confirmar escenario</strong> guarda un snapshot previo, aplica todo en un solo <kbd>Ctrl</kbd> <kbd>Z</kbd> y abre la bitácora con los valores y el impacto para que escribas la justificación. También desde Preguntar: <em>«¿Qué pasa si uso Simandoux en la zona D?»</em> o <em>Comparar como escenario</em> después de simular un cutoff.</li>
-            <li><strong>Defensa</strong> («Preparar defensa»): elegí <em>Puntos críticos del pozo</em>, <em>Todo el pozo</em> o una zona. Cada zona trae preguntas de examen oral sobre su pay, sus cutoffs y de dónde salen, sus parámetros propios, su volumen y las decisiones que conviene revisar. <em>«¿Qué decisiones tengo que revisar?»</em> las lista desde Preguntar.</li>
+            <li><strong>Escenarios</strong>: hasta tres escenarios temporales que combinan métodos, parámetros y cutoffs por zona, calculados aparte sin tocar lo vigente. Muestran cuánto cambian el espesor útil, la Sw y el volumen, y dónde cambia la clasificación en el perfil, con <em>Resaltar en el perfil</em>. <strong>Confirmar escenario</strong> guarda un snapshot previo, aplica todo en un solo <kbd>Ctrl</kbd> <kbd>Z</kbd> y abre la bitácora con los valores y el impacto para que escribas la justificación. También desde Preguntar: <em>«¿Qué pasa si uso Simandoux en la zona D?»</em> o <em>Comparar como escenario</em> después de simular un cutoff.</li>
+            <li><strong>Defensa</strong> («Preparar defensa»): elegí <em>Puntos críticos del pozo</em>, <em>Todo el pozo</em> o una zona. Cada zona trae preguntas de examen oral sobre su espesor útil, sus cutoffs y de dónde salen, sus parámetros propios, su volumen y las decisiones que conviene revisar. <em>«¿Qué decisiones tengo que revisar?»</em> las lista desde Preguntar.</li>
             <li><strong>Generar informe de defensa</strong>: abre el informe con las preguntas por zona, las figuras del perfil por zona, las decisiones marcadas con su estado y su antes y después, y las limitaciones.</li>
           </ul>
         </div>
@@ -1192,11 +1301,11 @@ dialog.lb button { position: absolute; top: 8px; right: 8px; width: 36px; height
             <div class="frame"><img src="img/asistente-bitacora.webp" width="1366" height="768" alt="Asistente respondiendo con una decisión de la bitácora" loading="lazy"></div>
             <figcaption><b>Preguntar</b>Respuestas con fuente, también sobre la bitácora.</figcaption>
           </figure>
-          <figure tabindex="0" data-full="img/asistente-escenarios.webp" data-cap="Escenarios: Sw máxima 0,45 en D y Simandoux para todo el pozo; el impacto en la zona D y los tramos que pasan de pay a reservorio sin pay, resaltados en el visor.">
+          <figure tabindex="0" data-full="img/asistente-escenarios.webp" data-cap="Escenarios: Sw máxima 0,45 en D y Simandoux para todo el pozo; el impacto en la zona D y los tramos que pasan de espesor útil a permeable sin útil, resaltados en el visor.">
             <div class="frame"><img src="img/asistente-escenarios.webp" width="1366" height="768" alt="Pestaña Escenarios con el impacto por zona" loading="lazy"></div>
             <figcaption><b>Escenarios</b>Impacto antes de aplicar y dónde cambia la clasificación.</figcaption>
           </figure>
-          <figure tabindex="0" data-full="img/asistente-defensa-zona.webp" data-cap="Defensa de la zona D: cutoffs y su origen, la decisión que conviene revisar, pay y volumen.">
+          <figure tabindex="0" data-full="img/asistente-defensa-zona.webp" data-cap="Defensa de la zona D: cutoffs y su origen, la decisión que conviene revisar, espesor útil y volumen.">
             <div class="frame"><img src="img/asistente-defensa-zona.webp" width="1366" height="768" alt="Pestaña Defensa con preguntas de la zona D" loading="lazy"></div>
             <figcaption><b>Defensa</b>Preguntas por zona y decisiones a revisar.</figcaption>
           </figure>
@@ -1221,7 +1330,7 @@ dialog.lb button { position: absolute; top: 8px; right: 8px; width: 36px; height
           <div class="card"><h4><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 4h12v9H8l-4 3z"/></svg>Asistente sin modelo</h4><p>Preguntas con fuente, escenarios que se confirman con snapshot y bitácora, decisiones a revisar y defensa por zona, todo sin conexión ni LLM.</p></div>
           <div class="card"><h4><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="6" y="6" width="11" height="11" rx="2"/><path d="M3 13V3h10"/></svg>Copiar contexto para un chat</h4><p>Copia un resumen del pozo, zonas, métodos y resultados listo para pegar en un chat con una IA.</p></div>
           <div class="card"><h4><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 5h12M4 10h12M4 15h7"/></svg>Lectura automática</h4><p>Resume en texto qué tramos son candidatos a gas, petróleo, agua o dudosos, por qué y con qué confianza.</p></div>
-          <div class="card"><h4><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 17h14M5 17V9M9 17V5M13 17v-6"/></svg>Distribuciones por zona</h4><p>Cajas o histogramas de una propiedad por zona, reservorio o pay, comparando la interpretación actual con la corona.</p></div>
+          <div class="card"><h4><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 17h14M5 17V9M9 17V5M13 17v-6"/></svg>Distribuciones por zona</h4><p>Cajas o histogramas de una propiedad por zona, espesor permeable o útil, comparando la interpretación actual con la corona.</p></div>
         </div>
       </div>
 
@@ -1337,9 +1446,9 @@ dialog.lb button { position: absolute; top: 8px; right: 8px; width: 36px; height
 
       <div class="block">
         <h3>El pozo del TP en números</h3>
-        <p class="prose">Sumario por zona con los valores de fábrica del programa y un área de 1 km² por zona. Es un punto de partida para verificar que todo funciona, no la interpretación final.</p>
+        <p class="prose">Sumario por zona con los valores de fábrica del programa y un área de 1 km² por zona. Los espesores son anidados: total, arena, permeable y útil. Es un punto de partida para verificar que todo funciona, no la interpretación final.</p>
         <div class="tbl-wrap"><table>
-          <thead><tr><th>Zona</th><th>Intervalo (m MD)</th><th class="num">Bruto (m)</th><th class="num">Arena neta (m)</th><th class="num">Reservorio (m)</th><th class="num">Pay (m)</th><th class="num">φ pay</th><th class="num">Sw pay</th></tr></thead>
+          <thead><tr><th>Zona</th><th>Intervalo (m MD)</th><th class="num">Total (m)</th><th class="num">Arena (m)</th><th class="num">Permeable (m)</th><th class="num">Útil (m)</th><th class="num">φ pay</th><th class="num">Sw pay</th></tr></thead>
           <tbody>
             <tr><td><span class="zdot" style="--z:var(--zA)"></span>A</td><td class="mono">7.633,3 – 7.724,4</td><td class="num">91,3</td><td class="num">46,2</td><td class="num">44,8</td><td class="num">8,7</td><td class="num">15,7 %</td><td class="num">47,6 %</td></tr>
             <tr><td><span class="zdot" style="--z:var(--zB)"></span>B</td><td class="mono">7.724,5 – 7.906,1</td><td class="num">181,7</td><td class="num">35,4</td><td class="num">32,2</td><td class="num">31,5</td><td class="num">13,8 %</td><td class="num">33,5 %</td></tr>
@@ -1365,8 +1474,10 @@ dialog.lb button { position: absolute; top: 8px; right: 8px; width: 36px; height
         <details><summary>El HTML no abre con doble clic en la computadora de la facultad</summary><p>Algunos navegadores administrados bloquean archivos <code>file://</code>. El archivo no está roto: probá con otro navegador o abrilo desde un servidor HTTP local. La app no necesita servicios externos para calcular.</p></details>
         <details><summary>Recargué la pestaña y volvió al pozo de demostración</summary><p>Volvé a Inicio y elegí <strong>Seguir donde quedaste</strong>. Si el navegador no permite almacenamiento local, solo queda el último <code>.pozo.json</code> que guardaste: guardá con <kbd>Ctrl</kbd> <kbd>S</kbd> después de cada cambio importante.</p></details>
         <details><summary>Una curva no aparece en el cálculo</summary><p>Revisá el rol en el paso Columnas: sin rol, una curva se ve en el visor pero ningún módulo la usa. Si hay varias fuentes para el mismo rol, el panel del paso permite elegir cuál.</p></details>
-        <details><summary>La barra dice «Completo» pero no toqué nada</summary><p>Todos los pasos se calculan con valores de fábrica apenas cargás el pozo. El contador «rev.» cuenta los que revisaste. La leyenda «Calculado con valores de fábrica: todavía no lo tocaste» lo dice en cada paso.</p></details>
-        <details><summary>El gradiente de MDT da una densidad imposible</summary><p>La app lo marca como <em>Densidad no física</em>. Suele haber pruebas apretadas o de otro fluido en el tramo: subí la movilidad mínima, descartá puntos con un clic o achicá el tramo.</p></details>
+        <details><summary>La barra dice «Completo» pero no toqué nada</summary><p>Todos los pasos se calculan con valores de fábrica apenas cargás el pozo. En la barra del flujo, el marcador vacío significa «calculado con valores de fábrica» y el tilde, «lo revisaste»; el contador «rev.» y la barra de progreso cuentan solo los revisados. La leyenda «Calculado con valores de fábrica: todavía no lo tocaste» lo dice en cada paso.</p></details>
+        <details><summary>El gradiente de MDT da una densidad imposible</summary><p>La app lo marca como <em>Densidad no física</em>. Suele haber pruebas apretadas o de otro fluido en el tramo: subí la movilidad mínima, descartá puntos con un clic o achicá el tramo. Si hay saltos de presión entre las pruebas, abrí la sección Compartimentos del panel MDT: separa el tramo en compartimentos y calcula la densidad de cada uno.</p></details>
+        <details><summary>No encuentro una herramienta que estaba en «Más»</summary><p>«Más» pasó a ser la <strong>Biblioteca</strong>, la última pestaña del riel. Escribí el nombre en su buscador o apretá <kbd>Ctrl</kbd> <kbd>K</kbd>. Podés fijar al riel las que más usás.</p></details>
+        <details><summary>¿Qué significa «1,4 σ» en el panel «¿Qué tendría que pasar?»?</summary><p>Es cuánto habría que mover, a la vez, los parámetros de la zona (medido en su incertidumbre típica) para que la conclusión deje de cumplirse. Menos de 1 σ es frágil, de 1 a 2 σ moderada y de 2 σ en adelante robusta. No es una probabilidad. Mirá <a href="#que-tendria-que-pasar">el apartado completo</a>.</p></details>
         <details><summary>El Vsh se ve demasiado alto en toda una zona</summary><p>Ajustá GR limpio y GR arcilla por zona, o arrastrá sus líneas en el histograma de GR. Probá un método no lineal (Larionov, Clavier o Steiber): el lineal es el más pesimista.</p></details>
         <details><summary>¿Dónde están las fórmulas?</summary><p>Solo en Ecuaciones (Σ). La interfaz muestra resultados y parámetros; cada panel tiene un acceso directo a las ecuaciones de su método.</p></details>
       </div>
@@ -1378,7 +1489,7 @@ dialog.lb button { position: absolute; top: 8px; right: 8px; width: 36px; height
     <div class="wrap foot__inner">
       <div class="eyebrow"><span>Fondo del pozo · 8.518,6 m MD</span></div>
       <h3>fiubaLog · TP de Interpretación de Perfiles · FIUBA · 2C 2026</h3>
-      <p class="small">Manual actualizado el 27 nov 2026 con funciones MICP, filtros de gráficos, buscador de parámetros y capacidades avanzadas G01–G09. Capturas tomadas sobre la app construida con el pozo del TP y valores de fábrica; no constituyen una interpretación aprobada por la cátedra.</p>
+      <p class="small">Manual actualizado el 7 dic 2026 con el rediseño «Instrumento» (espacios por tarea, biblioteca de herramientas, cabina de defensa), los espesores total, arena, permeable y útil, el tablero de defensa, los compartimentos de presión en MDT y «¿Qué tendría que pasar?». Capturas tomadas sobre la app construida con el pozo del TP y valores de fábrica; no constituyen una interpretación aprobada por la cátedra.</p>
     </div>
   </footer>
 </div>
@@ -1421,7 +1532,7 @@ dialog.lb button { position: absolute; top: 8px; right: 8px; width: 36px; height
     ['Rw', 'Temperatura y Rw', 'p-14-paso-rw', 'Fijá la temperatura de formación y obtené Rw: conocida, desde el SP o por Rwa mínima.', 'TEMP · RW · RWA', 'Gradiente geotérmico, Rw conocida, Rw desde SP, Rw por Rwa mínima · agua de formación por salinidad', 'Temperatura de superficie y gradiente (°C/100 m).', 'En el TP el SP tiene 12 muestras: no alcanza para Rw desde SP.'],
     ['Saturación', 'Saturación de agua', 'p-15-paso-saturacion', 'Elegí el modelo de saturación y sus exponentes, evaluá agua ligada MICP/SCAL y movilidad en zona lavada (Sxo/MOS/MHI).', 'SW · BVW · SH · R0 · SXO · MOS', 'Archie, Simandoux, Indonesia, R0, BVW, Swi SCAL, saturación por altura, movilidad Sxo·MOS', 'Pickett, plantilla Movilidad Rt–Rxo y partición HC móvil/residual en Litología.', null],
     ['Permeabilidad', 'Permeabilidad', 'p-16-paso-permeabilidad', 'Estimá la permeabilidad con Timur, Timur–Coates (RMN) o el modelo k–φ de la corona.', 'PERM · FZI · tipo de roca', 'Timur, Timur–Coates, k–φ de corona (exponencial o potencial), tipos de roca FZI y Winland', 'Origen de Swirr: valor fijo, curva o RMN.', null],
-    ['Cutoffs', 'Cutoffs', 'p-17-paso-cutoffs', 'Fijá los cortes de Vsh (arena neta), φ y, si querés, k (reservorio neto) y Sw (pay neto). Explorá curvas 1D y la superficie 2D de estabilidad con contornos.', 'NET_SAND → NET_RES → NET_PAY', 'Cutoffs de reservorio y pay · sensibilidad 1D · superficie 2D (φ×Sw, Vsh×φ, Vsh×Sw)', 'Vsh máx 0,40 · φ mín 0,08 · Sw máx 0,60 · mira 2D arrastrable con Ctrl+Z atómico.', 'Un cutoff es una decisión operativa: comprobá si vivís en meseta o barranco en Superficie 2D.'],
+    ['Cutoffs', 'Cutoffs', 'p-17-paso-cutoffs', 'Fijá los cortes de Vsh (espesor de arena), φ y, si querés, k (espesor permeable) y Sw (espesor útil). Explorá curvas 1D y la superficie 2D de estabilidad con contornos.', 'NET_SAND → NET_RES → NET_PAY', 'Cutoffs de reservorio y pay · sensibilidad 1D · superficie 2D (φ×Sw, Vsh×φ, Vsh×Sw)', 'Vsh máx 0,40 · φ mín 0,08 · Sw máx 0,60 · mira 2D arrastrable con Ctrl+Z atómico.', 'Un cutoff es una decisión operativa: comprobá si vivís en meseta o barranco en Superficie 2D.'],
     ['Sumario', 'Sumario por zona', 'p-18-paso-sumario', 'Revisá espesores, N/G, φ y Sw promedio por zona, sub-unidades SMLP de Lorenz, capas de pay y acceso directo a Coherencia cruzada.', 'ZONE_SUMMARY · SMLP', 'Sumario, Lorenz interactivo SMLP, capas de pay y punzados, lectura automática, coherencia cruzada', 'Quiebres SMLP sobre el gráfico, partición de zona y salto a Coherencia.', null],
     ['Volumen', 'Volumen in situ', 'p-19-paso-volumen', 'Cargá área, factor de volumen y fluido por zona para estimar el petróleo y el gas in situ.', 'OOIP · OGIP', 'Volumétrico determinístico · incertidumbre Monte Carlo (P90/P50/P10)', 'Área (km²), fluido, Bo (m³/m³), Bg.', null],
   ];
@@ -1507,6 +1618,7 @@ dialog.lb button { position: absolute; top: 8px; right: 8px; width: 36px; height
   /* ---------- Atajos ---------- */
   const K = (s) => s.split(' ').map((x) => x === '·' || x === 'o' || x === '+' ? `<span>${x}</span>` : `<kbd>${x}</kbd>`).join('');
   const keys = [
+    ['Espacios por tarea', [['Cargar · Interpretar · Analizar · Defender', 'Alt 1 · Alt 2 · Alt 3 · Alt 4'], ['Devolver el gráfico central al panel lateral', 'Esc'], ['Mostrar u ocultar los indicadores de la cabina', 'I']]],
     ['General', [['Paleta, parámetros y factor de formación', 'Ctrl K'], ['Abrir el manual de uso en la app', 'Ctrl K → Manual'], ['Abrir Coherencia cruzada', 'Ctrl K → Coherencia'], ['Registrar una decisión', 'Ctrl K → Registrar decisión'], ['Hoja de atajos', '?'], ['Cerrar o cancelar', 'Esc']]],
     ['Edición y proyecto', [['Deshacer (incluye mira 2D y SMLP)', 'Ctrl Z'], ['Rehacer', 'Ctrl Mayús Z o Ctrl Y'], ['Guardar el proyecto', 'Ctrl S'], ['Abrir un proyecto', 'Ctrl O'], ['Exportar datos y figuras', 'Ctrl E']]],
     ['Visor', [['Mover el cursor', '↑ ↓'], ['Desplazar una pantalla', 'RePág · AvPág'], ['Tope o base del pozo', 'Inicio · Fin'], ['Acercar o alejar', '+ · −'], ['Ver todo el pozo', '0'], ['Mover tope, plug o punto', '↑ ↓ · Mayús ×10'], ['Menú del perfil / ficha de intervalo', 'Mayús F10']]],
@@ -1526,7 +1638,7 @@ dialog.lb button { position: absolute; top: 8px; right: 8px; width: 36px; height
     ['PHIE', '--c-phie', 'solid', 'Porosidad efectiva · v/v'], ['SW', '--c-sw', 'solid', 'Saturación de agua · v/v'],
     ['SXO · MOS', '--c-sw', 'dash', 'Saturación lavada e HC móvil · v/v'], ['RW', '--c-rw', 'solid', 'Resistividad del agua · Ω·m'],
     ['R0', '--c-phie', 'dot', 'Resistividad mojada · Ω·m'], ['PERM', '--c-perm', 'solid', 'Permeabilidad · mD, log'],
-    ['NET_PAY', '--c-pay', 'solid', 'Pay neto · bandera'], ['UFLAG_*', '--warn', 'dot', 'Bandera de usuario (lazo) · 0/1'],
+    ['NET_PAY', '--c-pay', 'solid', 'Espesor útil · bandera'], ['UFLAG_*', '--warn', 'dot', 'Bandera de usuario (lazo) · 0/1'],
   ];
   const dash = { solid: '', dash: 'stroke-dasharray="6 4"', dot: 'stroke-dasharray="1.5 3.5" stroke-linecap="round"' };
   $('#curves').innerHTML = curves.map(([k, c, d, s]) => `<div style="--c:var(${c})"><svg viewBox="0 0 74 14" aria-hidden="true"><path d="M2 7c8-6 10 6 18 0s10-6 18 0 10 6 18 0 10-5 16 0" fill="none" stroke="var(${c})" stroke-width="2" ${dash[d]}/></svg><span><b>${k}</b><small>${s}</small></span></div>`).join('');
