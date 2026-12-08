@@ -10,7 +10,7 @@
  *   Separadas para que los puntos se vean sobre los gradientes sin quitarle el puntero a la herramienta «elegir
  *   tramo» de las tendencias (que va primero en el `hit`).
  *
- * Puntos: el color indica el fluido del gradiente o el drawdown. Incluidos = círculo lleno; descartados =
+ * Puntos: el color indica el fluido del gradiente, el drawdown o la movilidad (escala log). Incluidos = círculo lleno; descartados =
  * círculo vacío con ×; incluidos a pesar de la propuesta de descartarlos = anillo de advertencia. Fuera de escala:
  * triángulo en el borde de la pista.
  * Compartimentos de presión (`./compartments.ts`): las rectas de cada compartimento del alcance activo, en tinta
@@ -49,7 +49,7 @@ import {
   type FluidContact,
   type MdtAxisSettings,
 } from './model';
-import { drawdownScale, formatDrawdown, pointColorOf } from './draw';
+import { formatDrawdown, pointColorOf, pointValueScale } from './draw';
 import { compartmentPressureAt, type Compartment } from '../../petro/pressureCompartments';
 import { MDT_MODULE_STATE_ID, readCompartmentsState, resolveCompartments, type ResolvedCompartments } from './compartments';
 import { TP_MDT_ZONE_COLUMN } from './tp';
@@ -314,6 +314,7 @@ function pointLabel(frame: OverlayHitFrame, an: MdtAnalysis, d: DrawnPoint): str
   const lines = [`${set.pointIds[i]} · ${m1(d.depth)}${set.synthetic ? ' · ejemplo sintético' : ''}`];
   const parts = [`Presión ${formatPressure(pPsi, unit)}`];
   if (mob !== undefined && Number.isFinite(mob)) parts.push(`movilidad ${formatNumber(mob, { significant: 3 })} mD/cP`);
+  else if (colorMode === 'mobility') parts.push('movilidad sin dato');
   lines.push(parts.join(' · '));
   if (axis.axisMode === 'excess') {
     const ex = mdtAxisValue(pPsi, d.depth, axis, excessRef);
@@ -670,7 +671,7 @@ const main: ViewerOverlay = {
     width: 1.35,
     after: 'saturation',
     colorLegend: (data, unit) =>
-      drawdownScale(
+      pointValueScale(
         data,
         data.overlaySettings?.[MDT_OVERLAY_ID] ? displayUnitOf(data.overlaySettings[MDT_OVERLAY_ID]) : asDisplayUnit(unit),
       )?.legend ?? null,
@@ -802,7 +803,10 @@ const points: ViewerOverlay = {
     const drawdownUnit = frame.data.overlaySettings?.[MDT_OVERLAY_ID]
       ? displayUnitOf(frame.data.overlaySettings[MDT_OVERLAY_ID])
       : asDisplayUnit(t.unit);
-    const drawdown = drawdownScale(frame.data, drawdownUnit);
+    // Drawdown o Movilidad: cambia el color (relleno de los incluidos, trazo de los descartados); la forma, el anillo
+    // de advertencia y la × de descartado quedan igual que con Fluido. Sin dato: anillo hueco gris (no un disco gris,
+    // que en oscuro se confunde con los azules de la rampa).
+    const valueScale = pointValueScale(frame.data, drawdownUnit);
     const warn = theme.color.warn;
     ctx.save();
     ctx.beginPath();
@@ -814,20 +818,21 @@ const points: ViewerOverlay = {
       for (const d of list) {
         if (d.included !== pass || d.y < -8 || d.y > vp.height + 8) continue;
         const r = POINT_RADIUS;
-        const color = drawdown
-          ? drawdown.colorOf(pointNumbers(d.set, PRESSURE_COLUMNS.drawdown)?.[d.i])
+        const color = valueScale
+          ? valueScale.colorOf(d.set, d.i)
           : d.included ? fluidColor(d.fluid, theme) : muted;
+        const hollow = !!valueScale && (!d.included || valueScale.isMissing(d.set, d.i));
         if (d.clamp !== 0) {
           // Fuera de escala: triángulo apuntando hacia afuera.
           const dir = d.clamp;
-          ctx.fillStyle = drawdown && !d.included ? halo : color;
+          ctx.fillStyle = hollow ? halo : color;
           ctx.beginPath();
           ctx.moveTo(d.x + dir * 4, d.y);
           ctx.lineTo(d.x - dir * 3, d.y - 4);
           ctx.lineTo(d.x - dir * 3, d.y + 4);
           ctx.closePath();
           ctx.fill();
-          if (drawdown && !d.included) {
+          if (hollow) {
             ctx.strokeStyle = color;
             ctx.lineWidth = 1.25;
             ctx.stroke();
@@ -835,13 +840,23 @@ const points: ViewerOverlay = {
           continue;
         }
         if (d.included) {
-          ctx.fillStyle = color;
-          ctx.strokeStyle = halo;
-          ctx.lineWidth = 1.5;
-          ctx.beginPath();
-          ctx.arc(d.x, d.y, r, 0, 2 * Math.PI);
-          ctx.fill();
-          ctx.stroke();
+          if (hollow) {
+            ctx.fillStyle = halo;
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 1.75;
+            ctx.beginPath();
+            ctx.arc(d.x, d.y, r - 0.5, 0, 2 * Math.PI);
+            ctx.fill();
+            ctx.stroke();
+          } else {
+            ctx.fillStyle = color;
+            ctx.strokeStyle = halo;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(d.x, d.y, r, 0, 2 * Math.PI);
+            ctx.fill();
+            ctx.stroke();
+          }
           if (d.forced) {
             ctx.strokeStyle = warn;
             ctx.lineWidth = 1.5;

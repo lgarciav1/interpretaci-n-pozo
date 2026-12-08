@@ -282,8 +282,10 @@ export function pointsInRect(r: DataRect, x: ArrayLike<number>, y: ArrayLike<num
  * recta lejos de su manija la traslada sin saltos) y acota la manija al área del gráfico. En ejes log un desplazamiento
  * en px es un factor en datos: trasladar una recta en log–log la mantiene recta.
  */
-export function movePointPx(m: XYMapping, start: { x: number; y: number }, p0: { x: number; y: number }, p: { x: number; y: number }): { x: number; y: number } {
-  const r = m.rect;
+export function movePointPx(m: XYMapping, start: { x: number; y: number }, p0: { x: number; y: number }, p: { x: number; y: number }, bounds: PlotRect = m.rect): { x: number; y: number } {
+  // `bounds`: dónde se acota (por defecto el área). Con zoom, el eje completo en px: una manija fuera de la vista no
+  // salta al borde visible al moverla.
+  const r = bounds;
   const sx = m.x(start.x);
   const sy = m.y(start.y);
   const px = Math.min(r.x + r.width, Math.max(r.x, (Number.isFinite(sx) ? sx : p0.x) + p.x - p0.x));

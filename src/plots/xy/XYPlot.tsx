@@ -15,7 +15,8 @@
  *             guides={[{ id: 'phi', axis: 'x', value: 0.08, color, label: 'Cutoff global', draggable: true }]}
  *             onGuideChange={(id, v, phase) => …} onPointClick={(layer, i) => …} height={260} ariaLabel="Crossplot k–φ" />
  */
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent } from 'react';
+import { Button, IconButton, IS_MAC_PLATFORM } from '../../ui';
 import { useCanvas } from '../../ui/canvas';
 import { withAlpha } from '../../ui/color';
 import { formatNumber } from '../../ui/format';
@@ -27,9 +28,12 @@ import { registerXYFigure } from './figures';
 import type { XYBarLayer, XYGuide, XYHandle, XYLineLayer, XYPointLayer, XYPolygonLayer, XYTrendLayer } from './layers';
 import { buildPointGrid, pickInteractivePoint, type PointGrid } from './pick';
 import { simplifyPath, type DataPolygon, type SelectionShape } from '../selection';
+import { axisViewKey, useXYView } from './useXYView';
+import { clampView, normalizeView, panRange, rectView, sameView, viewAxis, wheelFactor, zoomLevel, zoomRange, ZOOM_STEP, type XYView } from './zoom';
 import './xy.css';
 
 export type { XYBarLayer, XYGuide, XYHandle, XYLineLayer, XYPointLayer, XYPolygonLayer, XYTrendLayer } from './layers';
+export type { XYView } from './zoom';
 
 export type GuidePhase = 'preview' | 'commit' | 'cancel';
 
@@ -114,6 +118,19 @@ export interface XYPlotProps {
   figureTitle?: string;
   /** Barra de color de la figura exportada (color por una tercera curva). */
   colorKey?: XYColorKey;
+  /**
+   * Zoom interactivo (docs/decisiones/0105): 'xy' en los dos ejes (crossplot), 'x' solo en X (histograma). Sin esto,
+   * el gráfico no hace zoom. Rueda sobre el área (Mayús = solo X, Alt = solo Y), recuadro (botón o Ctrl/⌘ + arrastre),
+   * paneo (botón del medio o Espacio + arrastre), + / − y 0 con el gráfico enfocado, doble clic en vacío o Esc = ver
+   * todo.
+   */
+  zoom?: 'xy' | 'x';
+  /**
+   * Vista controlada por el dueño (para mostrarla en sus controles, p. ej. el editor de rango). Sin `view`, el gráfico
+   * guarda su propia vista y la descarta al cambiar la curva o la escala de un eje.
+   */
+  view?: XYView | null;
+  onViewChange?(view: XYView | null): void;
   'data-testid'?: string;
 }
 
@@ -131,10 +148,25 @@ const NO_GUIDES: readonly XYGuide[] = [];
 const NO_BARS: readonly XYBarLayer[] = [];
 const NO_HANDLES: readonly XYHandle[] = [];
 const GUIDE_HIT_PX = 6;
+/** Tamaño de línea para la rueda con `deltaMode` = líneas (Firefox). */
+const WHEEL_LINE_PX = 16;
+/** Clic (sin arrastre) con el recuadro de zoom armado: acerca este factor alrededor del punto. */
+const CLICK_ZOOM = 2;
+/** Espera (ms) desde el último cambio de la vista hasta publicarla como figura exportable. */
+const FIGURE_SETTLE_MS = 150;
+
+/** El elemento de un evento es un campo de texto (ahí Espacio escribe, no panea). */
+const isTyping = (t: EventTarget | null): boolean => {
+  const el = t as HTMLElement | null;
+  return !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
+};
 /** Distancia mínima (px) entre vértices del lazo mientras se dibuja. */
 const LASSO_STEP_PX = 3;
 /** Opacidad de los puntos NO seleccionados de una nube con selección resaltada (el resto, atenuado). */
 const DIM_ALPHA = 0.16;
+
+/** (px, py) dentro del área, con 1 px de tolerancia. */
+const insideRect = (r: PlotRect, px: number, py: number): boolean => px >= r.x - 1 && px <= r.x + r.width + 1 && py >= r.y - 1 && py <= r.y + r.height + 1;
 
 /** Puntos interactivos en orden de x (para el teclado). */
 function keyboardOrder(layers: readonly XYPointLayer[]): Hover[] {
@@ -163,11 +195,17 @@ export function snapGuideValue(a: XYAxis, v: number, fine = 400): number {
 
 /**
  * Valor de una guía movida `steps` pasos con el teclado (1 % del eje; Mayús = 10 %). Los pasos van en la dirección
- * EN PANTALLA (derecha o arriba = positivo), también en ejes invertidos.
+ * EN PANTALLA (derecha o arriba = positivo), también en ejes invertidos. Con `bounds` (zoom: `a` es la vista), el paso
+ * sigue a la vista y el valor se acota al eje completo.
  */
-export function nudgeGuideValue(a: XYAxis, v: number, steps: number): number {
+export function nudgeGuideValue(a: XYAxis, v: number, steps: number, bounds?: XYAxis): number {
   const f = axisFraction(a, v);
-  const next = fractionValue(a, Math.min(1, Math.max(0, (Number.isFinite(f) ? f : 0.5) + steps * 0.01)));
+  const raw = (Number.isFinite(f) ? f : 0.5) + steps * 0.01;
+  if (!bounds) return snapGuideValue(a, fractionValue(a, Math.min(1, Math.max(0, raw))), 100);
+  // Con zoom: el paso es el 1 % de la VISTA (`a`), pero el tope es el eje completo (`bounds`), no el borde visible.
+  const lo = Math.min(bounds.min, bounds.max);
+  const hi = Math.max(bounds.min, bounds.max);
+  const next = Math.min(hi, Math.max(lo, fractionValue(a, raw)));
   return snapGuideValue(a, next, 100);
 }
 
@@ -191,18 +229,87 @@ export function XYPlot(props: XYPlotProps) {
   const [dragHandle, setDragHandle] = useState<string | null>(null);
   const [hoverHandle, setHoverHandle] = useState<string | null>(null);
   const [focusHandle, setFocusHandle] = useState<string | null>(null);
-  const order = useMemo(() => keyboardOrder(points), [points]);
-  const ok = validAxis(xAxis) && validAxis(yAxis) && (!y2 || validAxis(y2));
+  const fullOrder = useMemo(() => keyboardOrder(points), [points]);
+  const baseOk = validAxis(xAxis) && validAxis(yAxis) && (!y2 || validAxis(y2));
   const { figureId, figureTitle, colorKey } = props;
   const tool = props.selectTool ?? 'rect';
+
+  // ── vista con zoom (0105): el eje base es el del dueño; lo que se dibuja es la ventana de la vista ──────────────
+  const zoomMode = baseOk ? props.zoom : undefined;
+  const controlled = props.view !== undefined;
+  const [ownView, setOwnView] = useXYView(baseOk ? xAxis : null, baseOk ? yAxis : null, axisViewKey(xAxis, xAxis.reversed), axisViewKey(yAxis, yAxis.reversed));
+  const ctrlView = props.view ?? null;
+  const view = useMemo<XYView | null>(() => {
+    if (!zoomMode) return null;
+    const v = controlled ? clampView(xAxis, yAxis, ctrlView) : ownView;
+    return zoomMode === 'x' && v?.y ? (v.x ? { x: v.x } : null) : v;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [zoomMode, controlled, ctrlView, ownView, xAxis.kind, xAxis.min, xAxis.max, yAxis.kind, yAxis.min, yAxis.max]);
+  // Ejes que se dibujan: sin zoom, los mismos objetos del dueño (no fuerzan redibujos).
+  const vx = useMemo(() => (view?.x ? viewAxis(xAxis, view.x) : xAxis), [xAxis, view]);
+  const vy = useMemo(() => (view?.y ? viewAxis(yAxis, view.y) : yAxis), [yAxis, view]);
+  const ok = baseOk && validAxis(vx) && validAxis(vy);
+  const zoomed = !!view;
+  /** Vista pedida y todavía no aplicada (la rueda junta sus eventos en un cuadro). */
+  const pendingView = useRef<{ v: XYView | null } | null>(null);
+  const viewFrame = useRef(0);
+  const viewLatest = useRef({ view, controlled, onViewChange: props.onViewChange, setOwnView });
+  viewLatest.current = { view, controlled, onViewChange: props.onViewChange, setOwnView };
+  const currentView = (): XYView | null => (pendingView.current ? pendingView.current.v : viewLatest.current.view);
+  const requestView = (v: XYView | null) => {
+    pendingView.current = { v };
+    if (viewFrame.current) return;
+    viewFrame.current = requestAnimationFrame(() => {
+      viewFrame.current = 0;
+      const p = pendingView.current;
+      pendingView.current = null;
+      if (!p) return;
+      const l = viewLatest.current;
+      if (l.controlled) l.onViewChange?.(p.v);
+      else {
+        l.setOwnView(p.v);
+        l.onViewChange?.(p.v);
+      }
+    });
+  };
+  useEffect(() => () => cancelAnimationFrame(viewFrame.current), []);
+  /** Recuadro de zoom armado desde la barra (un solo uso). */
+  const [boxArmed, setBoxArmed] = useState(false);
+  const [zoomBox, setZoomBox] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
+  const zoomDrag = useRef<{ x0: number; y0: number; x1: number; y1: number; pointerId: number; moved: boolean } | null>(null);
+  const panDrag = useRef<{ pointerId: number; p0: { x: number; y: number }; view: XYView | null; m: XYMapping } | null>(null);
+  const [panning, setPanning] = useState(false);
+  /** Espacio apretado con el puntero sobre el gráfico (arrastrar = panear). */
+  const [spaceHeld, setSpaceHeld] = useState(false);
+  const spaceRef = useRef(false);
+  const overRef = useRef(false);
+  const [modHeld, setModHeld] = useState(false);
+  /** Caja (px, relativa al gráfico) de la barra de zoom fija (con zoom o recuadro armado): los rótulos la esquivan. */
+  const barRef = useRef<HTMLDivElement>(null);
+  const [barBox, setBarBox] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  const barActive = !!zoomMode && (zoomed || boxArmed);
 
   // Guías con el valor del arrastre en curso (vista previa inmediata, sin esperar al dueño).
   const shownGuides = useMemo(() => (dragGuide ? guides.map((g) => (g.id === dragGuide.id ? { ...g, value: dragGuide.value } : g)) : guides), [guides, dragGuide]);
 
+  // La figura es lo que se ve: con zoom, la ventana de la vista. Pero la vista se publica 150 ms después de que deja de
+  // cambiar: registrar en cada cuadro de rueda o paneo redibujaría el diálogo «Exportar» y cancelaría un informe en
+  // curso (que exige que las figuras no cambien mientras se genera).
+  const [figAxes, setFigAxes] = useState<{ x: XYAxis; y: XYAxis } | null>(null);
+  useEffect(() => {
+    if (!zoomed) {
+      setFigAxes(null);
+      return;
+    }
+    const t = window.setTimeout(() => setFigAxes({ x: vx, y: vy }), FIGURE_SETTLE_MS);
+    return () => window.clearTimeout(t);
+  }, [zoomed, vx, vy]);
+  const figX = zoomed && figAxes ? figAxes.x : xAxis;
+  const figY = zoomed && figAxes ? figAxes.y : yAxis;
   useEffect(() => {
     if (!figureId || !ok) return;
-    return registerXYFigure({ id: figureId, title: figureTitle ?? figureId, x: xAxis, y: yAxis, points, polygons, lines: lines.some((l) => l.preview) ? lines.filter((l) => !l.preview) : lines, trends, guides, bars, ...(y2 ? { y2 } : {}), ...(colorKey ? { colorKey } : {}) });
-  }, [figureId, figureTitle, ok, xAxis, yAxis, y2, points, lines, polygons, trends, guides, bars, colorKey]);
+    return registerXYFigure({ id: figureId, title: figureTitle ?? figureId, x: figX, y: figY, points, polygons, lines: lines.some((l) => l.preview) ? lines.filter((l) => !l.preview) : lines, trends, guides, bars, ...(y2 ? { y2 } : {}), ...(colorKey ? { colorKey } : {}) });
+  }, [figureId, figureTitle, ok, figX, figY, y2, points, lines, polygons, trends, guides, bars, colorKey]);
 
   // Con una selección resaltada, su capa se dibuja atenuada en la escena. Solo cambia al prender o apagar el resaltado,
   // no con cada selección nueva: la máscara va en la capa intermedia.
@@ -211,14 +318,14 @@ export function XYPlot(props: XYPlotProps) {
 
   const canvasRef = useCanvas(
     (ctx, size, theme, ui) => {
-      const m = xyMapping(xAxis, yAxis, plotRectFor(size.width, size.height, compact, ui, !!y2));
+      const m = xyMapping(vx, vy, plotRectFor(size.width, size.height, compact, ui, !!y2));
       mapRef.current = m;
       gridRef.current = null;
       setGeom((g) => (g && g.x === m.rect.x && g.y === m.rect.y && g.width === m.rect.width && g.height === m.rect.height ? g : m.rect));
       if (!ok) return;
-      drawXYScene(ctx, m, xAxis, yAxis, { points: scenePoints, lines, polygons, trends, guides: shownGuides, bars, ...(y2 ? { y2 } : {}) }, theme, compact, ui);
+      drawXYScene(ctx, m, vx, vy, { points: scenePoints, lines, polygons, trends, guides: shownGuides, bars, ...(y2 ? { y2 } : {}), ...(barBox ? { avoid: [barBox] } : {}) }, theme, compact, ui);
     },
-    [xAxis, yAxis, y2, scenePoints, lines, polygons, trends, shownGuides, bars, compact, ok],
+    [vx, vy, y2, scenePoints, lines, polygons, trends, shownGuides, bars, compact, ok, barBox],
   );
 
   // Capa intermedia: puntos de la selección a pleno y clases marcadas. Se redibuja con la selección, no con el puntero.
@@ -227,7 +334,7 @@ export function XYPlot(props: XYPlotProps) {
   const midRef = useCanvas(
     (ctx, size, theme, ui) => {
       if (!ok || (!emphasis && !markedBins?.length)) return;
-      const m = xyMapping(xAxis, yAxis, plotRectFor(size.width, size.height, compact, ui, !!y2));
+      const m = xyMapping(vx, vy, plotRectFor(size.width, size.height, compact, ui, !!y2));
       const r = m.rect;
       ctx.save();
       ctx.beginPath();
@@ -255,7 +362,7 @@ export function XYPlot(props: XYPlotProps) {
       }
       ctx.restore();
     },
-    [emphasis, markedBins, points, bars, xAxis, yAxis, y2, compact, ok],
+    [emphasis, markedBins, points, bars, vx, vy, y2, compact, ok],
   );
 
   const ext = props.highlight ?? null;
@@ -283,6 +390,11 @@ export function XYPlot(props: XYPlotProps) {
           ctx.strokeRect(Math.min(xa, xb) + 0.5, r.y + 0.5, Math.abs(xb - xa) - 1, r.height - 1);
         }
       }
+      // Con zoom hay puntos fuera de la vista: sus anillos no se dibujan en los márgenes.
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(r.x, r.y, r.width, r.height);
+      ctx.clip();
       // Punto resaltado desde afuera (cursor del visor): cruz fina + anillo.
       if (extHover) {
         const l = points[extHover.layer];
@@ -320,6 +432,7 @@ export function XYPlot(props: XYPlotProps) {
         ctx.arc(px, py, (l.radius ?? 4) + 4, 0, 2 * Math.PI);
         ctx.stroke();
       }
+      ctx.restore();
       // Guía bajo el puntero o arrastrándose: trazo más grueso.
       const gid = dragGuide?.id ?? hoverGuide;
       const g = gid ? shownGuides.find((q) => q.id === gid) : undefined;
@@ -439,8 +552,26 @@ export function XYPlot(props: XYPlotProps) {
         ctx.fillRect(x, y, Math.abs(rect.x1 - rect.x0), Math.abs(rect.y1 - rect.y0));
         ctx.strokeRect(x + 0.5, y + 0.5, Math.abs(rect.x1 - rect.x0), Math.abs(rect.y1 - rect.y0));
       }
+      // Recuadro de zoom: lo de afuera se oscurece (se distingue de la selección, que tiñe lo de adentro).
+      if (zoomBox) {
+        const x0 = Math.min(zoomBox.x0, zoomBox.x1);
+        const x1 = Math.max(zoomBox.x0, zoomBox.x1);
+        const y0 = zoomMode === 'x' ? r.y : Math.min(zoomBox.y0, zoomBox.y1);
+        const y1 = zoomMode === 'x' ? r.y + r.height : Math.max(zoomBox.y0, zoomBox.y1);
+        ctx.save();
+        ctx.fillStyle = theme.name === 'dark' ? 'rgba(0, 0, 0, 0.45)' : withAlpha(theme.color.text, 0.14);
+        ctx.beginPath();
+        ctx.rect(r.x, r.y, r.width, r.height);
+        ctx.rect(x1, y0, x0 - x1, y1 - y0); // agujero (sentido contrario)
+        ctx.fill('evenodd');
+        ctx.strokeStyle = theme.color.accent;
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([]);
+        ctx.strokeRect(Math.round(x0) + 0.5, Math.round(y0) + 0.5, Math.round(x1 - x0), Math.round(y1 - y0));
+        ctx.restore();
+      }
     },
-    [hover, focus, extHover, hoverBin, rect, lasso, dragGuide, hoverGuide, shownGuides, points, bars, ok, geom, xAxis, yAxis, props.selection, props.selectionShapes, handles, dragHandle, hoverHandle],
+    [hover, focus, extHover, hoverBin, rect, lasso, zoomBox, zoomMode, dragGuide, hoverGuide, shownGuides, points, bars, ok, geom, vx, vy, props.selection, props.selectionShapes, handles, dragHandle, hoverHandle],
   );
 
   /** Grillas de búsqueda por capa interactiva (se arman la primera vez que hacen falta tras un dibujo). */
@@ -453,7 +584,14 @@ export function XYPlot(props: XYPlotProps) {
     return g;
   };
 
-  const pick = (px: number, py: number): Hover | null => pickInteractivePoint(points, grids(), px, py, getUiScaleFactor());
+  const pick = (px: number, py: number): Hover | null => {
+    const h = pickInteractivePoint(points, grids(), px, py, getUiScaleFactor());
+    const m = mapRef.current;
+    if (!h || !m || !zoomed) return h;
+    // Con zoom, un punto fuera de la vista no responde (aunque esté a un paso del borde).
+    const l = points[h.layer]!;
+    return insideRect(m.rect, m.x(l.x[h.i]!), m.y(l.y[h.i]!)) ? h : null;
+  };
 
   const pickGuide = (px: number, py: number): XYGuide | null => {
     const m = mapRef.current;
@@ -517,10 +655,22 @@ export function XYPlot(props: XYPlotProps) {
     return { x: e.clientX - b.left, y: e.clientY - b.top };
   };
 
+  /** Rectángulo en px del eje COMPLETO con el mapeo de la vista (sin zoom, el área). */
+  const fullBounds = (m: XYMapping): PlotRect => {
+    if (!zoomed) return m.rect;
+    const xa = m.x(xAxis.min);
+    const xb = m.x(xAxis.max);
+    const ya = m.y(yAxis.min);
+    const yb = m.y(yAxis.max);
+    if (![xa, xb, ya, yb].every(Number.isFinite)) return m.rect;
+    return { x: Math.min(xa, xb), y: Math.min(ya, yb), width: Math.abs(xb - xa), height: Math.abs(yb - ya) };
+  };
+
   const guideValueAt = (axis: 'x' | 'y', p: { x: number; y: number }) => {
     const m = mapRef.current!;
     const r = m.rect;
-    const a = axis === 'x' ? xAxis : yAxis;
+    // El redondeo sigue a la vista: con zoom, el cutoff se ubica más fino.
+    const a = axis === 'x' ? vx : vy;
     const v = axis === 'x' ? m.xInv(Math.min(r.x + r.width, Math.max(r.x, p.x))) : m.yInv(Math.min(r.y + r.height, Math.max(r.y, p.y)));
     return snapGuideValue(a, v);
   };
@@ -544,9 +694,137 @@ export function XYPlot(props: XYPlotProps) {
     props.onBarHover?.(j);
   };
 
+  // ── zoom: rueda, recuadro, paneo, teclado ─────────────────────────────────────────────────────────────────────
+  /** Zoom alrededor de (px, py) en px del área; `axes` limita a un eje. */
+  /** Pide el zoom; false si la vista no cambiaría (sin zoom y alejando, o en el aumento máximo). */
+  const zoomAtPx = (factor: number, px: number, py: number, axes: 'xy' | 'x' | 'y' = 'xy'): boolean => {
+    const m = mapRef.current;
+    if (!m || !zoomMode) return false;
+    const cur = currentView();
+    const ax = viewAxis(xAxis, cur?.x);
+    const ay = viewAxis(yAxis, cur?.y);
+    const r = m.rect;
+    const fx = (px - r.x) / r.width;
+    const fy = 1 - (py - r.y) / r.height;
+    const doX = axes !== 'y';
+    const doY = zoomMode === 'xy' && axes !== 'x';
+    const x = doX ? zoomRange(xAxis, cur?.x, factor, fractionValue(ax, fx)) : cur?.x;
+    const y = doY ? zoomRange(yAxis, cur?.y, factor, fractionValue(ay, fy)) : cur?.y;
+    const next = normalizeView({ ...(x ? { x } : {}), ...(y ? { y } : {}) });
+    if (sameView(next, cur)) return false;
+    requestView(next);
+    return true;
+  };
+  const zoomCenter = (factor: number) => {
+    const r = mapRef.current?.rect;
+    if (r) zoomAtPx(factor, r.x + r.width / 2, r.y + r.height / 2);
+  };
+  /** Tras usar la barra, el foco vuelve al gráfico: + / −, 0 y Esc siguen andando. */
+  const focusCanvas = () => topRef.current?.focus({ preventScroll: true });
+  const resetView = () => {
+    setBoxArmed(false);
+    requestView(null);
+  };
+  // Refs para los oyentes nativos (rueda, teclado global), que se registran una vez.
+  const zoomLatest = useRef({ zoomAtPx, zoomed, zoomMode });
+  zoomLatest.current = { zoomAtPx, zoomed, zoomMode };
+
+  // Rueda: oyente nativo (React registra la rueda como pasiva y hace falta preventDefault). En el contenedor, así
+  // también responde sobre las manijas, los cutoffs y el tooltip. Solo sobre el área de dibujo: en los márgenes
+  // (rótulos de ejes) la rueda sigue desplazando el panel.
+  const rootRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const canvas = topRef.current;
+    const root = rootRef.current;
+    if (!canvas || !root || !zoomMode) return;
+    const onWheel = (e: WheelEvent) => {
+      if ((e.target as HTMLElement | null)?.closest?.('.xy-zoombar')) return;
+      const m = mapRef.current;
+      if (!m) return;
+      const b = canvas.getBoundingClientRect();
+      const px = e.clientX - b.left;
+      const py = e.clientY - b.top;
+      const r = m.rect;
+      if (px < r.x || px > r.x + r.width || py < r.y || py > r.y + r.height) return;
+      const unit = e.deltaMode === 1 ? WHEEL_LINE_PX : e.deltaMode === 2 ? r.height : 1;
+      // Mayús + rueda: varios navegadores mandan el desplazamiento en deltaX.
+      const delta = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+      if (!delta) return;
+      const axes = e.shiftKey ? 'x' : e.altKey ? 'y' : 'xy';
+      // Si la vista no cambia (alejar sin zoom, acercar en el tope), la rueda sigue desplazando el panel.
+      if (zoomLatest.current.zoomAtPx(wheelFactor(delta * unit), px, py, axes)) e.preventDefault();
+    };
+    root.addEventListener('wheel', onWheel, { passive: false });
+    return () => root.removeEventListener('wheel', onWheel);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [zoomMode]);
+
+  // Espacio apretado con el puntero encima y zoom: arrastrar panea. Ctrl/⌘: cursor de lupa (recuadro).
+  useEffect(() => {
+    if (!zoomMode) return;
+    const down = (e: globalThis.KeyboardEvent) => {
+      if ((e.key === 'Control' || e.key === 'Meta') && overRef.current) setModHeld(true);
+      if (e.key !== ' ' || !overRef.current || !zoomLatest.current.zoomed || isTyping(e.target) || e.isComposing) return;
+      // Con el foco en otro control (un botón del panel), Espacio sigue siendo suyo.
+      const focused = document.activeElement;
+      if (focused && focused !== document.body && !rootRef.current?.contains(focused)) return;
+      e.preventDefault(); // sin desplazar la página
+      if (!spaceRef.current) {
+        spaceRef.current = true;
+        setSpaceHeld(true);
+      }
+    };
+    const up = (e: globalThis.KeyboardEvent) => {
+      if (e.key === 'Control' || e.key === 'Meta') setModHeld(false);
+      if (e.key === ' ' && spaceRef.current) {
+        spaceRef.current = false;
+        setSpaceHeld(false);
+      }
+    };
+    const blur = () => {
+      spaceRef.current = false;
+      setSpaceHeld(false);
+      setModHeld(false);
+    };
+    window.addEventListener('keydown', down, true);
+    window.addEventListener('keyup', up, true);
+    window.addEventListener('blur', blur);
+    return () => {
+      window.removeEventListener('keydown', down, true);
+      window.removeEventListener('keyup', up, true);
+      window.removeEventListener('blur', blur);
+    };
+  }, [zoomMode]);
+
+  const startPan = (e: PointerEvent<HTMLCanvasElement>, p: { x: number; y: number }) => {
+    const m = mapRef.current;
+    if (!m) return;
+    panDrag.current = { pointerId: e.pointerId, p0: p, view: currentView(), m };
+    setPanning(true);
+    setHoverPoint(null);
+    setBin(null);
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+  };
+
   const onPointerDown = (e: PointerEvent<HTMLCanvasElement>) => {
-    if (e.button !== 0) return;
     const p = local(e);
+    const inArea = !!mapRef.current && insideRect(mapRef.current.rect, p.x, p.y);
+    // Paneo: botón del medio, o Espacio + botón principal (solo con zoom).
+    if (zoomMode && zoomed && inArea && (e.button === 1 || (e.button === 0 && spaceRef.current))) {
+      e.preventDefault(); // sin el desplazamiento automático del botón del medio
+      startPan(e, p);
+      return;
+    }
+    if (e.button !== 0) return;
+    // Recuadro de zoom: armado desde la barra o con Ctrl/⌘. Tiene prioridad sobre cutoffs y manijas (es explícito).
+    if (zoomMode && inArea && (boxArmed || e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      zoomDrag.current = { x0: p.x, y0: p.y, x1: p.x, y1: p.y, pointerId: e.pointerId, moved: false };
+      setHoverPoint(null);
+      setBin(null);
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+      return;
+    }
     const hp = pickHandlePath(p.x, p.y);
     if (hp) {
       startHandleDrag(hp, e.pointerId, p);
@@ -565,9 +843,28 @@ export function XYPlot(props: XYPlotProps) {
   };
   const onPointerMove = (e: PointerEvent<HTMLCanvasElement>) => {
     const p = local(e);
+    const pd = panDrag.current;
+    if (pd && pd.pointerId === e.pointerId) {
+      // El valor que estaba bajo el puntero al empezar vuelve a quedar bajo el puntero (mapeo del comienzo).
+      const x = panRange(xAxis, pd.view?.x, pd.m.xInv(pd.p0.x), pd.m.xInv(p.x));
+      const y = zoomMode === 'xy' ? panRange(yAxis, pd.view?.y, pd.m.yInv(pd.p0.y), pd.m.yInv(p.y)) : pd.view?.y;
+      requestView({ ...(x ? { x } : {}), ...(y ? { y } : {}) });
+      return;
+    }
+    const zd = zoomDrag.current;
+    if (zd && zd.pointerId === e.pointerId) {
+      if (!zd.moved && Math.hypot(p.x - zd.x0, p.y - zd.y0) > DRAG_MIN_PX) zd.moved = true;
+      const r = mapRef.current?.rect;
+      if (zd.moved && r) {
+        zd.x1 = Math.min(r.x + r.width, Math.max(r.x, p.x));
+        zd.y1 = Math.min(r.y + r.height, Math.max(r.y, p.y));
+        setZoomBox({ x0: zd.x0, y0: zd.y0, x1: zd.x1, y1: zd.y1 });
+      }
+      return;
+    }
     const hd = handleDrag.current;
     if (hd && hd.pointerId === e.pointerId) {
-      if (mapRef.current) props.onHandleChange?.(hd.id, movePointPx(mapRef.current, hd.start, hd.p0, p), 'preview');
+      if (mapRef.current) props.onHandleChange?.(hd.id, movePointPx(mapRef.current, hd.start, hd.p0, p, fullBounds(mapRef.current)), 'preview');
       return;
     }
     const gd = guideDrag.current;
@@ -616,11 +913,35 @@ export function XYPlot(props: XYPlotProps) {
     setBin(pickBin(p.x, p.y));
   };
   const onPointerUp = (e: PointerEvent<HTMLCanvasElement>) => {
+    const pd = panDrag.current;
+    if (pd && pd.pointerId === e.pointerId) {
+      panDrag.current = null;
+      setPanning(false);
+      return;
+    }
+    const zd = zoomDrag.current;
+    if (zd && zd.pointerId === e.pointerId) {
+      zoomDrag.current = null;
+      setZoomBox(null);
+      setBoxArmed(false);
+      const m = mapRef.current;
+      if (!m) return;
+      if (!zd.moved) {
+        // Clic con la lupa: acercar alrededor del punto.
+        zoomAtPx(CLICK_ZOOM, zd.x0, zd.y0);
+        return;
+      }
+      // Un recuadro muy finito en un eje acerca solo el otro.
+      const xr = Math.abs(zd.x1 - zd.x0) >= DRAG_MIN_PX ? ([m.xInv(zd.x0), m.xInv(zd.x1)] as const) : null;
+      const yr = zoomMode === 'xy' && Math.abs(zd.y1 - zd.y0) >= DRAG_MIN_PX ? ([m.yInv(zd.y0), m.yInv(zd.y1)] as const) : null;
+      if (xr || yr) requestView(rectView(xAxis, yAxis, currentView(), xr, yr));
+      return;
+    }
     const hd = handleDrag.current;
     if (hd && hd.pointerId === e.pointerId) {
       handleDrag.current = null;
       setDragHandle(null);
-      if (mapRef.current) props.onHandleChange?.(hd.id, movePointPx(mapRef.current, hd.start, hd.p0, local(e)), 'commit');
+      if (mapRef.current) props.onHandleChange?.(hd.id, movePointPx(mapRef.current, hd.start, hd.p0, local(e), fullBounds(mapRef.current)), 'commit');
       return;
     }
     const gd = guideDrag.current;
@@ -673,22 +994,66 @@ export function XYPlot(props: XYPlotProps) {
     props.onGuideChange?.(gd.id, gd.start, 'cancel');
     return true;
   };
+  const onDoubleClick = (e: ReactMouseEvent<HTMLCanvasElement>) => {
+    if (!zoomed) return;
+    const b = e.currentTarget.getBoundingClientRect();
+    const p = { x: e.clientX - b.left, y: e.clientY - b.top };
+    const m = mapRef.current;
+    // Solo en un lugar vacío del área: ni un punto, ni una clase, ni un cutoff, ni una manija.
+    if (!m || !insideRect(m.rect, p.x, p.y) || pick(p.x, p.y) || pickGuide(p.x, p.y) || pickHandlePath(p.x, p.y) || pickBin(p.x, p.y, true) !== null) return;
+    e.preventDefault();
+    resetView();
+  };
+
   const onKeyDown = (e: KeyboardEvent<HTMLCanvasElement>) => {
     if (e.key === 'Escape') {
       if (cancelGuideDrag()) {
         e.preventDefault();
         return;
       }
-      if (rect || lasso || drag.current) {
+      if (zoomDrag.current || panDrag.current || boxArmed) {
+        zoomDrag.current = null;
+        setZoomBox(null);
+        panDrag.current = null;
+        setPanning(false);
+        setBoxArmed(false);
+      } else if (rect || lasso || drag.current) {
         drag.current = null;
         setRect(null);
         setLasso(null);
       } else if (focus) setFocus(null);
+      // Con zoom, Esc vuelve a la vista completa antes de limpiar la selección o devolver el gráfico al lateral.
+      else if (zoomed) resetView();
       // Sin nada propio que cancelar: el dueño (limpiar la selección); si tampoco, el evento sigue su camino.
       else if (!props.onEscape?.()) return;
       e.preventDefault();
       return;
     }
+    if (zoomMode && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (e.key === '+' || e.key === '=') {
+        zoomCenter(ZOOM_STEP);
+        e.preventDefault();
+        return;
+      }
+      if (e.key === '-' || e.key === '_') {
+        zoomCenter(1 / ZOOM_STEP);
+        e.preventDefault();
+        return;
+      }
+      if (e.key === '0' && zoomed) {
+        resetView();
+        e.preventDefault();
+        return;
+      }
+    }
+    // Espacio con el puntero encima y zoom: es el paneo, no el clic del punto enfocado.
+    if (e.key === ' ' && spaceRef.current) {
+      e.preventDefault();
+      return;
+    }
+    // Con zoom, el teclado recorre solo los puntos que se ven (se filtra al apretar, no en cada cuadro).
+    const mk = mapRef.current;
+    const order = zoomed && mk ? fullOrder.filter((o) => insideRect(mk.rect, mk.x(points[o.layer]!.x[o.i]!), mk.y(points[o.layer]!.y[o.i]!))) : fullOrder;
     if (order.length === 0) return;
     const at = focus ? order.findIndex((o) => o.layer === focus.layer && o.i === focus.i) : -1;
     let next: Hover | null = null;
@@ -707,6 +1072,9 @@ export function XYPlot(props: XYPlotProps) {
   };
 
   const canvasCursor = (): string => {
+    if (panning) return 'grabbing';
+    if (zoomBox || (zoomMode && (boxArmed || modHeld))) return 'zoom-in';
+    if (spaceHeld && zoomed) return 'grab';
     if (dragHandle) return 'grabbing';
     if (hoverHandle) return 'grab';
     const g = dragGuide ? { axis: guideDrag.current?.axis } : hoverGuide ? shownGuides.find((q) => q.id === hoverGuide) : null;
@@ -717,20 +1085,36 @@ export function XYPlot(props: XYPlotProps) {
     return props.onSelectRect || props.onSelectLasso ? 'crosshair' : 'default';
   };
 
+  // Medir la barra fija (cambia de ancho con «Ver todo»): sin cambios, el mismo objeto (no redibuja la escena).
+  useLayoutEffect(() => {
+    const el = barRef.current;
+    const root = rootRef.current;
+    if (!barActive || !el || !root) {
+      setBarBox(null);
+      return;
+    }
+    const a = el.getBoundingClientRect();
+    const b = root.getBoundingClientRect();
+    const next = { x: a.left - b.left, y: a.top - b.top, w: a.width, h: a.height };
+    setBarBox((p) => (p && p.x === next.x && p.y === next.y && p.w === next.w && p.h === next.h ? p : next));
+  }, [barActive, zoomed, geom]);
+
   const tip = hover ?? focus;
   const tipLayer = tip ? points[tip.layer] : undefined;
   const tipText = tipLayer?.label?.(tip!.i) ?? null;
   // Mapeo de ESTE render (ejes actuales + rectángulo medido): el de `mapRef` es el del último dibujo, que todavía no
   // corrió si los ejes acaban de cambiar (otra curva, otra plantilla) y dejaría las manijas en el lugar viejo.
-  const m = useMemo(() => (geom && ok ? xyMapping(xAxis, yAxis, geom) : null), [geom, ok, xAxis, yAxis]);
-  const tipPos = tip && tipLayer && m ? { x: m.x(tipLayer.x[tip.i]!), y: m.y(tipLayer.y[tip.i]!) } : null;
+  const m = useMemo(() => (geom && ok ? xyMapping(vx, vy, geom) : null), [geom, ok, vx, vy]);
+  const tipRaw = tip && tipLayer && m ? { x: m.x(tipLayer.x[tip.i]!), y: m.y(tipLayer.y[tip.i]!) } : null;
+  // Con zoom, el punto enfocado con el teclado puede quedar fuera de la vista: sin tooltip en los márgenes.
+  const tipPos = tipRaw && m && insideRect(m.rect, tipRaw.x, tipRaw.y) ? tipRaw : null;
   const barTip = hoverBin !== null && props.barLabel && m && bars[0] ? props.barLabel(hoverBin) : null;
   const barPos = barTip && m && bars[0] ? { x: Math.max(m.x(bars[0].edges[hoverBin!]!), m.x(bars[0].edges[hoverBin! + 1]!)), y: m.rect.y + 6 } : null;
   const hasData = points.some((l) => l.x.length > 0) || lines.length > 0 || polygons.length > 0 || trends.length > 0 || bars.some((b) => b.values.length > 0);
   const draggable = props.onGuideChange && geom && m ? shownGuides.filter((g) => g.draggable && g.id) : [];
 
   return (
-    <div className={`xy-plot${props.className ? ` ${props.className}` : ''}`} style={{ height: height === 'fill' ? '100%' : scaledCss(height) }} data-testid={props['data-testid']}>
+    <div ref={rootRef} className={`xy-plot${props.className ? ` ${props.className}` : ''}`} style={{ height: height === 'fill' ? '100%' : scaledCss(height) }} data-testid={props['data-testid']}>
       <canvas ref={canvasRef} className="xy-plot__canvas" aria-hidden="true" />
       <canvas ref={midRef} className="xy-plot__canvas xy-plot__mid" aria-hidden="true" />
       <canvas
@@ -745,7 +1129,10 @@ export function XYPlot(props: XYPlotProps) {
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
+        onPointerEnter={() => (overRef.current = true)}
         onPointerLeave={() => {
+          overRef.current = false;
+          setModHeld(false);
           setHoverPoint(null);
           setBin(null);
           setHoverGuide(null);
@@ -755,7 +1142,20 @@ export function XYPlot(props: XYPlotProps) {
           drag.current = null;
           setRect(null);
           setLasso(null);
+          zoomDrag.current = null;
+          setZoomBox(null);
+          panDrag.current = null;
+          setPanning(false);
           cancelGuideDrag();
+        }}
+        onDoubleClick={onDoubleClick}
+        onMouseDown={(e) => {
+          // El autoscroll del botón del medio es la acción por defecto del mousedown (no del pointerdown).
+          if (e.button === 1 && zoomed) e.preventDefault();
+        }}
+        onContextMenu={(e) => {
+          // macOS: Ctrl + clic abre el menú contextual; durante el recuadro de zoom, no.
+          if (zoomDrag.current || (zoomMode && (e.ctrlKey || boxArmed))) e.preventDefault();
         }}
         onKeyDown={onKeyDown}
         onBlur={() => {
@@ -764,10 +1164,14 @@ export function XYPlot(props: XYPlotProps) {
         }}
       />
       {draggable.map((g) => {
+        // Rango del cutoff: el eje completo; el paso con el teclado sigue a la vista (más fino con zoom).
         const a = g.axis === 'x' ? xAxis : yAxis;
+        const av = g.axis === 'x' ? vx : vy;
         const r = geom!;
         const pos = g.axis === 'x' ? { left: m!.x(g.value), top: r.y + r.height } : { left: r.x, top: m!.y(g.value) };
         if (!Number.isFinite(pos.left) || !Number.isFinite(pos.top)) return null;
+        // Fuera de la vista (zoom): la manija no se muestra en el margen.
+        if (zoomed && (g.axis === 'x' ? pos.left < r.x - 1 || pos.left > r.x + r.width + 1 : pos.top < r.y - 1 || pos.top > r.y + r.height + 1)) return null;
         const name = g.label ?? 'Cutoff';
         return (
           <div
@@ -797,7 +1201,7 @@ export function XYPlot(props: XYPlotProps) {
               if (inc.includes(k) || dec.includes(k)) {
                 const steps = (inc.includes(k) ? 1 : -1) * (e.shiftKey ? 10 : 1);
                 // Con paso propio (parámetro): en la dirección en pantalla, que en un eje invertido es la opuesta.
-                const v = g.step ? +(g.value + steps * g.step * (a.reversed ? -1 : 1)).toPrecision(12) : nudgeGuideValue(a, g.value, steps);
+                const v = g.step ? +(g.value + steps * g.step * (a.reversed ? -1 : 1)).toPrecision(12) : nudgeGuideValue(av, g.value, steps, a);
                 // Solo 'commit' (sin gesto): las teclas seguidas se agrupan en deshacer por la ventana de 800 ms.
                 props.onGuideChange?.(g.id!, v, 'commit');
                 e.preventDefault();
@@ -815,6 +1219,9 @@ export function XYPlot(props: XYPlotProps) {
             const rawX = m.x(h.x);
             const rawY = m.y(h.y);
             if (!Number.isFinite(rawX) || !Number.isFinite(rawY)) return null;
+            // Con zoom, una manija fuera de la vista no se muestra pegada al borde (no se movería hasta cruzar la
+            // distancia oculta); su recta (`grabPath`) se sigue agarrando por la parte visible. Como los cutoffs.
+            if (zoomed && !insideRect(r, rawX, rawY) && dragHandle !== h.id) return null;
             // Fuera del área (un valor fuera de los ejes): se muestra en el borde, igual se puede arrastrar.
             const left = Math.min(r.x + r.width, Math.max(r.x, rawX));
             const top = Math.min(r.y + r.height, Math.max(r.y, rawY));
@@ -873,6 +1280,58 @@ export function XYPlot(props: XYPlotProps) {
             );
           })
         : null}
+      {zoomMode && geom && hasData && (
+        <div
+          ref={barRef}
+          className={`xy-zoombar${barActive ? ' is-active' : ''}`}
+          style={{ left: geom.x + geom.width - 6, top: geom.y + 6 }}
+          role="toolbar"
+          aria-label="Zoom del gráfico"
+          data-testid="xy-zoombar"
+        >
+          <IconButton
+            size="sm"
+            icon="zoom-rect"
+            label="Zoom con recuadro"
+            hint={IS_MAC_PLATFORM ? '⌘ + arrastrar' : 'Ctrl + arrastrar'}
+            pressed={boxArmed}
+            data-testid="xy-zoom-box"
+            onClick={() => {
+              setBoxArmed((v) => !v);
+              focusCanvas();
+            }}
+          />
+          <IconButton
+            size="sm"
+            icon="zoom-out"
+            label="Alejar"
+            hint="−"
+            disabled={!zoomed}
+            onClick={() => {
+              zoomCenter(1 / ZOOM_STEP);
+              focusCanvas();
+            }}
+          />
+          <IconButton
+            size="sm"
+            icon="zoom-in"
+            label="Acercar"
+            hint="+"
+            onClick={() => {
+              zoomCenter(ZOOM_STEP);
+              focusCanvas();
+            }}
+          />
+          {zoomed && (
+            <Button size="sm" variant="secondary" icon="expand-view" data-testid="xy-zoom-reset" title={`Volver a la vista completa (×${formatNumber(zoomLevel(xAxis, yAxis, view), { significant: 2 })}). También doble clic en un lugar vacío, 0 o Esc.`} onClick={() => {
+                resetView();
+                focusCanvas();
+              }}>
+              Ver todo
+            </Button>
+          )}
+        </div>
+      )}
       {!hasData && props.emptyText && <div className="xy-plot__empty">{props.emptyText}</div>}
       {tipText && tipPos && Number.isFinite(tipPos.x) && Number.isFinite(tipPos.y) && (
         <div className={`xy-plot__tip${tipPos.x > (m?.rect.x ?? 0) + (m?.rect.width ?? 0) * 0.6 ? ' is-left' : ''}`} style={{ left: tipPos.x, top: tipPos.y }} role="tooltip">

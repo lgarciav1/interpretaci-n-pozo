@@ -95,12 +95,17 @@ import { XYPlot } from '../../plots/xy/XYPlot';
 - **Manijas 2D** (`handles: XYHandle[]`, fase 7b): punto con forma (círculo, rombo, cuadrado), rótulo visible de dos
   renglones (`label`, `detail`, lado preferido `labelAt`), nombre accesible y `valueText`, y opcionalmente una
   polilínea `grabPath` por la que también se agarra (trasladar una recta). `onHandleChange(id, {x, y}, fase)` da la
-  posición nueva en datos (`movePointPx`: conserva el desplazamiento puntero–manija y no sale del área);
+  posición nueva en datos (`movePointPx`: conserva el desplazamiento puntero–manija y no sale del eje completo);
   `onHandleNudge(id, dx, dy, mayús)` las flechas en dirección de pantalla. `disabled` = visible pero quieta. El dueño
   vuelve a ubicar la manija (redondeada al paso del parámetro). No salen en las figuras exportadas.
 - **Conexión con otros paneles**: `onPointHover`/`onPointLeave`, `onBarHover(clase)` + `barLabel(clase)` (tooltip de la
   clase), `highlight` (punto resaltado desde afuera: el cursor del visor) y `selection` (rectángulo vigente). Todo lo
   interactivo va en un segundo canvas: mover el puntero no redibuja la escena.
+- **Zoom** (`zoom: 'xy' | 'x'`, docs/decisiones/0105): rueda sobre el área (Mayús = solo X, Alt = solo Y), recuadro
+  (botón de la barra o Ctrl/⌘ + arrastre), paneo (botón del medio o Espacio + arrastre), + / − y 0 con el gráfico
+  enfocado, doble clic en vacío, Esc o «Ver todo». La vista es transitoria y nunca sale del eje del dueño
+  (`src/plots/xy/zoom.ts`, puro). Sin `view`, el gráfico la guarda solo; con `view` + `onViewChange` la controla el
+  dueño (el crossplot, para mostrarla en el editor de rango con `useXYView`). Solo cambia el mapeo: no recalcula capas.
 - `height` en px de Compacto o `'fill'` (ocupa el alto del contenedor: paneles del dock).
 - Las capas que no se pasan son listas vacías **constantes**: pasar un `[]` nuevo en cada render redibuja toda la escena.
 - **Capa de tendencias** (`XYTrendLayer { id, coeffs, span, color, extend?, label?, emphasis? }`): se dibuja con

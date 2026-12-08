@@ -324,3 +324,48 @@
 }
 .mdt-comp__jump > span:nth-child(2) { flex: 1; min-width: 0; }
 .mdt-comp__actions { display: flex; flex-wrap: wrap; gap: var(--space-1-5); margin-top: var(--space-2); }
+
+/* Color por movilidad: barra del crossplot (`plot-keybar`) con ticks en décadas y la movilidad mínima marcada. */
+.mdt-mobkey { padding-top: var(--space-1-5); padding-bottom: var(--space-1-5); }
+.mdt-mobkey .plot-keybar { padding: 0; row-gap: var(--space-1-5); }
+.mdt-mobkey__scale {
+  position: relative;
+  display: inline-block;
+  /* Rampa arriba, rótulos de década abajo. */
+  padding-bottom: calc(14px * var(--ui-scale));
+  margin: 0 var(--space-2);
+}
+.mdt-mobkey__ramp { display: block; width: calc(240px * var(--ui-scale)); }
+.mdt-mobkey__tick {
+  position: absolute;
+  top: calc(8px * var(--ui-scale));
+  transform: translateX(-50%);
+  padding-top: calc(4px * var(--ui-scale));
+  color: var(--color-text-muted);
+  font-size: var(--text-2xs, calc(10px * var(--ui-scale)));
+  line-height: 1;
+  white-space: nowrap;
+}
+.mdt-mobkey__tick::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 1px;
+  height: calc(3px * var(--ui-scale));
+  background: var(--color-border-strong);
+}
+.mdt-mobkey__min,
+.mdt-mobkey__min-swatch {
+  width: 2px;
+  border-radius: 1px;
+  background: var(--color-text);
+  box-shadow: 0 0 0 1px var(--color-surface);
+}
+.mdt-mobkey__min { position: absolute; top: calc(-3px * var(--ui-scale)); height: calc(14px * var(--ui-scale)); transform: translateX(-50%); }
+.mdt-mobkey__min-swatch { display: inline-block; flex: none; height: calc(12px * var(--ui-scale)); }
+.mdt-mobkey__item { display: inline-flex; align-items: center; gap: var(--space-1); white-space: nowrap; }
+.mdt-mobkey__count { color: var(--color-text-subtle); }
+.mdt-mob { justify-content: flex-end; }
+/* «Sin dato» como anillo hueco gris, igual que en la pista (un disco gris chico se confunde con la rampa en oscuro). */
+.mdt-dot--missing { background: transparent; box-shadow: inset 0 0 0 calc(1.75px * var(--ui-scale)) currentColor; }

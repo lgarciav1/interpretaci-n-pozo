@@ -45,6 +45,8 @@ import type { SeriesContext } from '../trend/series';
 import { niceRange, type DataRect, type XYAxis } from '../xy/axes';
 import type { XYColorKey } from '../xy/figure';
 import { XYPlot, type GuidePhase, type XYGuide, type XYHandle, type XYLineLayer, type XYPointLayer, type XYPolygonLayer, type XYTrendLayer } from '../xy/XYPlot';
+import { useXYView } from '../xy/useXYView';
+import { viewAxis, type XYView } from '../xy/zoom';
 import { cutoffSplit } from '../histogram/histogram';
 import { COLOR_LEVELS, colorLevel, gather, medianAt, plottableIndices, robustRange } from './crossplot';
 import { CROSSPLOT_PROVIDER_ID, crossplotSeries, crossplotSeriesKey, parseCrossplotSeriesKey } from './series';
@@ -857,6 +859,11 @@ export function CrossplotPanel(props: CrossplotPanelProps) {
 
   const xAxis = useMemo(() => (cx && cloud ? axisFor(cx, xScale, cloud.x, config.xRange, config.xReversed) : null), [cx, cloud, xScale, config.xRange, config.xReversed]);
   const yAxis = useMemo(() => (cy && cloud ? axisFor(cy, yScale, cloud.y, config.yRange, config.yReversed) : null), [cy, cloud, yScale, config.yRange, config.yReversed]);
+  // Zoom (0105): vista transitoria sobre los ejes de arriba. Un eje vuelve a verse completo al cambiar su curva, su
+  // escala o sus límites escritos (incluido «Fijar» del editor); los datos recalculados solo la acotan.
+  const [view, setView] = useXYView(xAxis, yAxis, JSON.stringify([ctx.well.id, xKey, xScale, config.xRange ?? null]), JSON.stringify([ctx.well.id, yKey, yScale, config.yRange ?? null]));
+  const shownX = useMemo(() => (xAxis && view?.x ? viewAxis(xAxis, view.x) : xAxis), [xAxis, view]);
+  const shownY = useMemo(() => (yAxis && view?.y ? viewAxis(yAxis, view.y) : yAxis), [yAxis, view]);
 
   // Color de cada punto: rampa cuantizada (tercera curva), color de zona o uno solo.
   const coloring = useMemo(() => {
@@ -1056,7 +1063,10 @@ export function CrossplotPanel(props: CrossplotPanelProps) {
   const onHandle = (id: string, pos: { x: number; y: number }, phase: GuidePhase) => {
     setDragging(phase === 'preview' ? { id, ...pos } : null);
     if (id === 'matrix' && xAxis && yAxis) {
-      const snap = snapMatrixToLithology({ nphi: pos.x, rhob: pos.y }, { x: xAxis.max - xAxis.min, y: yAxis.max - yAxis.min });
+      // Tolerancia del imán en la escala que se ve: con zoom, más fina.
+      const sx = shownX ?? xAxis;
+      const sy = shownY ?? yAxis;
+      const snap = snapMatrixToLithology({ nphi: pos.x, rhob: pos.y }, { x: sx.max - sx.min, y: sy.max - sy.min });
       props.onParams(MATRIX_LABEL, matrixWrites(snap.point.nphi, snap.point.rhob), phase);
       return;
     }
@@ -1212,9 +1222,10 @@ export function CrossplotPanel(props: CrossplotPanelProps) {
               {xAxis && (
                 <AxisRangeEditor
                   key={JSON.stringify(['x', ctx.well.id, xKey, config.xScale, xAxis.kind])}
-                  axis={xAxis}
+                  axis={shownX ?? xAxis}
                   name="X"
                   stored={config.xRange}
+                  zoomed={!!view?.x}
                   depth={depth}
                   onChange={(xRange) => onChange({ xRange }, xRange ? 'Cambiar el rango del eje X' : 'Restablecer el rango del eje X')}
                 />
@@ -1231,9 +1242,10 @@ export function CrossplotPanel(props: CrossplotPanelProps) {
               {yAxis && (
                 <AxisRangeEditor
                   key={JSON.stringify(['y', ctx.well.id, yKey, config.yScale, yAxis.kind])}
-                  axis={yAxis}
+                  axis={shownY ?? yAxis}
                   name="Y"
                   stored={config.yRange}
+                  zoomed={!!view?.y}
                   depth={depth}
                   onChange={(yRange) => onChange({ yRange }, yRange ? 'Cambiar el rango del eje Y' : 'Restablecer el rango del eje Y')}
                 />
@@ -1456,6 +1468,8 @@ export function CrossplotPanel(props: CrossplotPanelProps) {
               onGuideRemove={removeGuide}
               onSelectRect={onRect}
               onSelectLasso={onLasso}
+              view={view}
+              onViewChange={setView}
               depthOf={(k) => cloud!.d[k]!}
               onShowDepth={props.onShowDepth}
             />
@@ -1675,6 +1689,8 @@ interface CloudPlotProps {
   onGuideRemove(id: string): void;
   onSelectRect(r: DataRect, additive: boolean): void;
   onSelectLasso(poly: DataPolygon, additive: boolean): void;
+  view: XYView | null;
+  onViewChange(view: XYView | null): void;
   depthOf(k: number): number;
   onShowDepth(depth: number): void;
 }
@@ -1708,6 +1724,9 @@ const CloudPlot = memo(function CloudPlot(p: CloudPlotProps) {
       onGuideRemove={p.onGuideRemove}
       onSelectRect={p.onSelectRect}
       onSelectLasso={p.onSelectLasso}
+      zoom="xy"
+      view={p.view}
+      onViewChange={p.onViewChange}
       onEscape={() => {
         if (!getPlotLink().selection) return false;
         clearPlotSelection();

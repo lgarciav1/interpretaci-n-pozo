@@ -247,6 +247,8 @@ export interface XYScene {
   bars?: readonly XYBarLayer[];
   /** Eje derecho para las líneas con `y2` (acumulada del histograma). */
   y2?: XYAxis;
+  /** Cajas en px que los rótulos de las guías esquivan (la barra de zoom en pantalla; nunca en las figuras). */
+  avoid?: readonly GuideLabelBox[];
 }
 
 /** Barras de un histograma: relleno translúcido y contorno escalonado (o solo el contorno). */
@@ -310,11 +312,18 @@ export function drawDensePoints(ctx: CanvasRenderingContext2D, m: XYMapping, l: 
   const groups = new Map<string, number[]>();
   const fixed = typeof l.color === 'string' ? l.color : null;
   const only = opts.only;
+  // Fuera del área (con zoom, la mayoría) no se arma el trazado: el recorte igual los taparía.
+  const rr = m.rect;
+  const pad = r * 2 + 1;
+  const x0 = rr.x - pad;
+  const x1 = rr.x + rr.width + pad;
+  const y0 = rr.y - pad;
+  const y1 = rr.y + rr.height + pad;
   for (let i = 0; i < n; i++) {
     if (only && !only(i)) continue;
     const px = m.x(l.x[i]!);
     const py = m.y(l.y[i]!);
-    if (!Number.isFinite(px) || !Number.isFinite(py)) continue;
+    if (!(px >= x0 && px <= x1 && py >= y0 && py <= y1)) continue;
     const c = fixed ?? (l.color as (i: number) => string)(i);
     let g = groups.get(c);
     if (!g) groups.set(c, (g = []));
@@ -357,7 +366,7 @@ export interface GuideLabelBox {
  * Rótulo de una guía en una etiqueta: en una vertical, arriba del área, del lado con más lugar; en una horizontal, a
  * la derecha, encima de la línea. Devuelve la caja dibujada.
  */
-export function drawGuideLabel(ctx: CanvasRenderingContext2D, m: XYMapping, g: XYGuide, theme: ThemeTokens, ui = 1, row = 0): GuideLabelBox | null {
+export function drawGuideLabel(ctx: CanvasRenderingContext2D, m: XYMapping, g: XYGuide, theme: ThemeTokens, ui = 1, row = 0, avoid: readonly GuideLabelBox[] = []): GuideLabelBox | null {
   if (!g.label) return null;
   const r = m.rect;
   const px = (n: number) => scalePx(n, ui);
@@ -384,6 +393,15 @@ export function drawGuideLabel(ctx: CanvasRenderingContext2D, m: XYMapping, g: X
     if (!Number.isFinite(ly)) return (ctx.restore(), null);
     x = r.x + r.width - w - px(6) - row * (w + px(4));
     y = ly - h - px(4) >= r.y ? ly - h - px(4) : ly + px(4);
+  }
+  // Esquivar cajas reservadas: la vertical baja de renglón; la horizontal pasa abajo de la línea o se corre a la izquierda.
+  const hits = (bx: number, by: number) => avoid.find((a) => bx < a.x + a.w && bx + w > a.x && by < a.y + a.h && by + h > a.y);
+  for (let k = 0; k < 4; k++) {
+    const a = hits(x, y);
+    if (!a) break;
+    if (g.axis === 'x') y = a.y + a.h + px(4);
+    else if (k === 0 && y < m.y(g.value)) y = m.y(g.value) + px(4);
+    else x = a.x - w - px(4);
   }
   ctx.fillStyle = withAlpha(theme.color.surfaceRaised, 0.94);
   ctx.strokeStyle = withAlpha(g.color, 0.65);
@@ -446,7 +464,7 @@ export function visibleEnd(m: XYMapping, x: ArrayLike<number>, y: ArrayLike<numb
 }
 
 /** Rótulo de una línea guía de plantilla junto a un extremo visible («Sw 50 %», «Arenisca»), sobre el fondo de la pista. */
-function drawLineLabel(ctx: CanvasRenderingContext2D, m: XYMapping, l: XYLineLayer, theme: ThemeTokens, ui: number): void {
+function drawLineLabel(ctx: CanvasRenderingContext2D, m: XYMapping, l: XYLineLayer, theme: ThemeTokens, ui: number, avoid: readonly GuideLabelBox[] = []): void {
   if (!l.label) return;
   const p = visibleEnd(m, l.x, l.y, l.labelAt ?? 'end');
   if (!p) return;
@@ -457,8 +475,11 @@ function drawLineLabel(ctx: CanvasRenderingContext2D, m: XYMapping, l: XYLineLay
   const pad = scalePx(5, ui);
   const h = scalePx(7, ui);
   // Del lado de adentro del área, un poco por encima de la línea.
-  const x = p[0] + pad + w > r.x + r.width ? Math.max(r.x + 2, p[0] - pad - w) : p[0] + pad;
+  let x = p[0] + pad + w > r.x + r.width ? Math.max(r.x + 2, p[0] - pad - w) : p[0] + pad;
   const y = Math.max(r.y + h, Math.min(p[1] - h, r.y + r.height - h));
+  // Bajo una caja reservada (barra de zoom), el rótulo se corre a su izquierda.
+  const hit = avoid.find((a) => x - 2 < a.x + a.w && x + w + 2 > a.x && y - h < a.y + a.h && y + h > a.y);
+  if (hit) x = Math.max(r.x + 2, hit.x - w - pad);
   // Fondo del color de la pista (no `strokeText`: el grabador SVG de las figuras no lo implementa).
   ctx.fillStyle = withAlpha(theme.viewer.trackBg, 0.85);
   ctx.beginPath();
@@ -506,7 +527,7 @@ export function drawDataPolygon(ctx: CanvasRenderingContext2D, m: XYMapping, lay
 }
 
 export function drawXYScene(ctx: CanvasRenderingContext2D, m: XYMapping, xAxis: XYAxis, yAxis: XYAxis, scene: XYScene, theme: ThemeTokens, compact = false, ui = 1): void {
-  const { points = [], lines = [], polygons = [], trends = [], guides = [], bars = [], y2 } = scene;
+  const { points = [], lines = [], polygons = [], trends = [], guides = [], bars = [], y2, avoid = [] } = scene;
   drawFrame(ctx, m, xAxis, yAxis, theme, compact, ui, y2);
   const r = m.rect;
   const m2 = y2 ? xyMapping(xAxis, y2, r) : m;
@@ -569,14 +590,17 @@ export function drawXYScene(ctx: CanvasRenderingContext2D, m: XYMapping, xAxis: 
     }
   }
   ctx.restore();
-  for (const l of lines) drawLineLabel(ctx, l.y2 ? m2 : m, l, theme, ui);
+  for (const l of lines) drawLineLabel(ctx, l.y2 ? m2 : m, l, theme, ui, avoid);
   const boxes: { x: number; y: number; w: number; h: number }[] = [];
   // Rótulos de las guías (cutoffs): las verticales se apilan en renglones, las horizontales se corren a la izquierda.
   let xRow = 0;
   let yRow = 0;
   for (const g of guides) {
     if (!g.label) continue;
-    const b = drawGuideLabel(ctx, m, g, theme, ui, g.axis === 'x' ? xRow++ : yRow++);
+    // Una guía fuera de la vista (zoom) no deja su rótulo pegado al borde.
+    const gp = g.axis === 'x' ? m.x(g.value) : m.y(g.value);
+    if (g.axis === 'x' ? gp < r.x - 1 || gp > r.x + r.width + 1 : gp < r.y - 1 || gp > r.y + r.height + 1) continue;
+    const b = drawGuideLabel(ctx, m, g, theme, ui, g.axis === 'x' ? xRow++ : yRow++, avoid);
     if (b) boxes.push(b);
   }
   for (const t of trends) {

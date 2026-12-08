@@ -170,3 +170,37 @@
 .xy-plot__handle-detail {
   color: var(--color-text-muted);
 }
+
+/* Barra de zoom (docs/decisiones/0105): arriba a la derecha del área de dibujo. Aparece al pasar el puntero o con el
+   foco adentro; con zoom (o el recuadro armado) queda siempre a la vista, con «Ver todo». */
+.xy-zoombar {
+  position: absolute;
+  z-index: var(--z-raised);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  transform: translateX(-100%);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-surface-raised) 92%, transparent);
+  box-shadow: var(--shadow-sm);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-fast) var(--ease-standard);
+}
+.xy-plot:hover > .xy-zoombar,
+.xy-zoombar:focus-within,
+.xy-zoombar.is-active {
+  opacity: 1;
+  pointer-events: auto;
+}
+.xy-zoombar .ui-btn--secondary {
+  margin-left: 2px;
+}
+@media (hover: none) {
+  .xy-zoombar {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}

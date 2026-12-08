@@ -441,6 +441,7 @@ export function HistogramPanel({ ctx, config, onChange, onParamCutoff, onParams,
               bars={model.bars}
               lines={model.lines}
               guides={guides}
+              zoom="x"
               onGuideChange={onGuide}
               onGuideRemove={(id) => !paramOfGuide(id) && removeCutoff()}
               onBarHover={onBarHover}
