@@ -107,6 +107,20 @@ describe('Manual HTML visual y empaquetado sin conexión (0095)', () => {
     expect(patched).toMatch(/<html\b[^>]*data-theme="light"[^>]*data-manual-anchor="superficie-2d"/i);
   });
 
+  it('resuelve los enlaces internos dentro del manual sin navegar el marco a la app', () => {
+    const hrefs = [...rawManualHtml.matchAll(/href="#([^"]*)"/g)].map((m) => m[1]!).filter((id) => !id.includes("${"));
+    expect(hrefs.length).toBeGreaterThan(10);
+    // Las tarjetas de pasos (p1, p2…) las genera el script del manual con id="p${i + 1}".
+    const generated = (id: string) => /^p\d+$/.test(id) && rawManualHtml.includes('id="p${i + 1}"');
+    const missing = [...new Set(hrefs)].filter((id) => !rawManualHtml.includes(`id="${id}"`) && !generated(id));
+    expect(missing).toEqual([]);
+
+    // En un iframe srcdoc, "#id" se resuelve contra la URL de la app: el puente intercepta el click.
+    const standalone = buildStandaloneManualHtml(rawManualHtml, {}, { theme: 'light' });
+    expect(standalone).toContain(`closest('a[href^="#"]')`);
+    expect(standalone).toMatch(/ev\.preventDefault\(\);\s*var id = decodeURIComponent/);
+  });
+
   it('abre y cierra el estado UI del manual, expone comando help:manual y lo sugiere en el Asistente', () => {
     closeManual();
     expect(useUi.getState().manual).toBeNull();
