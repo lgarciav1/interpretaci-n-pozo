@@ -68,7 +68,8 @@ import {
   type MdtZonesReport,
   type ResolvedExcessReference,
 } from './model';
-import { formatDrawdown, pointColorOf, type MdtPointColor } from './draw';
+import { formatDrawdown, isMobilityValue, MOBILITY_MISSING_COLOR, mobilityColor, pointColorOf, wellMobilityDomain, type MdtPointColor } from './draw';
+import { MobilityKey } from './MobilityKey';
 import { activeWaterDensity, mdtAnalysis, pointRef, type MdtAnalysis, type MdtGradient } from './series';
 import { PINNED_FLUID_DENSITY, fluidOfPinnedSlope, fluidSlopePerMetre, manualAtSlope } from './slope';
 import '../../app/components/load-well.css';
@@ -230,6 +231,7 @@ export function MdtPanel() {
       </>
     );
   }
+  const pointColor = pointColorOf(settings);
   const compartments = (
     <CompartmentsSection key={`${well.id}:${set.id}`} set={set} wellId={well.id} interp={interp} axis={axis} excessResolved={excessResolved} />
   );
@@ -240,12 +242,15 @@ export function MdtPanel() {
         sets={sets}
         axis={axis}
         excessResolved={excessResolved}
-        pointColor={pointColorOf(settings)}
+        pointColor={pointColor}
         onPick={setPicked}
         onLoad={() => setLoading(true)}
       />
+      {pointColor === 'mobility' && (
+        <MobilityKey set={set} domain={wellMobilityDomain(well.pointSets, interp)} minMobility={minMobilityOf(interp.pointSets[set.id])} />
+      )}
       <div className="mdt-body">
-        <PointsTable key={`${well.id}:${set.id}`} set={set} analysis={analysis} axis={axis} excessResolved={excessResolved} />
+        <PointsTable key={`${well.id}:${set.id}`} set={set} analysis={analysis} axis={axis} excessResolved={excessResolved} pointColor={pointColor} />
         <aside className="mdt-side">
           {axis.axisMode !== 'pressure' && <ZoneEmwSummary report={zoneReport} axis={axis} />}
           {axis.axisMode !== 'pressure' && compartments}
@@ -271,6 +276,12 @@ const AXIS_MODE_OPTIONS: readonly { value: MdtAxisMode; label: string }[] = [
   { value: 'pressure', label: 'Presión' },
   { value: 'excess', label: 'Exceso' },
   { value: 'emw', label: 'EMW' },
+];
+
+const POINT_COLOR_OPTIONS: readonly { value: MdtPointColor; label: string }[] = [
+  { value: 'fluid', label: 'Fluido' },
+  { value: 'mobility', label: 'Movilidad' },
+  { value: 'drawdown', label: 'Drawdown' },
 ];
 
 const ANCHOR_OPTIONS: readonly { value: ExcessAnchor; label: string }[] = [
@@ -414,8 +425,8 @@ function MdtBar({
             size="sm"
             aria-label="Color de puntos"
             value={pointColor}
-            options={[{ value: 'fluid', label: 'Fluido' }, { value: 'drawdown', label: 'Drawdown' }]}
-            onChange={(mode) => useProject.getState().commit('Cambiar el color de puntos MDT', (p) => setOverlaySetting(p, MDT_OVERLAY_ID, 'pointColor', mode === 'drawdown' ? mode : undefined))}
+            options={POINT_COLOR_OPTIONS}
+            onChange={(mode) => useProject.getState().commit('Cambiar el color de puntos MDT', (p) => setOverlaySetting(p, MDT_OVERLAY_ID, 'pointColor', mode === 'fluid' ? undefined : mode))}
           />
         </label>
         <IconButton size="sm" icon="upload" label="Cargar otra tabla de presiones" onClick={onLoad} />
@@ -581,11 +592,13 @@ function PointsTable({
   analysis,
   axis,
   excessResolved,
+  pointColor,
 }: {
   set: PointSet;
   analysis: MdtAnalysis;
   axis: MdtAxisSettings;
   excessResolved: ResolvedExcessReference;
+  pointColor: MdtPointColor;
 }) {
   const unit = axis.unit;
   const [selected, onSelect] = useState<string | null>(null);
@@ -596,6 +609,9 @@ function PointsTable({
   const p = pointNumbers(set, 'pressure');
   const drawdown = pointNumbers(set, PRESSURE_COLUMNS.drawdown);
   const mob = pointNumbers(set, 'mobility');
+  const wellSets = useProject((s) => selectActiveEntry(s)?.well.pointSets);
+  // Con color por movilidad, el mismo color del punto en la pista junto al valor (undefined = no se muestra).
+  const mobDomain = pointColor === 'mobility' && wellSets ? wellMobilityDomain(wellSets, interp) : undefined;
   const qual = pointTexts(set, 'quality');
   const comment = pointTexts(set, 'comment');
   const zoneCol = pointTexts(set, TP_MDT_ZONE_COLUMN);
@@ -739,7 +755,30 @@ function PointsTable({
           ]
         : []),
     { key: 'drawdown', header: `Drawdown (${unitLabel(unit)})`, title: 'Caída de presión de la prueba', align: 'num', render: (r) => formatDrawdown(drawdown?.[r.i], unit) },
-    { key: 'mob', header: 'Mov. (mD/cP)', title: 'Movilidad k/µ de la prueba', align: 'num', render: (r) => formatNumber(mob?.[r.i], { significant: 3 }) },
+    {
+      key: 'mob',
+      header: 'Mov. (mD/cP)',
+      title: 'Movilidad k/µ de la prueba',
+      align: 'num',
+      render: (r) => {
+        const v = mob?.[r.i];
+        const valid = isMobilityValue(v);
+        // Un negativo es un error de carga: «sin dato», igual que en el color y en los conteos.
+        const text = valid ? formatNumber(v, { significant: 3 }) : '—';
+        const title = v !== undefined && Number.isFinite(v) && !valid ? `Movilidad inválida (${formatNumber(v, { significant: 3 })}): se toma como sin dato` : undefined;
+        if (mobDomain === undefined) return <span title={title}>{text}</span>;
+        return (
+          <span className="mdt-fluid mdt-mob" title={title}>
+            {valid && mobDomain ? (
+              <span className="mdt-dot" style={{ background: mobilityColor(v, mobDomain) }} aria-hidden="true" />
+            ) : (
+              <span className="mdt-dot mdt-dot--missing" style={{ color: MOBILITY_MISSING_COLOR }} aria-hidden="true" />
+            )}
+            {text}
+          </span>
+        );
+      },
+    },
     {
       key: 'q',
       header: 'Calidad',
