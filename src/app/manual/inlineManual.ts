@@ -187,6 +187,19 @@ export function buildStandaloneManualHtml(
     }
   });
 
+  // En un iframe srcdoc los enlaces "#id" se resuelven contra la URL de la app y
+  // cargarían fiubaLog dentro del marco: se resuelven acá, desplazando hasta la sección.
+  document.addEventListener('click', function(ev){
+    if (ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+    var a = ev.target && ev.target.closest ? ev.target.closest('a[href^="#"]') : null;
+    if (!a) return;
+    ev.preventDefault();
+    var id = decodeURIComponent(a.getAttribute('href').slice(1));
+    var target = id ? document.getElementById(id) : null;
+    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    else if (!id) window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
   document.addEventListener('keydown', function(ev){
     if (ev.key === 'Escape' && window.parent !== window) {
       var lb = document.getElementById('lb');
