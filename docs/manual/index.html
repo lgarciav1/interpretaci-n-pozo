@@ -852,8 +852,23 @@ dialog.lb button { position: absolute; top: 8px; right: 8px; width: 36px; height
               <li><span>Cada gradiente muestra <strong>psi/ft, bar/m y la densidad del fluido</strong> en g/cm³, con R², n y el tramo. Si la densidad no es física, lo avisa y, con varias pruebas, propone <a href="#mdt">compartimentos</a>.</span></li>
               <li><span>Trazá los gradientes de dos fluidos contiguos: el <strong>contacto</strong> es la profundidad donde se cortan. Se puede usar como tope de zona.</span></li>
             </ol>
-            <p class="small">Clic en una fila de la tabla ubica la prueba en el visor; clic en un punto del visor la incluye o la descarta. Los puntos se colorean por fluido o por <strong>drawdown</strong>.</p>
+            <p class="small">Clic en una fila de la tabla ubica la prueba en el visor; clic en un punto del visor la incluye o la descarta. Los puntos se colorean por fluido, por <strong>movilidad</strong> o por <strong>drawdown</strong> (ver abajo).</p>
           </div>
+        </div>
+        <div class="split" style="margin-top:24px">
+          <div class="prose">
+            <h4>Puntos coloreados por movilidad</h4>
+            <p>El selector <strong>Color de puntos</strong> del panel MDT ofrece <em>Fluido</em> (por defecto), <em>Movilidad</em> y <em>Drawdown</em>, y se guarda con el proyecto. Sirve para ver qué pruebas son dudosas (baja movilidad, presión posiblemente sin estabilizar o sobrecargada) <strong>antes</strong> de trazar un gradiente.</p>
+            <ul>
+              <li>Con <strong>Movilidad</strong> los puntos se pintan en escala logarítmica (mD/cP), con una barra de color en décadas. La <strong>movilidad mínima</strong> queda marcada en la barra, que además cuenta cuántas pruebas quedan por debajo y cuántas no tienen dato.</li>
+              <li>Las pruebas <strong>sin dato</strong> (o con un valor negativo o inválido) se dibujan como un anillo hueco gris.</li>
+              <li>El mismo color se ve en la pista de presión del visor y en la tabla del panel. Las rectas de gradiente y los compartimentos conservan el color de su fluido.</li>
+            </ul>
+            <div class="note"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="8"/><path d="M10 9v5M10 6v.1" stroke-linecap="round"/></svg><p>Los datos MDT del pozo del TP <strong>no traen movilidad</strong>: con ellos todos los puntos salen «Sin dato». Para ver este modo, cargá pruebas con una columna de movilidad (la captura usa las presiones de ejemplo sintéticas).</p></div>
+          </div>
+          <figure tabindex="0" data-full="img/mdt-movilidad.webp" data-cap="MDT coloreado por movilidad con las presiones de ejemplo sintéticas: barra de color en décadas con la movilidad mínima marcada, pruebas por debajo y sin dato, y el mismo color en la pista de presión y la tabla.">
+            <div class="frame"><img src="img/mdt-movilidad.webp" width="1800" height="1125" alt="Pista y panel MDT con los puntos coloreados por movilidad" loading="lazy"></div>
+          </figure>
         </div>
         <div class="split" style="margin-top:24px">
           <div class="prose">
@@ -913,6 +928,22 @@ dialog.lb button { position: absolute; top: 8px; right: 8px; width: 36px; height
             <div class="frame"><img src="img/g02-lazo-accion.webp" width="1366" height="768" alt="Selección por lazo en crossplot con barra Del Lazo a la Acción" loading="lazy"></div>
           </figure>
         </div>
+        <h4 style="margin-top:20px">Zoom en crossplots e histograma</h4>
+        <div class="split split--panel">
+          <div class="prose">
+            <ul>
+              <li><strong>Rueda</strong>: zoom centrado en el cursor. Con <kbd>Mayús</kbd> solo en X y con <kbd>Alt</kbd> solo en Y; en escala log el zoom es multiplicativo. Sin zoom, la rueda sigue desplazando el panel.</li>
+              <li><strong>Recuadro</strong>: <kbd>Ctrl</kbd> + arrastrar (⌘ en Mac) o el botón <strong>Zoom con recuadro</strong>; un clic sin arrastrar acerca al doble.</li>
+              <li><strong>Paneo</strong>: botón del medio, o <kbd>Espacio</kbd> + arrastrar.</li>
+              <li><strong>Volver a la vista completa</strong>: <strong>Ver todo</strong>, doble clic en un lugar vacío, <kbd>0</kbd> o <kbd>Esc</kbd>. Con el gráfico enfocado, <kbd>+</kbd> y <kbd>−</kbd> acercan y alejan. Con zoom, el primer <kbd>Esc</kbd> vuelve a la vista completa y el siguiente devuelve el gráfico al lateral.</li>
+            </ul>
+            <p>La vista es <strong>transitoria</strong>: no se guarda en el proyecto ni entra en deshacer. El editor de ejes muestra «Zoom en X» o «Zoom en Y», y el chinche <strong>Fijar</strong> la guarda como límites del eje (con deshacer). Con zoom siguen funcionando los cutoffs arrastrables, la selección, las tendencias, las plantillas y el tooltip, y la figura que se exporta es lo que se ve. En el histograma el zoom es solo en X.</p>
+          </div>
+          <div class="two">
+            <figure class="panel-shot" tabindex="0" data-full="img/xp-zoom.webp" data-cap="Densidad–neutrón con zoom de rueda: la barra de zoom (recuadro, alejar, acercar, Ver todo) aparece al pasar el puntero."><div class="frame"><img src="img/xp-zoom.webp" width="746" height="896" alt="Crossplot con zoom y barra de zoom" loading="lazy"></div><figcaption><b>Crossplot</b>Zoom con la rueda.</figcaption></figure>
+            <figure class="panel-shot" tabindex="0" data-full="img/hist-zoom.webp" data-cap="Histograma de GR con zoom en X; «Ver todo» vuelve a la vista completa."><div class="frame"><img src="img/hist-zoom.webp" width="746" height="896" alt="Histograma con zoom en X" loading="lazy"></div><figcaption><b>Histograma</b>Solo en X.</figcaption></figure>
+          </div>
+        </div>
         <h4 style="margin-top:20px">Plantillas de libro (incluye Carta MID sin PE y Movilidad Rt–Rxo)</h4>
         <p class="small">Paleta de comandos → «plantilla». Cada plantilla fija ejes y escalas y dibuja sus líneas de referencia; algunas permiten editar parámetros sobre el gráfico (Pickett: Rw, m y n; Thomas–Stieber: extremos de arena y arcilla; Movilidad Rt–Rxo: recta de agua Rmf/Rw).</p>
         <div class="gallery" id="xp-gallery">
@@ -970,6 +1001,7 @@ dialog.lb button { position: absolute; top: 8px; right: 8px; width: 36px; height
             <p><strong>Cutoff libre</strong> para explorar sin tocar la petrofísica, o el cutoff del módulo, que sí la cambia.</p>
             <p><strong>Estadísticos</strong> por serie: n, media, P10, P50 y P90.</p>
             <p><strong>Clic en una clase</strong> marca sus tramos en el visor y sus puntos en el crossplot.</p>
+            <p><strong>Zoom en X</strong> con la rueda o con <kbd>Ctrl</kbd> + arrastrar; <strong>Ver todo</strong> o <kbd>0</kbd> vuelve a la vista completa (ver el <a href="#crossplot">crossplot</a>).</p>
           </div>
           <figure class="panel-shot" tabindex="0" data-full="img/p-26-histograma.webp" data-cap="Histograma de GR para las zonas B y D, normalizado.">
             <div class="frame"><img src="img/p-26-histograma.webp" width="748" height="1586" alt="Panel de histograma con zonas B y D" loading="lazy"></div>
@@ -1476,6 +1508,7 @@ dialog.lb button { position: absolute; top: 8px; right: 8px; width: 36px; height
         <details><summary>Una curva no aparece en el cálculo</summary><p>Revisá el rol en el paso Columnas: sin rol, una curva se ve en el visor pero ningún módulo la usa. Si hay varias fuentes para el mismo rol, el panel del paso permite elegir cuál.</p></details>
         <details><summary>La barra dice «Completo» pero no toqué nada</summary><p>Todos los pasos se calculan con valores de fábrica apenas cargás el pozo. En la barra del flujo, el marcador vacío significa «calculado con valores de fábrica» y el tilde, «lo revisaste»; el contador «rev.» y la barra de progreso cuentan solo los revisados. La leyenda «Calculado con valores de fábrica: todavía no lo tocaste» lo dice en cada paso.</p></details>
         <details><summary>El gradiente de MDT da una densidad imposible</summary><p>La app lo marca como <em>Densidad no física</em>. Suele haber pruebas apretadas o de otro fluido en el tramo: subí la movilidad mínima, descartá puntos con un clic o achicá el tramo. Si hay saltos de presión entre las pruebas, abrí la sección Compartimentos del panel MDT: separa el tramo en compartimentos y calcula la densidad de cada uno.</p></details>
+        <details><summary>Todos los puntos del MDT salen grises («Sin dato») al colorear por movilidad</summary><p>Los datos MDT del pozo del TP no traen movilidad, así que ese modo no tiene qué mostrar. Cargá pruebas con una columna de movilidad (CSV o Excel) o usá las presiones de ejemplo para ver cómo funciona. Mientras tanto, <em>Fluido</em> y <em>Drawdown</em> siguen disponibles.</p></details>
         <details><summary>No encuentro una herramienta que estaba en «Más»</summary><p>«Más» pasó a ser la <strong>Biblioteca</strong>, la última pestaña del riel. Escribí el nombre en su buscador o apretá <kbd>Ctrl</kbd> <kbd>K</kbd>. Podés fijar al riel las que más usás.</p></details>
         <details><summary>¿Qué significa «1,4 σ» en el panel «¿Qué tendría que pasar?»?</summary><p>Es cuánto habría que mover, a la vez, los parámetros de la zona (medido en su incertidumbre típica) para que la conclusión deje de cumplirse. Menos de 1 σ es frágil, de 1 a 2 σ moderada y de 2 σ en adelante robusta. No es una probabilidad. Mirá <a href="#que-tendria-que-pasar">el apartado completo</a>.</p></details>
         <details><summary>El Vsh se ve demasiado alto en toda una zona</summary><p>Ajustá GR limpio y GR arcilla por zona, o arrastrá sus líneas en el histograma de GR. Probá un método no lineal (Larionov, Clavier o Steiber): el lineal es el más pesimista.</p></details>
@@ -1624,7 +1657,7 @@ dialog.lb button { position: absolute; top: 8px; right: 8px; width: 36px; height
     ['Visor', [['Mover el cursor', '↑ ↓'], ['Desplazar una pantalla', 'RePág · AvPág'], ['Tope o base del pozo', 'Inicio · Fin'], ['Acercar o alejar', '+ · −'], ['Ver todo el pozo', '0'], ['Mover tope, plug o punto', '↑ ↓ · Mayús ×10'], ['Menú del perfil / ficha de intervalo', 'Mayús F10']]],
     ['Lupa', [['Abrir la lupa (1:200)', 'L'], ['Cambiar el aumento', 'Rueda'], ['Cerrar la lupa', 'Esc']]],
     ['Armar pistas', [['Mover pista o curva', 'Alt ← → ↑ ↓'], ['Cambiar el ancho', 'Alt Mayús ← →'], ['Quitar pista o curva', 'Supr']]],
-    ['Gráficos, lazo y superficie 2D', [['Marcar tramo / lazo para bandera o exclusión', 'Mayús + arrastre'], ['Sumar a la selección', 'Mayús + clic'], ['Mover mira en Superficie 2D de cutoffs', '← → ↑ ↓ · Mayús ×10'], ['Limpiar la selección', 'Esc'], ['Vista siguiente en defensa', '← →'], ['Salir del modo defensa', 'Esc']]],
+    ['Gráficos, lazo y superficie 2D', [['Marcar tramo / lazo para bandera o exclusión', 'Mayús + arrastre'], ['Sumar a la selección', 'Mayús + clic'], ['Mover mira en Superficie 2D de cutoffs', '← → ↑ ↓ · Mayús ×10'], ['Limpiar la selección', 'Esc'], ['Zoom en un crossplot o histograma', 'Rueda'], ['Zoom solo en X / solo en Y', 'Mayús + Rueda · Alt + Rueda'], ['Zoom con recuadro', 'Ctrl + arrastre'], ['Paneo con zoom', 'Botón-medio · Espacio + arrastre'], ['Acercar / alejar el gráfico enfocado', '+ · −'], ['Vista completa del gráfico', '0 · Esc · Doble-clic'], ['Vista siguiente en defensa', '← →'], ['Salir del modo defensa', 'Esc']]],
   ];
   $('#keys').innerHTML = keys.map(([g, rows]) => `<section><h4>${g}</h4><dl>${rows.map(([a, b]) => `<div><dt>${a}</dt><dd>${K(b)}</dd></div>`).join('')}</dl></section>`).join('');
 
