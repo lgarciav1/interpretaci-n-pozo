@@ -334,6 +334,15 @@ const ICONS = {
       <path d="M15 15l5 5M8 10.5h5" />
     </>
   ),
+  /** Zoom con recuadro: recuadro punteado con una lupa en la esquina. */
+  'zoom-rect': (
+    <>
+      <path d="M3.5 13V3.5H13M3.5 16v1M6.5 3.5H6" strokeDasharray="2 2.2" />
+      <path d="M3.5 3.5h9.5v4M3.5 3.5v9.5h4" />
+      <circle cx="14.5" cy="14.5" r="4" />
+      <path d="M17.5 17.5l3 3" />
+    </>
+  ),
   'fit-height': <path d="M12 3.5v17M8.5 7L12 3.5 15.5 7M8.5 17l3.5 3.5 3.5-3.5M5 12h3M16 12h3" />,
   dot: <circle cx="12" cy="12" r="3.5" fill="currentColor" stroke="none" />,
   /** Medir un intervalo: regla vertical con remates. */
