@@ -11,6 +11,7 @@ import { defineModule, input, output, type TableCell } from '../../core/module';
 import { param } from '../../core/params';
 import { lithologyIndexOfCode } from '../../ml/lithology';
 import { FEATURES, type CurveKey, type FeatureName, type ModelCurves } from '../../ml/features';
+import { irregularStepFraction } from '../../ml/context';
 import { CLASS_COUNT, classLabel, DEFAULT_MIN_CONFIDENCE, LITHOLOGY_FACIES_ID, LOW_SKILL_CLASSES, IMPORTANCE_TABLE, PORT, SUMMARY_TABLE, TRANSFER_WARNING, type PeUsage } from './model';
 import { faciesImportance, predictFacies } from './predict.worker-only';
 
@@ -27,6 +28,9 @@ const role = (id: string, label: string, color: string, max: number, family: 'li
   ({ id, label, unit: 'unitless', family, origin: 'computed', display: { color, scale: 'linear', min: 0, max } }) as const;
 
 const pct = (x: number) => `${(x * 100).toFixed(0)} %`;
+
+/** Fracción de pasos de profundidad irregulares (> 10 % del paso mediano) a partir de la cual se advierte. */
+const IRREGULAR_STEP_MAX = 0.05;
 
 export default defineModule({
   id: LITHOLOGY_FACIES_ID,
@@ -113,7 +117,7 @@ export default defineModule({
       ],
     }),
   },
-  compute({ n, inputs, params, thickness, warn }) {
+  compute({ n, depth, inputs, params, thickness, warn }) {
     const out = {
       cls: new Float64Array(n).fill(NaN),
       conf: new Float64Array(n).fill(NaN),
@@ -136,7 +140,7 @@ export default defineModule({
       return out;
     }
 
-    const pred = predictFacies(curves, params.peUsage as PeUsage);
+    const pred = predictFacies(curves, params.peUsage as PeUsage, depth);
     if (!pred) {
       warn('La litología sugerida se calcula en el motor en segundo plano, que no está disponible: recargá la página.');
       return out;
@@ -147,6 +151,12 @@ export default defineModule({
       out.importance.rows.push({ feature: f.feature, label, importance: f.importance, variant: pred.variant, reason: pred.variantReason });
     }
     warn(TRANSFER_WARNING);
+    // El contexto en profundidad mide sus ventanas en muestras (metros / paso mediano): con muestreo irregular deja de
+    // equivaler a metros y el modelo ve vecindades distintas de las del entrenamiento.
+    const irregular = irregularStepFraction(depth);
+    if (irregular > IRREGULAR_STEP_MAX) {
+      warn(`El ${pct(irregular)} de los pasos de profundidad se aparta más de un 10 % del paso típico: el modelo usa ventanas de profundidad pensadas para muestreo regular y la sugerencia puede perder precisión.`);
+    }
     if (pred.missingCurves.length) {
       warn(`El modelo usa también ${pred.missingCurves.map((c) => CURVE_LABEL[c]).join(', ')}; sin esa información la sugerencia pierde precisión.`);
     }
@@ -205,7 +215,7 @@ export default defineModule({
   },
   docs: {
     summary:
-      'Clasificación supervisada de litología por random forest (bosque de árboles de decisión con muestreo bootstrap y subconjuntos aleatorios de características). Características: GR, densidad, neutrón, PE (solo en la variante con PE), sónico compresional y logaritmo de la resistividad profunda. Cada árbol vota con las proporciones de clase de su hoja; la probabilidad de una clase es el promedio de esos votos y la confianza es la probabilidad de la clase ganadora. Entrenado offline con 98 pozos del Mar del Norte del concurso FORCE 2020 (12 clases); se valida por bloques de profundidad y dejando un pozo afuera. Con PE sospechoso de baritina se usa la variante sin PE.',
+      'Clasificación supervisada de litología por random forest (bosque de árboles de decisión con muestreo bootstrap y subconjuntos aleatorios de características). Características: GR, densidad, neutrón, PE (solo en la variante con PE), sónico compresional y logaritmo de la resistividad profunda. Cada característica va acompañada de su contexto en profundidad (media en ±0,5, ±2 y ±8 m, desvío en ±2 m y gradiente en 2 m, sobre la curva ya transformada), de modo que cada muestra se clasifica viendo también lo que hay arriba y abajo. Cada árbol vota con las proporciones de clase de su hoja; la probabilidad de una clase es el promedio de esos votos y la confianza es la probabilidad de la clase ganadora. Entrenado offline con 98 pozos del Mar del Norte del concurso FORCE 2020 (12 clases); se valida por bloques de profundidad y dejando un pozo afuera. Con PE sospechoso de baritina se usa la variante sin PE.',
     equations: [
       { latex: 'P(c\\mid x) = \\frac{1}{T}\\sum_{t=1}^{T} p_t(c\\mid x)', description: 'Probabilidad de la clase c: promedio de las proporciones de clase de la hoja de cada uno de los T árboles.' },
       { latex: '\\hat c = \\arg\\max_c P(c\\mid x), \\qquad \\text{confianza} = P(\\hat c\\mid x)', description: 'Clase sugerida y su probabilidad.' },
@@ -215,6 +225,6 @@ export default defineModule({
       'Bormann, P., Aursand, P., Dilib, F., Manral, S. y Dischington, P. (2020). FORCE 2020 Well well log and lithofacies dataset for machine learning competition. Zenodo. DOI 10.5281/zenodo.4351156.',
     ],
     notes:
-      'Las probabilidades no están calibradas: miden acuerdo entre árboles, no frecuencia real. El modelo se entrenó en otra cuenca; la transferencia al pozo del TP no está medida (decisión 0030). Arenisca/Lutita, Marga, Dolomía, Creta, Toba y Basamento tienen F1 < 0,25 en la validación dejando un pozo afuera: se muestran atenuadas.',
+      'El contexto supone muestreo regular y profundidad creciente. Las probabilidades no están calibradas: miden acuerdo entre árboles, no frecuencia real. El modelo se entrenó en otra cuenca; la transferencia al pozo del TP no está medida (decisión 0030). Arenisca/Lutita, Marga, Dolomía, Creta, Toba y Basamento tienen F1 < 0,25 en la validación dejando un pozo afuera: se muestran atenuadas.',
   },
 });

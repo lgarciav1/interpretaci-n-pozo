@@ -8,13 +8,19 @@
 export { FEATURES, CURVE_ALIASES, buildFeatureMatrix, resolveCurveAliases, nphiIsPercent, featureValue } from './features.ts';
 export type { CurveKey, FeatureName, FeatureDef, ModelCurves, FeatureMatrix, FeatureOptions, NphiUnit } from './features.ts';
 
+export {
+  CONTEXT_SETS, contextFeatureName, parseFeatureName, modelFeatureNames, hasContextFeatures, featureValidityMask, curvesOfFeatures,
+  aggregateByBaseFeature, depthStep, irregularStepFraction, contextColumns, buildModelFeatureMatrix,
+} from './context.ts';
+export type { ContextKind, ContextSpec, ContextSetName, ParsedFeatureName, ModelFeatureOptions, ModelFeatureMatrix } from './context.ts';
+
 export { LITHOLOGY_CLASSES, FORCE_PENALTY_MATRIX, lithologyIndexOfCode } from './lithology.ts';
 export type { LithologyClass } from './lithology.ts';
 
 export { trainRandomForest, predictForest, argmaxRows, leafCount } from './forest.ts';
 export type { ForestModel, ForestOptions, ForestPrediction, TrainingMatrix, PredictOptions } from './forest.ts';
 
-export { predictLithology, modelClasses, modelImportance } from './lithologyModel.ts';
+export { predictLithology, modelClasses, modelImportance, modelImportanceByFeature } from './lithologyModel.ts';
 export type { LithologyPrediction, LithologyPredictOptions } from './lithologyModel.ts';
 
 // `embedded.ts` (modelos entrenados, ~0,9 MB de texto) NO se re-exporta aquí a propósito: importar este barril desde el

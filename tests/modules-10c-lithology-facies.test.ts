@@ -100,6 +100,30 @@ describe('Fase 10c: litología sugerida por random forest', () => {
   });
 });
 
+describe('Fase 10c: contexto en profundidad en el módulo', () => {
+  const irregularMsg = (m: string) => m.includes('pasos de profundidad') && m.includes('muestreo regular');
+
+  it('el pozo del TP (paso 0,1524 m constante) no avisa muestreo irregular', () => {
+    expect(warnings().some(irregularMsg)).toBe(false);
+  });
+
+  it('un pozo con muestreo irregular lo avisa y igual predice', () => {
+    const e = new Engine(registry, { checkInputs: true });
+    const n = 80;
+    // Paso alternado 0,1524 / 0,6 m: la mitad de los pasos se aparta del mediano.
+    const z = new Float64Array(n);
+    for (let i = 1; i < n; i++) z[i] = z[i - 1]! + (i % 2 ? 0.1524 : 0.6);
+    const w = synthWell([
+      curve('GR', 'GR', Array.from({ length: n }, (_, i) => (i < 40 ? 30 : 110))),
+      curve('RHOB', 'RHOB', Array.from({ length: n }, (_, i) => (i < 40 ? 2.3 : 2.55))),
+    ]);
+    e.setWell({ ...w, depth: Float64Array.from(z, (d) => 1000 + d) });
+    const r = e.run(interp());
+    expect(warnings(r).some(irregularMsg)).toBe(true);
+    expect((out(PORT.cls, r) as Float64Array).some((v) => Number.isFinite(v))).toBe(true);
+  });
+});
+
 describe('Pista de litología sugerida', () => {
   it('aparece en Geología con el pozo del TP, junto a la columna sedimentológica', () => {
     const tracks = withOverlayTracks(BUILTIN_LAYOUTS.geology, moduleOverlays([]), 'geology', { well, settings: {} } as never);

@@ -35,8 +35,14 @@ export interface PermutationImportanceOptions {
   seed?: number;
   /** Grupo de cada fila; si se da, se baraja solo dentro de cada grupo. */
   groups?: ArrayLike<number>;
-  /** Nombres de las características, para el resultado. */
+  /** Nombres de las características, para el resultado. Ignorado si se da `columnGroups`. */
   featureNames?: readonly string[];
+  /**
+   * Grupos de columnas que se barajan JUNTAS (con la misma permutación de filas) y dan una sola importancia: sirve
+   * para permutar por curva todas las columnas derivadas de ella (base y contexto en profundidad). Si se da, el
+   * resultado tiene una entrada por grupo, con su `name`. Por defecto, una entrada por columna.
+   */
+  columnGroups?: readonly { name: string; columns: readonly number[] }[];
 }
 
 export interface PermutationImportanceResult {
@@ -81,10 +87,13 @@ export function permutationImportance(opts: PermutationImportanceOptions): Permu
     groupRows.push(Int32Array.from({ length: n }, (_, i) => i));
   }
 
-  const importance = new Float64Array(d);
-  const std = new Float64Array(d);
+  const groups = opts.columnGroups ?? Array.from({ length: d }, (_, j) => ({ name: opts.featureNames?.[j] ?? `f${j}`, columns: [j] }));
+  const nOut = groups.length;
+  const importance = new Float64Array(nOut);
+  const std = new Float64Array(nOut);
   const work = new Float32Array(base);
-  for (let j = 0; j < d; j++) {
+  for (let j = 0; j < nOut; j++) {
+    const cols = groups[j]!.columns;
     const drops: number[] = [];
     for (let rep = 0; rep < repeats; rep++) {
       const rng = mulberry32(deriveSeed(seed, j * 1009 + rep));
@@ -92,7 +101,7 @@ export function permutationImportance(opts: PermutationImportanceOptions): Permu
       for (const rows of groupRows) {
         const perm = Int32Array.from(rows);
         shuffleInPlace(perm, rng);
-        for (let q = 0; q < rows.length; q++) work[rows[q]! * d + j] = base[perm[q]! * d + j]!;
+        for (const c of cols) for (let q = 0; q < rows.length; q++) work[rows[q]! * d + c] = base[perm[q]! * d + c]!;
       }
       drops.push(baseline - metricValue(metric, truth, opts.predict(work, n), K));
     }
@@ -101,7 +110,7 @@ export function permutationImportance(opts: PermutationImportanceOptions): Permu
     std[j] = Math.sqrt(drops.reduce((s, x) => s + (x - mean) ** 2, 0) / drops.length);
   }
   return {
-    featureNames: opts.featureNames ? [...opts.featureNames] : Array.from({ length: d }, (_, j) => `f${j}`),
+    featureNames: groups.map(g => g.name),
     metric,
     baseline: metric === 'penalty' ? -baseline : baseline,
     importance,

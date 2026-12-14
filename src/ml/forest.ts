@@ -98,6 +98,11 @@ export interface ForestOptions {
    * esas filas reciben la distribución a priori (ver `PredictOptions.minValidFeatures`), así que no hay nada que aprender.
    */
   minValidFeatures?: number;
+  /**
+   * Máscara (1/0, longitud d) de las columnas que cuentan para `minValidFeatures`. Por defecto cuentan todas. Con
+   * características de contexto en profundidad (`context.ts`) solo cuentan las base: debe coincidir con la de inferencia.
+   */
+  validityMask?: ArrayLike<number>;
   /** Ganancia mínima relativa al peso del nodo raíz para aceptar un corte. */
   minGain?: number;
   seed?: number;
@@ -216,12 +221,19 @@ export function trainRandomForest(data: TrainingMatrix, opts: ForestOptions): Fo
   const K = data.classCodes.length;
   const candidate = data.rows ?? Int32Array.from({ length: data.n }, (_, i) => i);
   const minValidTrain = opts.minValidFeatures ?? 2;
+  const mask = opts.validityMask;
+  if (mask && mask.length !== d) throw new Error(`validityMask tiene ${mask.length} valores; se esperaban ${d}.`);
+  let nCounted = d;
+  if (mask) {
+    nCounted = 0;
+    for (let j = 0; j < d; j++) if (mask[j]) nCounted++;
+  }
   const keep: number[] = [];
   for (let q = 0; q < candidate.length; q++) {
     const r = candidate[q]!;
     let valid = 0;
-    for (let j = 0; j < d; j++) if (Number.isFinite(X[r * d + j]!)) valid++;
-    if (valid >= Math.min(minValidTrain, d)) keep.push(r);
+    for (let j = 0; j < d; j++) if ((!mask || mask[j]) && Number.isFinite(X[r * d + j]!)) valid++;
+    if (valid >= Math.min(minValidTrain, nCounted)) keep.push(r);
   }
   const rowsAll = Int32Array.from(keep);
   const m = rowsAll.length;
@@ -475,6 +487,12 @@ export interface ForestPrediction {
 export interface PredictOptions {
   /** Mínimo de características con dato para predecir con los árboles (por defecto 2); si no, a priori. */
   minValidFeatures?: number;
+  /**
+   * Máscara (1/0, longitud d) de las columnas que cuentan para `minValidFeatures`; por defecto todas. Las columnas
+   * enmascaradas (contexto en profundidad) igual alimentan a los árboles, pero una fila sin las suficientes columnas
+   * base con dato recibe la distribución a priori aunque su contexto tenga datos.
+   */
+  validityMask?: ArrayLike<number>;
 }
 
 const leafIndexCache = new WeakMap<ForestModel, Uint32Array>();
@@ -513,6 +531,8 @@ export function predictForest(
   const K = model.classCodes.length;
   const nTrees = model.treeStart.length - 1;
   const minValid = opts.minValidFeatures ?? 2;
+  const mask = opts.validityMask;
+  if (mask && mask.length !== d) throw new Error(`validityMask tiene ${mask.length} valores; se esperaban ${d}.`);
   if (X.length < n * d) throw new Error(`X tiene ${X.length} valores; se esperaban ${n * d} (n × d).`);
   const probabilities = new Float32Array(n * K);
   const valid = new Uint8Array(n);
@@ -530,7 +550,7 @@ export function predictForest(
     for (let j = 0; j < d; j++) {
       const b = binOf(model.edges[j]!, Math.fround(X[r * d + j]!));
       rowBins[j] = b;
-      if (b !== MISSING_BIN) nValid++;
+      if (b !== MISSING_BIN && (!mask || mask[j])) nValid++;
     }
     const out = r * K;
     if (nValid < minValid) {

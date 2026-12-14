@@ -323,7 +323,10 @@ export function forestFitPredict(
       const r = fold.test[i]!;
       for (let j = 0; j < d; j++) Xt[i * d + j] = X[r * d + j]!;
     }
-    const pred = predictForest(model, Xt, m, minValidFeatures === undefined ? {} : { minValidFeatures });
+    const predOpts: { minValidFeatures?: number; validityMask?: ArrayLike<number> } = {};
+    if (minValidFeatures !== undefined) predOpts.minValidFeatures = minValidFeatures;
+    if (options.validityMask) predOpts.validityMask = options.validityMask;
+    const pred = predictForest(model, Xt, m, predOpts);
     return argmaxRows(pred.probabilities, m, model.classCodes.length).classIndex;
   };
 }

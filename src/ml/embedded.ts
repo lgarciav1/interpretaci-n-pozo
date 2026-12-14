@@ -2,7 +2,7 @@
  * Modelos de litología embebidos en el build (entrenados offline con FORCE 2020; ver `tools/ml/train.mjs`).
  *
  * Hay DOS variantes porque el PE del pozo del TP es sospechoso de baritina (decisión 0029): `withPe` usa
- * GR, RHOB, NPHI, PEF, DTC y log10 RDEP; `noPe` omite el PEF. La inferencia usa solo el modelo serializado, nunca el
+ * GR, RHOB, NPHI, PEF, DTC y log10 RDEP; `noPe` omite el PEF. Ambos agregan contexto en profundidad (`context.ts`): `depth` es obligatoria. La inferencia usa solo el modelo serializado, nunca el
  * dataset. Cada modelo se decodifica (zlib + base64) la primera vez que se pide y queda en caché.
  */
 

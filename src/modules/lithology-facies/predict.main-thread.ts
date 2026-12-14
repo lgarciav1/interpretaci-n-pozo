@@ -8,7 +8,7 @@ import type { PeUsage } from './model';
 
 export type FaciesPrediction = LithologyPrediction & { variant: 'withPe' | 'noPe'; variantReason: string };
 
-export function predictFacies(_curves: ModelCurves, _pe: PeUsage): FaciesPrediction | null {
+export function predictFacies(_curves: ModelCurves, _pe: PeUsage, _depth: ArrayLike<number>): FaciesPrediction | null {
   return null;
 }
 
