@@ -13,6 +13,9 @@
 // Hiperparámetros: --trees --depth --min-leaf --sample --bins --mtry --leaf-top --class-power --conf-weights a,b,c --seed
 // Validación: --folds 5 --block 200 --gap 30 --lowo-group 1 --cv-trees --cv-sample
 // Variantes: --variants withPe,noPe (por defecto ambas)
+// Contexto en profundidad: --context m3|none (por defecto m3; `none` reproduce el modelo viejo, solo características
+//   base). Se aplica a ambas variantes; ver src/ml/context.ts. Exige filas ordenadas por pozo y profundidad (el script
+//   las ordena si hace falta).
 // Evaluación externa: --eval-csv <hidden_test.csv> puntúa los modelos finales con la métrica oficial de la competencia
 //   (los 10 pozos del test oculto de FORCE 2020, que no están en train.csv).
 import { createReadStream, writeFileSync, mkdirSync, statSync } from 'node:fs';
@@ -23,7 +26,7 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../..');
 const ml = p => import(resolve(root, 'src/ml', p));
-const { buildFeatureMatrix } = await ml('features.ts');
+const { CONTEXT_SETS, buildModelFeatureMatrix, modelFeatureNames, parseFeatureName, aggregateByBaseFeature } = await ml('context.ts');
 const { LITHOLOGY_CLASSES, lithologyIndexOfCode } = await ml('lithology.ts');
 const { trainRandomForest, predictForest, argmaxRows, leafCount } = await ml('forest.ts');
 const { depthBlockFolds, leaveOneWellOutFolds, crossValidate, forestFitPredict, evaluatePredictions } = await ml('validation.ts');
@@ -60,6 +63,12 @@ const FEATURE_SETS = {
   withPe: (opt('features-with-pe', 'GR,RHOB,NPHI,PEF,DTC,LOG_RDEP')).split(','),
   noPe: (opt('features-no-pe', 'GR,RHOB,NPHI,DTC,LOG_RDEP')).split(','),
 };
+const contextName = opt('context', 'm3');
+if (!Object.hasOwn(CONTEXT_SETS, contextName)) {
+  console.error(`--context debe ser uno de: ${Object.keys(CONTEXT_SETS).join(', ')}`);
+  process.exit(1);
+}
+const contextSpecs = CONTEXT_SETS[contextName];
 const cvMode = opt('cv', '');
 const evalCsv = opt('eval-csv');
 // Por defecto la validación usa la MISMA configuración que el modelo final (si no, la métrica no describe al modelo).
@@ -110,6 +119,18 @@ async function loadCsv(path) {
     };
     rows.push([wi, num('DEPTH_MD'), num('CALI'), num('RDEP'), num('RHOB'), num('GR'), num('NPHI'), num('PEF'), num('DTC'), num('FORCE_2020_LITHOFACIES_LITHOLOGY'), num('FORCE_2020_LITHOFACIES_CONFIDENCE')]);
   }
+  // El contexto en profundidad exige filas contiguas por pozo y crecientes en profundidad: se ordena si hace falta.
+  let ordered = true;
+  for (let i = 1; i < rows.length && ordered; i++) ordered = rows[i][0] === rows[i - 1][0] ? rows[i][1] >= rows[i - 1][1] : true;
+  const seenWells = new Set();
+  for (let i = 0; i < rows.length && ordered; i++) {
+    if (i > 0 && rows[i][0] !== rows[i - 1][0] && seenWells.has(rows[i][0])) ordered = false;
+    seenWells.add(rows[i][0]);
+  }
+  if (!ordered) {
+    console.log('  Filas fuera de orden: se ordenan por pozo y profundidad.');
+    rows.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  }
   const n = rows.length;
   const wellIds = new Int32Array(n);
   const depth = new Float64Array(n);
@@ -151,6 +172,7 @@ function sampleWeights(rows) {
 const classCounts = sampleWeights(null).counts;
 
 const baseMeta = {
+  context: contextName,
   source: 'FORCE 2020 lithofacies competition, train.csv (Zenodo 10.5281/zenodo.4351156)',
   nRows: n,
   nWells: wellNames.length,
@@ -159,9 +181,26 @@ const baseMeta = {
   classCounts: Array.from(classCounts),
 };
 
-function matrixFor(featureNames) {
-  return buildFeatureMatrix(raw, featureNames, { nphiUnit: 'fraction' });
+// Matriz completa de una variante: base + contexto en profundidad (por pozo), con la MISMA función que la inferencia.
+const matrixCache = new Map();
+function matrixFor(variant) {
+  if (!matrixCache.has(variant)) {
+    matrixCache.set(variant, buildModelFeatureMatrix(raw, modelFeatureNames(FEATURE_SETS[variant], contextSpecs), { nphiUnit: 'fraction', depth, wellIds }));
+  }
+  return matrixCache.get(variant);
 }
+// Hiperparámetros con la máscara de validez de la variante (solo las columnas base cuentan para minValidFeatures).
+const withMask = (h, fm) => ({ ...h, validityMask: fm.validityMask });
+/** Grupos de columnas por curva base, para permutar juntas la característica y su contexto. */
+const curveGroups = fm => {
+  const groups = new Map();
+  fm.featureNames.forEach((nm, j) => {
+    const b = parseFeatureName(nm).base;
+    if (!groups.has(b)) groups.set(b, []);
+    groups.get(b).push(j);
+  });
+  return Array.from(groups, ([name, columns]) => ({ name, columns }));
+};
 const dataFor = (fm, extra = {}) => ({ X: fm.X, n: fm.n, d: fm.d, featureNames: fm.featureNames, y, classCodes: LITHOLOGY_CLASSES.map(c => c.code), rowWeight: sampleWeights(extra.rows ?? null).w, ...extra });
 
 const fmt = (x, d = 3) => (Number.isFinite(x) ? x.toFixed(d) : 'NaN');
@@ -173,8 +212,9 @@ const say = s => {
 
 // ---------- validación cruzada ----------
 async function runCv(kind, variant) {
-  const fm = matrixFor(FEATURE_SETS[variant]);
+  const fm = matrixFor(variant);
   const data = dataFor(fm);
+  const cvHpV = withMask(cvHp, fm);
   let foldList;
   if (kind === 'blocks') foldList = depthBlockFolds({ wellIds, depth, nFolds: folds, blockLength, gap, seed: hp.seed });
   else if (kind === 'lowo') foldList = leaveOneWellOutFolds(wellIds, { wellsPerFold: lowoGroup, labels: new Map(wellNames.map((w, i) => [i, w])) });
@@ -190,7 +230,7 @@ async function runCv(kind, variant) {
   }
   const predAll = new Int16Array(n).fill(-1);
   // Cada fold entrena con pesos de clase calculados solo con sus filas de entrenamiento.
-  const fit = fold => forestFitPredict({ ...data, rowWeight: sampleWeights(fold.train).w }, cvHp)(fold);
+  const fit = fold => forestFitPredict({ ...data, rowWeight: sampleWeights(fold.train).w }, cvHpV)(fold);
   const tStart = Date.now();
   const res = crossValidate({
     folds: foldList,
@@ -231,6 +271,7 @@ function cvSection(r) {
 
 if (cvMode) {
   const kinds = cvMode === 'all' ? ['random', 'blocks', 'lowo'] : cvMode.split(',');
+  say(`Características de contexto en profundidad: ${contextName}${contextSpecs.length ? ` (${contextSpecs.map(c => `${c.kind}${c.meters}`).join(', ')} m)` : ''}.`);
   say(`### Validación cruzada (árboles ${cvHp.nTrees}, muestra/árbol ${cvHp.sampleSize}, profundidad ${cvHp.maxDepth}, hoja mínima ${cvHp.minSamplesLeaf}, class-power ${classPower})`);
   say(`Bloques de ${blockLength} m, buffer ${gap} m, ${folds} folds; leave-one-well-out con ${lowoGroup} pozo(s) por fold.`);
   for (const kind of kinds) for (const v of variantsWanted) cvSection(await runCv(kind, v));
@@ -242,11 +283,11 @@ if (flag('final')) {
   const texts = {};
   const info = {};
   const models = {};
-  say(`\n### Modelos finales (árboles ${hp.nTrees}, muestra/árbol ${hp.sampleSize}, profundidad ${hp.maxDepth}, hoja mínima ${hp.minSamplesLeaf}, bins ${hp.maxBins}, semilla ${hp.seed})\n`);
+  say(`\n### Modelos finales (árboles ${hp.nTrees}, muestra/árbol ${hp.sampleSize}, profundidad ${hp.maxDepth}, hoja mínima ${hp.minSamplesLeaf}, bins ${hp.maxBins}, semilla ${hp.seed}, contexto ${contextName})\n`);
   for (const v of variantsWanted) {
-    const fm = matrixFor(FEATURE_SETS[v]);
+    const fm = matrixFor(v);
     const t1 = Date.now();
-    const model = trainRandomForest(dataFor(fm), { ...hp, meta: { ...baseMeta, variant: v, features: FEATURE_SETS[v] } });
+    const model = trainRandomForest(dataFor(fm), { ...withMask(hp, fm), meta: { ...baseMeta, variant: v, features: FEATURE_SETS[v], featureNames: fm.featureNames } });
     models[v] = model;
     const trainSec = (Date.now() - t1) / 1000;
     const text = encodeModelText(model);
@@ -262,17 +303,17 @@ if (flag('final')) {
       ys[i] = y[r];
     }
     const t2 = performance.now();
-    const pr = predictForest(model, Xs, sub);
+    const pr = predictForest(model, Xs, sub, { validityMask: fm.validityMask });
     const infMs = performance.now() - t2;
     // Autoverificación: se decodifica el texto que se va a escribir y debe predecir bit a bit igual que el modelo en memoria.
-    const decoded = predictForest(decodeModelText(text), Xs, sub);
+    const decoded = predictForest(decodeModelText(text), Xs, sub, { validityMask: fm.validityMask });
     for (let i = 0; i < pr.probabilities.length; i++) {
       if (decoded.probabilities[i] !== pr.probabilities[i]) throw new Error(`El modelo decodificado (${v}) no reproduce las predicciones del original.`);
     }
     const acc = evaluatePredictions(ys, argmaxRows(pr.probabilities, sub, K).classIndex, K);
     info[v] = { trainSec, rawBytes: raw64.length, textBytes: text.length, leaves: leafCount(model), nodes: model.nodeFeature.length, infMs, resubAcc: acc.accuracy };
-    say(`- **${v}** (${FEATURE_SETS[v].join(', ')}): entrenamiento ${trainSec.toFixed(0)} s; binario ${(raw64.length / 1024).toFixed(0)} KB; texto embebido (zlib+base64) ${(text.length / 1024).toFixed(0)} KB; ${model.nodeFeature.length} nodos, ${leafCount(model)} hojas; inferencia de ${sub} muestras ${infMs.toFixed(0)} ms.`);
-    say(`  Importancia MDI: ${model.featureNames.map((f, j) => `${f} ${fmt(model.importance[j])}`).join(', ')}.`);
+    say(`- **${v}** (${FEATURE_SETS[v].join(', ')}; contexto ${contextName}, ${fm.d} columnas): entrenamiento ${trainSec.toFixed(0)} s; binario ${(raw64.length / 1024).toFixed(0)} KB; texto embebido (zlib+base64) ${(text.length / 1024).toFixed(0)} KB; ${model.nodeFeature.length} nodos, ${leafCount(model)} hojas; inferencia de ${sub} muestras ${infMs.toFixed(0)} ms.`);
+    say(`  Importancia MDI por curva (base + contexto): ${aggregateByBaseFeature(model.featureNames, model.importance).map(({ feature, value }) => `${feature} ${fmt(value)}`).join(', ')}.`);
 
     // Importancia por permutación HONESTA: un modelo con la misma configuración, entrenado sin 1 de cada 7 pozos,
     // se evalúa sobre esos pozos (barajando dentro de cada pozo). Submuestra de prueba cada 4 filas.
@@ -281,7 +322,7 @@ if (flag('final')) {
     const trainRows = [];
     const testRows = [];
     for (let i = 0; i < n; i++) (holdoutWell[wellIds[i]] ? (i % 4 === 0 ? testRows.push(i) : 0) : trainRows.push(i));
-    const heldModel = trainRandomForest(dataFor(fm, { rows: Int32Array.from(trainRows) }), hp);
+    const heldModel = trainRandomForest(dataFor(fm, { rows: Int32Array.from(trainRows) }), withMask(hp, fm));
     const m = testRows.length;
     const Xh = new Float32Array(m * fm.d);
     const yh = new Int16Array(m);
@@ -294,9 +335,11 @@ if (flag('final')) {
     for (const metric of ['f1Macro', 'penalty']) {
       const perm = permutationImportance({
         X: Xh, n: m, d: fm.d, truth: yh, nClasses: K, featureNames: fm.featureNames, repeats: 5, seed: 3, metric, groups: gh,
-        predict: (X, mm) => argmaxRows(predictForest(heldModel, X, mm).probabilities, mm, K).classIndex,
+        // Se permuta por curva: la característica base y todo su contexto en profundidad se barajan juntos.
+        columnGroups: curveGroups(fm),
+        predict: (X, mm) => argmaxRows(predictForest(heldModel, X, mm, { validityMask: fm.validityMask }).probabilities, mm, K).classIndex,
       });
-      say(`  Importancia por permutación en ${Math.ceil(wellNames.length / 7)} pozos retenidos (${m} muestras; métrica ${metric}, línea base ${fmt(perm.baseline)}; positivo = la curva ayuda; ${metric === 'penalty' ? 'caída = aumento de la penalización' : 'caída de F1 macro'}): ${perm.featureNames.map((f, j) => `${f} ${fmt(perm.importance[j])} ± ${fmt(perm.std[j])}`).join(', ')}.`);
+      say(`  Importancia por permutación por curva (base + contexto juntos) en ${Math.ceil(wellNames.length / 7)} pozos retenidos (${m} muestras; métrica ${metric}, línea base ${fmt(perm.baseline)}; positivo = la curva ayuda; ${metric === 'penalty' ? 'caída = aumento de la penalización' : 'caída de F1 macro'}): ${perm.featureNames.map((f, j) => `${f} ${fmt(perm.importance[j])} ± ${fmt(perm.std[j])}`).join(', ')}.`);
     }
   }
   if (evalCsv) {
@@ -305,8 +348,8 @@ if (flag('final')) {
     say('| Variante | Exactitud | F1 macro | Penalización FORCE (puntuación = −penalización) | Exactitud (confianza 1) | Penalización (confianza 1) |');
     say('|---|---|---|---|---|---|');
     for (const v of variantsWanted) {
-      const fm = buildFeatureMatrix(ev.raw, FEATURE_SETS[v], { nphiUnit: 'fraction' });
-      const pr = predictForest(models[v], fm.X, fm.n);
+      const fm = buildModelFeatureMatrix(ev.raw, models[v].featureNames, { nphiUnit: 'fraction', depth: ev.depth, wellIds: ev.wellIds });
+      const pr = predictForest(models[v], fm.X, fm.n, { validityMask: fm.validityMask });
       const pred = argmaxRows(pr.probabilities, fm.n, K).classIndex;
       const all = evaluatePredictions(ev.y, pred, K);
       const ht = [];

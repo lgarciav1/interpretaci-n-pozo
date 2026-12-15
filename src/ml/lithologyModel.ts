@@ -4,8 +4,9 @@
  * Es la parte que consume la interfaz (fase 10c). No importa nada de React ni del DOM.
  */
 
-import { argmaxRows, predictForest, type ForestModel } from './forest.ts';
-import { buildFeatureMatrix, type CurveKey, type FeatureName, type FeatureOptions, type ModelCurves } from './features.ts';
+import { argmaxRows, predictForest, type ForestModel, type PredictOptions } from './forest.ts';
+import { type CurveKey, type FeatureName, type ModelCurves } from './features.ts';
+import { aggregateByBaseFeature, buildModelFeatureMatrix, type ModelFeatureOptions } from './context.ts';
 import { LITHOLOGY_CLASSES, type LithologyClass } from './lithology.ts';
 
 export interface LithologyPrediction {
@@ -25,11 +26,16 @@ export interface LithologyPrediction {
   valid: Uint8Array;
   /** Curvas que el modelo necesita y no se proporcionaron. */
   missingCurves: CurveKey[];
-  featureNames: FeatureName[];
+  /** Columnas del modelo, en orden: bases (`GR`) y, si las hay, contexto en profundidad (`GR@std2`; ver `context.ts`). */
+  featureNames: string[];
 }
 
-export interface LithologyPredictOptions extends FeatureOptions {
-  /** Mínimo de características con dato para predecir con el bosque (por defecto 2). */
+export interface LithologyPredictOptions extends ModelFeatureOptions {
+  /**
+   * Mínimo de características BASE con dato para predecir con el bosque (por defecto 2). El contexto en profundidad
+   * no cuenta: una muestra sin curvas propias recibe la distribución a priori aunque sus vecinas tengan datos.
+   * `depth` (heredada de `ModelFeatureOptions`) es obligatoria si el modelo tiene características de contexto.
+   */
   minValidFeatures?: number;
 }
 
@@ -45,12 +51,16 @@ export function modelClasses(model: ForestModel): LithologyClass[] {
  * Predice la litología de cada muestra. `curves` lleva las curvas en las unidades documentadas en `features.ts`
  * (resistividad en ohm·m, sin log; neutrón en v/v o %, se detecta). Las curvas que el modelo necesita y faltan se
  * tratan como sin dato; la lista se devuelve en `missingCurves`. Las muestras sin datos suficientes reciben la
- * distribución a priori del entrenamiento y `valid = 0`.
+ * distribución a priori del entrenamiento y `valid = 0`. Si el modelo tiene contexto en profundidad (nombres con `@`),
+ * `opts.depth` (m, creciente, mismo largo que las curvas) es obligatoria; con `opts.wellIds` el contexto se calcula por
+ * pozo. Un modelo sin contexto no la necesita.
  */
 export function predictLithology(model: ForestModel, curves: ModelCurves, opts: LithologyPredictOptions = {}): LithologyPrediction {
-  const featureNames = model.featureNames as FeatureName[];
-  const fm = buildFeatureMatrix(curves, featureNames, opts);
-  const pred = predictForest(model, fm.X, fm.n, opts.minValidFeatures === undefined ? {} : { minValidFeatures: opts.minValidFeatures });
+  const featureNames = model.featureNames;
+  const fm = buildModelFeatureMatrix(curves, featureNames, opts);
+  const predOpts: PredictOptions = { validityMask: fm.validityMask };
+  if (opts.minValidFeatures !== undefined) predOpts.minValidFeatures = opts.minValidFeatures;
+  const pred = predictForest(model, fm.X, fm.n, predOpts);
   const K = model.classCodes.length;
   const { classIndex, confidence } = argmaxRows(pred.probabilities, fm.n, K);
   const classCode = new Int32Array(fm.n);
@@ -69,9 +79,20 @@ export function predictLithology(model: ForestModel, curves: ModelCurves, opts: 
   };
 }
 
-/** Importancia por impureza (MDI) del modelo, por característica (suma 1), ordenada de mayor a menor. */
+/** Importancia por impureza (MDI) del modelo, por columna (suma 1), ordenada de mayor a menor. */
 export function modelImportance(model: ForestModel): { feature: string; importance: number }[] {
   return model.featureNames
     .map((feature, j) => ({ feature, importance: model.importance[j]! }))
+    .sort((a, b) => b.importance - a.importance);
+}
+
+/**
+ * Importancia MDI agregada por CURVA: las columnas de contexto (`GR@mean2`, `GR@std2`…) se suman a su característica
+ * base (`GR`). Una fila por característica base, suma 1, ordenada de mayor a menor. En un modelo sin contexto coincide
+ * con `modelImportance`.
+ */
+export function modelImportanceByFeature(model: ForestModel): { feature: FeatureName; importance: number }[] {
+  return aggregateByBaseFeature(model.featureNames, model.importance)
+    .map(({ feature, value }) => ({ feature, importance: value }))
     .sort((a, b) => b.importance - a.importance);
 }

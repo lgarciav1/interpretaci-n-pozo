@@ -40,7 +40,7 @@ function LithologyFaciesPanel({ module, result }: ModulePanelProps) {
                 </li>
               ))}
             </ul>
-            <p className="facies-panel__note">Importancia por impureza (MDI) guardada al entrenar con FORCE 2020: cuánto usa el bosque cada curva, no cuánto acierta en este pozo. Sin litología medida del TP no hay con qué medir la exactitud aquí.</p>
+            <p className="facies-panel__note">Importancia por impureza (MDI) guardada al entrenar con FORCE 2020: cuánto usa el bosque cada curva (sumando su contexto en profundidad), no cuánto acierta en este pozo. Sin litología medida del TP no hay con qué medir la exactitud aquí.</p>
           </section>
         </>
       )}

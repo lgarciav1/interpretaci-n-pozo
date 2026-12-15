@@ -94,7 +94,10 @@ sube si quiere ser más estricto.
 ## D5. Importancia
 
 Panel con barras horizontales de la importancia por impureza (MDI) guardada en el modelo de la variante usada, con la
-variante y su motivo. Se rotula como «cuánto usa el bosque cada curva, no cuánto acierta en este pozo».
+variante y su motivo. Se rotula como «cuánto usa el bosque cada curva, no cuánto acierta en este pozo». Los modelos
+usan contexto en profundidad (0030): la importancia de cada curva suma la de sus columnas de contexto
+(`modelImportanceByFeature`), así el panel sigue mostrando una fila por curva. El módulo pasa la profundidad del pozo
+(`ComputeContext.depth`) a la predicción.
 
 La importancia por permutación sobre el pozo quedó fuera: sin litología medida del TP no hay verdad contra la cual
 medir exactitud, y una «estabilidad de la predicción» (cuánto cambia la clase al permutar cada curva) costaría una
@@ -122,9 +125,11 @@ botón bajo demanda si la cátedra aporta corona o interpretación del TP.
 
 - Variante: sin PE (PE sospechoso en el 96 % de las muestras). 5810 de 5810 muestras con predicción. Cómputo del módulo
   ≈ 120–140 ms en el worker.
-- Litología sugerida: Arenisca 46,7 % (probabilidad media 0,59), Lutita 37,8 % (0,58), Arenisca/Lutita 12,0 % (0,39),
-  Caliza 2,2 % (0,39), Marga 1,3 % (0,35). Probabilidad media de la ganadora 0,556.
-- Importancia MDI (sin PE): GR 0,33, neutrón 0,18, sónico 0,18, densidad 0,17, log10 resistividad 0,13.
+- Litología sugerida (modelos con contexto en profundidad, 0030): Arenisca 52,3 % (probabilidad media 0,56), Lutita
+  36,7 % (0,54), Arenisca/Lutita 9,1 % (0,38), Caliza 1,3 % (0,32), Marga 0,7 % (0,29). Probabilidad media de la
+  ganadora 0,53. (Sin contexto: arenisca 46,7 %, lutita 37,8 %, arenisca/lutita 12,0 %, probabilidad media 0,556.)
+- Importancia MDI (sin PE), agregada por curva: GR 0,34, neutrón 0,18, sónico 0,17, densidad 0,17, log10 resistividad
+  0,15.
 - Electrofacies: k sugerido 4 con GMM y 5 con k-means. GMM, k = 4: EF 1 58 % (GR 65, ρb 2,39), EF 2 2 % (φN −0,04:
   neutrón anómalo, coincide con un problema de calidad conocido del TP), EF 3 8 % (GR 85, φN 0,29), EF 4 32 % (GR 97,
   ρb 2,51). Pertenencia media > 0,96.

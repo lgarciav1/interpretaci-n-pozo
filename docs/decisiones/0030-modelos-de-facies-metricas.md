@@ -2,153 +2,156 @@
 
 Salida cruda del script de entrenamiento, con la configuración por defecto (48 árboles, muestra de 120 000 filas por
 árbol, profundidad 16, hoja mínima 60, 64 bins, 6 clases por hoja más resto repartido, class-power 0,25, pesos de confianza 1/0,5/0,25,
-semilla 20201). La validación usa exactamente la configuración del modelo final. Tres comandos (ver `src/ml/README.md`):
-`--final --eval-csv hidden_test.csv`, y `--cv random,blocks,lowo` una vez por variante. La interpretación está en
-`0030-modelos-de-facies.md`.
+semilla 20201) y **contexto en profundidad `m3`** (media en ±0,5, ±2 y ±8 m, desvío en ±2 m y gradiente en 2 m de cada
+característica base: 30 columnas en noPe y 36 en withPe; ver la sección «Contexto en profundidad» de
+`0030-modelos-de-facies.md`). La validación usa exactamente la configuración del modelo final y la misma matriz
+(contexto calculado por pozo). Tres comandos (ver `src/ml/README.md`): `--final --eval-csv hidden_test.csv`, y
+`--cv random,blocks,lowo` una vez por variante. La interpretación está en `0030-modelos-de-facies.md`. Las métricas del
+modelo anterior (sin contexto, `--context none`) están resumidas en la tabla antes/después de ese documento.
 
 ## A. Modelos finales y evaluación externa
 
-### Modelos finales (árboles 48, muestra/árbol 120000, profundidad 16, hoja mínima 60, bins 64, semilla 20201)
+### Modelos finales (árboles 48, muestra/árbol 120000, profundidad 16, hoja mínima 60, bins 64, semilla 20201, contexto m3)
 
-- **withPe** (GR, RHOB, NPHI, PEF, DTC, LOG_RDEP): entrenamiento 10 s; binario 1197 KB; texto embebido (zlib+base64) 662 KB; 122254 nodos, 61151 hojas; inferencia de 5810 muestras 105 ms.
-  Importancia MDI: GR 0.319, RHOB 0.154, NPHI 0.159, PEF 0.081, DTC 0.168, LOG_RDEP 0.119.
-  Importancia por permutación en 14 pozos retenidos (41780 muestras; métrica f1Macro, línea base 0.295; positivo = la curva ayuda; caída de F1 macro): GR 0.082 ± 0.001, RHOB 0.081 ± 0.003, NPHI 0.059 ± 0.004, PEF 0.012 ± 0.002, DTC 0.025 ± 0.005, LOG_RDEP 0.045 ± 0.002.
-  Importancia por permutación en 14 pozos retenidos (41780 muestras; métrica penalty, línea base 0.896; positivo = la curva ayuda; caída = aumento de la penalización): GR 0.312 ± 0.004, RHOB 0.109 ± 0.001, NPHI 0.166 ± 0.002, PEF 0.001 ± 0.002, DTC 0.002 ± 0.003, LOG_RDEP 0.009 ± 0.002.
-- **noPe** (GR, RHOB, NPHI, DTC, LOG_RDEP): entrenamiento 8 s; binario 1194 KB; texto embebido (zlib+base64) 662 KB; 122050 nodos, 61049 hojas; inferencia de 5810 muestras 63 ms.
-  Importancia MDI: GR 0.334, RHOB 0.171, NPHI 0.183, DTC 0.179, LOG_RDEP 0.134.
-  Importancia por permutación en 14 pozos retenidos (41780 muestras; métrica f1Macro, línea base 0.272; positivo = la curva ayuda; caída de F1 macro): GR 0.066 ± 0.005, RHOB 0.076 ± 0.002, NPHI 0.044 ± 0.003, DTC 0.028 ± 0.002, LOG_RDEP 0.041 ± 0.001.
-  Importancia por permutación en 14 pozos retenidos (41780 muestras; métrica penalty, línea base 0.902; positivo = la curva ayuda; caída = aumento de la penalización): GR 0.285 ± 0.005, RHOB 0.119 ± 0.001, NPHI 0.181 ± 0.001, DTC 0.025 ± 0.001, LOG_RDEP 0.030 ± 0.004.
+- **withPe** (GR, RHOB, NPHI, PEF, DTC, LOG_RDEP; contexto m3, 36 columnas): entrenamiento 16 s; binario 1143 KB; texto embebido (zlib+base64) 662 KB; 115928 nodos, 57988 hojas; inferencia de 5810 muestras 106 ms.
+  Importancia MDI por curva (base + contexto): GR 0.316, RHOB 0.149, NPHI 0.157, PEF 0.083, DTC 0.159, LOG_RDEP 0.136.
+  Importancia por permutación por curva (base + contexto juntos) en 14 pozos retenidos (41780 muestras; métrica f1Macro, línea base 0.298; positivo = la curva ayuda; caída de F1 macro): GR 0.076 ± 0.003, RHOB 0.077 ± 0.004, NPHI 0.045 ± 0.003, PEF 0.003 ± 0.001, DTC 0.011 ± 0.004, LOG_RDEP 0.025 ± 0.008.
+  Importancia por permutación por curva (base + contexto juntos) en 14 pozos retenidos (41780 muestras; métrica penalty, línea base 0.895; positivo = la curva ayuda; caída = aumento de la penalización): GR 0.285 ± 0.002, RHOB 0.101 ± 0.002, NPHI 0.178 ± 0.002, PEF 0.003 ± 0.002, DTC -0.006 ± 0.003, LOG_RDEP -0.015 ± 0.001.
+- **noPe** (GR, RHOB, NPHI, DTC, LOG_RDEP; contexto m3, 30 columnas): entrenamiento 15 s; binario 1142 KB; texto embebido (zlib+base64) 661 KB; 115962 nodos, 58005 hojas; inferencia de 5810 muestras 70 ms.
+  Importancia MDI por curva (base + contexto): GR 0.335, RHOB 0.168, NPHI 0.180, DTC 0.169, LOG_RDEP 0.149.
+  Importancia por permutación por curva (base + contexto juntos) en 14 pozos retenidos (41780 muestras; métrica f1Macro, línea base 0.294; positivo = la curva ayuda; caída de F1 macro): GR 0.073 ± 0.003, RHOB 0.080 ± 0.004, NPHI 0.049 ± 0.003, DTC 0.012 ± 0.003, LOG_RDEP 0.040 ± 0.008.
+  Importancia por permutación por curva (base + contexto juntos) en 14 pozos retenidos (41780 muestras; métrica penalty, línea base 0.879; positivo = la curva ayuda; caída = aumento de la penalización): GR 0.303 ± 0.003, RHOB 0.102 ± 0.003, NPHI 0.178 ± 0.002, DTC 0.016 ± 0.001, LOG_RDEP 0.012 ± 0.002.
 
 ### Evaluación externa: test oculto de FORCE 2020 (122397 muestras, 10 pozos que no están en train.csv)
 
 | Variante | Exactitud | F1 macro | Penalización FORCE (puntuación = −penalización) | Exactitud (confianza 1) | Penalización (confianza 1) |
 |---|---|---|---|---|---|
-| withPe | 0.754 | 0.449 | 0.651 | 0.792 | 0.555 |
-| noPe | 0.745 | 0.436 | 0.674 | 0.781 | 0.585 |
+| withPe | 0.765 | 0.487 | 0.607 | 0.813 | 0.489 |
+| noPe | 0.755 | 0.456 | 0.638 | 0.795 | 0.541 |
 
 ## B. Validación cruzada, variante sin PE
 
 ### Validación cruzada (árboles 48, muestra/árbol 120000, profundidad 16, hoja mínima 60, class-power 0.25)
 Bloques de 200 m, buffer 30 m, 5 folds; leave-one-well-out con 1 pozo(s) por fold.
 
-#### random · noPe (5 folds, 46 s)
+#### random · noPe (5 folds, 71 s)
 
 | Métrica | Todas las muestras (agrupado) | Media de folds ± desvío | Solo confianza 1 |
 |---|---|---|---|
-| Exactitud | 0.769 | 0.769 ± 0.002 | 0.797 |
-| F1 macro | 0.528 | 0.529 ± 0.006 | 0.541 |
-| Penalización FORCE (menor es mejor; puntuación = −penalización) | 0.613 | 0.613 ± 0.005 | 0.539 |
+| Exactitud | 0.797 | 0.797 ± 0.001 | 0.824 |
+| F1 macro | 0.584 | 0.584 ± 0.003 | 0.605 |
+| Penalización FORCE (menor es mejor; puntuación = −penalización) | 0.536 | 0.536 ± 0.003 | 0.464 |
 
 | Clase | Soporte | Precisión | Recall | F1 |
 |---|---|---|---|---|
-| Arenisca | 168937 | 0.710 | 0.716 | 0.713 |
-| Arenisca/Lutita | 150455 | 0.505 | 0.371 | 0.427 |
-| Lutita | 720803 | 0.832 | 0.920 | 0.874 |
-| Marga | 33329 | 0.493 | 0.356 | 0.413 |
+| Arenisca | 168937 | 0.747 | 0.766 | 0.756 |
+| Arenisca/Lutita | 150455 | 0.595 | 0.391 | 0.471 |
+| Lutita | 720803 | 0.839 | 0.941 | 0.887 |
+| Marga | 33329 | 0.634 | 0.418 | 0.504 |
 | Dolomía | 1688 | 0.000 | 0.000 | 0.000 |
-| Caliza | 56320 | 0.658 | 0.561 | 0.606 |
-| Creta | 10513 | 0.771 | 0.483 | 0.594 |
-| Halita | 8213 | 0.958 | 0.993 | 0.975 |
-| Anhidrita | 1085 | 0.700 | 0.810 | 0.751 |
-| Toba | 15245 | 0.878 | 0.065 | 0.121 |
-| Carbón | 3820 | 0.668 | 0.447 | 0.536 |
-| Basamento | 103 | 0.265 | 0.437 | 0.330 |
+| Caliza | 56320 | 0.728 | 0.612 | 0.665 |
+| Creta | 10513 | 0.891 | 0.591 | 0.711 |
+| Halita | 8213 | 0.964 | 0.994 | 0.979 |
+| Anhidrita | 1085 | 0.709 | 0.835 | 0.767 |
+| Toba | 15245 | 0.944 | 0.060 | 0.113 |
+| Carbón | 3820 | 0.732 | 0.547 | 0.626 |
+| Basamento | 103 | 0.480 | 0.592 | 0.530 |
 
 Matriz de confusión (filas = verdad, columnas = predicción; orden de clases como arriba):
 
 ```
- 120979  13681  27006   1335      0   5057    282     78    219     10    216     74
-  20561  55754  70902   1801      0   1255     33      2     21     34     84      8
-  16161  31441 663182   5938      0   3269     35    203     15     32    520      7
-   2190   3762  12582  11861      0   2735    178      0      0      3      5     13
-    307    171    869     65      0    242      8      4     18      1      0      3
-   6381   3330  10934   2921      2  31620    962      7     76     58     20      9
-   1345     52    268     24      0   3748   5075      1      0      0      0      0
-     28      0      4      0      0      3      0   8155     21      0      2      0
-     61     11     13      1      0     65      2     42    879      0      0     11
-   1616   2072  10438    105      0     18      5      0      0    991      0      0
-    639    110   1306     10      0     21      4     22      0      0   1708      0
-     14      3     14      0      0     20      0      0      7      0      0     45
+ 129335  12192  23750    425      0   2814      7     61    163      0    139     51
+  19772  58767  69941    925      0    937      0      0      5     11     91      6
+  12841  21513 678108   4616      0   2947     45    196     12      3    517      5
+   2081   2509  11832  13929      0   2812    163      0      0      2      1      0
+    379     90    988     43      0    141      0      0     46      0      0      1
+   5179   2202  11771   1969      0  34479    549      0    119     38     14      0
+    753     20    290     14      0   3220   6216      0      0      0      0      0
+     19      0      1      0      0      0      0   8165     25      0      3      0
+     94      5     15      0      0     18      0     44    906      0      0      3
+   1929   1475  10866     48      0     10      0      0      0    917      0      0
+    648     46   1026      5      0      3      0      4      0      0   2088      0
+     20      5     14      0      0      1      0      0      2      0      0     61
 ```
 
-#### blocks · noPe (5 folds, 50 s)
+#### blocks · noPe (5 folds, 80 s)
 
 | Métrica | Todas las muestras (agrupado) | Media de folds ± desvío | Solo confianza 1 |
 |---|---|---|---|
-| Exactitud | 0.728 | 0.728 ± 0.015 | 0.756 |
-| F1 macro | 0.416 | 0.425 ± 0.027 | 0.426 |
-| Penalización FORCE (menor es mejor; puntuación = −penalización) | 0.723 | 0.723 ± 0.045 | 0.649 |
+| Exactitud | 0.747 | 0.747 ± 0.015 | 0.775 |
+| F1 macro | 0.433 | 0.445 ± 0.043 | 0.441 |
+| Penalización FORCE (menor es mejor; puntuación = −penalización) | 0.667 | 0.667 ± 0.048 | 0.594 |
 
 | Clase | Soporte | Precisión | Recall | F1 |
 |---|---|---|---|---|
-| Arenisca | 168937 | 0.640 | 0.674 | 0.657 |
-| Arenisca/Lutita | 150455 | 0.395 | 0.275 | 0.324 |
-| Lutita | 720803 | 0.810 | 0.901 | 0.853 |
-| Marga | 33329 | 0.352 | 0.237 | 0.283 |
+| Arenisca | 168937 | 0.672 | 0.720 | 0.695 |
+| Arenisca/Lutita | 150455 | 0.445 | 0.259 | 0.328 |
+| Lutita | 720803 | 0.809 | 0.921 | 0.862 |
+| Marga | 33329 | 0.413 | 0.243 | 0.306 |
 | Dolomía | 1688 | 0.000 | 0.000 | 0.000 |
-| Caliza | 56320 | 0.611 | 0.491 | 0.545 |
-| Creta | 10513 | 0.350 | 0.180 | 0.238 |
-| Halita | 8213 | 0.967 | 0.992 | 0.979 |
-| Anhidrita | 1085 | 0.714 | 0.629 | 0.669 |
-| Toba | 15245 | 0.552 | 0.006 | 0.012 |
-| Carbón | 3820 | 0.491 | 0.379 | 0.428 |
+| Caliza | 56320 | 0.661 | 0.518 | 0.581 |
+| Creta | 10513 | 0.429 | 0.240 | 0.308 |
+| Halita | 8213 | 0.967 | 0.991 | 0.979 |
+| Anhidrita | 1085 | 0.698 | 0.515 | 0.593 |
+| Toba | 15245 | 0.789 | 0.005 | 0.010 |
+| Carbón | 3820 | 0.664 | 0.442 | 0.531 |
 | Basamento | 103 | 0.000 | 0.000 | 0.000 |
 
 Matriz de confusión (filas = verdad, columnas = predicción; orden de clases como arriba):
 
 ```
- 113864  13927  33373   1421      0   5255    543     66    160     22    299      7
-  24104  41322  80142   3213      0   1460     43      2      5     27    135      2
-  20552  39839 649498   6991      0   2682     50    142     13      7   1024      5
-   3161   3823  14967   7909      0   3367     95      0      0      0      4      3
-    292    156    889     54      0    272      7      2     11      0      2      3
-   8811   3132  11143   2822      0  27676   2616      7     54     20     35      4
-   3528    236    452     14      0   4389   1893      0      0      1      0      0
-     41      0      5      0      0      2      0   8147     14      0      4      0
-    119      6     13      7      0     57    141     52    683      0      0      7
-   2428   2066  10571     59      0     15     11      0      0     95      0      0
-    836    167   1249      8      0     93      9      9      0      0   1449      0
-     49      0     15      0      0     23      0      0     16      0      0      0
+ 121640  11618  31309    688      0   3019    362     60    131      0     92     18
+  24169  39017  83382   2708      0   1040     39      0      0      7     93      0
+  17441  30430 663845   5746      0   2478     40    163      3      0    653      4
+   3070   2588  15809   8109      0   3691     62      0      0      0      0      0
+    361    106    962     31      0    194      1      0     29      0      4      0
+   7969   2014  12120   2334      0  29187   2640      0     32     13     11      0
+   2783    181    602      3      0   4422   2522      0      0      0      0      0
+     52      0      1      0      0      0      4   8139     17      0      0      0
+    159      4     15      5      0     84    199     59    559      0      0      1
+   2494   1665  10998      1      0     12      0      0      0     75      0      0
+    855     54   1209      9      0      3      3      0      0      0   1687      0
+     34     24     15      0      0      0      0      0     30      0      0      0
 ```
 
-#### lowo · noPe (98 folds, 823 s)
+#### lowo · noPe (98 folds, 1668 s)
 
 | Métrica | Todas las muestras (agrupado) | Media de folds ± desvío | Solo confianza 1 |
 |---|---|---|---|
-| Exactitud | 0.676 | 0.680 ± 0.146 | 0.706 |
-| F1 macro | 0.351 | 0.357 ± 0.100 | 0.391 |
-| Penalización FORCE (menor es mejor; puntuación = −penalización) | 0.871 | 0.852 ± 0.399 | 0.787 |
+| Exactitud | 0.695 | 0.697 ± 0.144 | 0.725 |
+| F1 macro | 0.354 | 0.377 ± 0.104 | 0.394 |
+| Penalización FORCE (menor es mejor; puntuación = −penalización) | 0.813 | 0.799 ± 0.386 | 0.727 |
 
 | Clase | Soporte | Precisión | Recall | F1 |
 |---|---|---|---|---|
-| Arenisca | 168937 | 0.576 | 0.656 | 0.613 |
-| Arenisca/Lutita | 150455 | 0.228 | 0.154 | 0.184 |
-| Lutita | 720803 | 0.783 | 0.856 | 0.818 |
-| Marga | 33329 | 0.244 | 0.175 | 0.204 |
+| Arenisca | 168937 | 0.604 | 0.706 | 0.651 |
+| Arenisca/Lutita | 150455 | 0.244 | 0.137 | 0.175 |
+| Lutita | 720803 | 0.784 | 0.876 | 0.827 |
+| Marga | 33329 | 0.270 | 0.178 | 0.215 |
 | Dolomía | 1688 | 0.000 | 0.000 | 0.000 |
-| Caliza | 56320 | 0.538 | 0.476 | 0.505 |
-| Creta | 10513 | 0.148 | 0.075 | 0.100 |
-| Halita | 8213 | 0.963 | 0.448 | 0.612 |
-| Anhidrita | 1085 | 0.697 | 0.716 | 0.706 |
-| Toba | 15245 | 0.743 | 0.024 | 0.047 |
-| Carbón | 3820 | 0.491 | 0.378 | 0.427 |
+| Caliza | 56320 | 0.579 | 0.516 | 0.546 |
+| Creta | 10513 | 0.225 | 0.087 | 0.126 |
+| Halita | 8213 | 0.976 | 0.430 | 0.597 |
+| Anhidrita | 1085 | 0.719 | 0.480 | 0.576 |
+| Toba | 15245 | 0.848 | 0.004 | 0.009 |
+| Carbón | 3820 | 0.635 | 0.451 | 0.527 |
 | Basamento | 103 | 0.000 | 0.000 | 0.000 |
 
 Matriz de confusión (filas = verdad, columnas = predicción; orden de clases como arriba):
 
 ```
- 110804  12209  36928   1328      0   5560   1461     59    219     34    318     17
-  26117  23187  94696   4762      0   1457     53      1      6     51    122      3
-  33732  56758 617257   8963      0   2687    345     11     28     11   1008      3
-   3553   3960  16455   5826      0   3346    183      0      0      0      4      2
-    329    161    863     60      0    258      3      1      9      1      2      1
-  10255   3066  10714   2829      0  26821   2467     19     72     30     32     15
-   3717     63    525     15      0   5393    793      2      0      1      4      0
-    386      0      2      0      0   4130      6   3681      4      0      4      0
-    152      8     15      5      0     80      7     40    777      0      0      1
-   2591   2164  10046     52      0     16      6      0      0    370      0      0
-    832    158   1285      5      0     67     20     10      0      0   1443      0
-     59      5     16      0      0     23      0      0      0      0      0      0
+ 119217   9984  34276    724      0   3558    836     41    142      0    148     11
+  26944  20560  97685   4125      0   1032      0      0      2      6    101      0
+  30573  47204 631406   8590      0   2250     65      1      1      0    713      0
+   3280   2592  17765   5934      0   3676     80      0      0      0      2      0
+    454     79    959     42      0    122      0      0     29      0      3      0
+   9289   1867  11380   2523      0  29089   2116      2     28      6     20      0
+   2960    212    594      4      0   5824    919      0      0      0      0      0
+    284      0      0      0      0   4350     46   3528      2      0      3      0
+    146      5     15      5      0    332     17     44    521      0      0      0
+   3227   1526  10416      0      0      9      0      0      0     67      0      0
+    874     44   1169      4      0      6      0      0      0      0   1723      0
+     64     24     14      0      0      1      0      0      0      0      0      0
 ```
 
 ## C. Validación cruzada, variante con PE
@@ -156,122 +159,122 @@ Matriz de confusión (filas = verdad, columnas = predicción; orden de clases co
 ### Validación cruzada (árboles 48, muestra/árbol 120000, profundidad 16, hoja mínima 60, class-power 0.25)
 Bloques de 200 m, buffer 30 m, 5 folds; leave-one-well-out con 1 pozo(s) por fold.
 
-#### random · withPe (5 folds, 48 s)
+#### random · withPe (5 folds, 76 s)
 
 | Métrica | Todas las muestras (agrupado) | Media de folds ± desvío | Solo confianza 1 |
 |---|---|---|---|
-| Exactitud | 0.782 | 0.782 ± 0.001 | 0.810 |
-| F1 macro | 0.549 | 0.548 ± 0.003 | 0.567 |
-| Penalización FORCE (menor es mejor; puntuación = −penalización) | 0.578 | 0.578 ± 0.004 | 0.503 |
+| Exactitud | 0.806 | 0.806 ± 0.001 | 0.833 |
+| F1 macro | 0.596 | 0.597 ± 0.004 | 0.627 |
+| Penalización FORCE (menor es mejor; puntuación = −penalización) | 0.513 | 0.513 ± 0.003 | 0.440 |
 
 | Clase | Soporte | Precisión | Recall | F1 |
 |---|---|---|---|---|
-| Arenisca | 168937 | 0.727 | 0.742 | 0.734 |
-| Arenisca/Lutita | 150455 | 0.539 | 0.389 | 0.452 |
-| Lutita | 720803 | 0.838 | 0.927 | 0.880 |
-| Marga | 33329 | 0.544 | 0.385 | 0.451 |
+| Arenisca | 168937 | 0.754 | 0.780 | 0.767 |
+| Arenisca/Lutita | 150455 | 0.627 | 0.414 | 0.499 |
+| Lutita | 720803 | 0.844 | 0.945 | 0.891 |
+| Marga | 33329 | 0.665 | 0.446 | 0.534 |
 | Dolomía | 1688 | 0.000 | 0.000 | 0.000 |
-| Caliza | 56320 | 0.697 | 0.585 | 0.636 |
-| Creta | 10513 | 0.840 | 0.587 | 0.691 |
-| Halita | 8213 | 0.962 | 0.993 | 0.977 |
-| Anhidrita | 1085 | 0.704 | 0.820 | 0.757 |
-| Toba | 15245 | 0.957 | 0.045 | 0.086 |
-| Carbón | 3820 | 0.707 | 0.451 | 0.550 |
-| Basamento | 103 | 0.299 | 0.476 | 0.367 |
+| Caliza | 56320 | 0.754 | 0.620 | 0.680 |
+| Creta | 10513 | 0.904 | 0.677 | 0.774 |
+| Halita | 8213 | 0.967 | 0.994 | 0.980 |
+| Anhidrita | 1085 | 0.765 | 0.797 | 0.781 |
+| Toba | 15245 | 0.971 | 0.035 | 0.067 |
+| Carbón | 3820 | 0.749 | 0.526 | 0.618 |
+| Basamento | 103 | 0.545 | 0.583 | 0.563 |
 
 Matriz de confusión (filas = verdad, columnas = predicción; orden de clases como arriba):
 
 ```
- 125322  13339  23958   1063      0   4352    328     76    210      1    237     51
-  19418  58593  69839   1416      0    999     70      2     26      4     79      9
-  14876  28319 668358   5489      0   3080     78    181     25      6    378     13
-   2205   3380  11728  12843      0   2994    157      0      3      2      3     14
-    368    128    871     58      0    215     19      2     22      1      0      4
-   5891   3289  10913   2649      1  32959    508      6     60     17     15     12
-   1403     38    316     23      0   2559   6173      1      0      0      0      0
-     30      0      7      0      0      1      0   8152     22      0      1      0
-     62     13     13      1      0     53      3     38    890      0      0     12
-   2268   1561  10652     60      0     10     11      0      0    683      0      0
-    598    111   1342     10      0     16      4     18      0      0   1721      0
-     14      1     14      0      0     18      0      0      7      0      0     49
+ 131759  11666  22440    313      0   2360     44     53    159      0    116     27
+  19170  62331  67525    657      0    671      0      0      2      0     93      6
+  12280  19311 680846   4620      0   3038     43    183     13      4    457      8
+   1965   2522  10984  14870      0   2780    207      0      0      1      0      0
+    398     81   1001     38      0    102     14      0     49      0      0      5
+   5113   2172  11812   1847      0  34901    451      0      6     11      7      0
+    683     11    308     15      0   2381   7115      0      0      0      0      0
+     20      0      2      0      0      0      0   8160     30      0      1      0
+     88      6     17      0      0     69      0     36    865      0      0      4
+   2507   1219  10971      8      0      8      0      0      0    532      0      0
+    666     50   1081      5      0      3      0      5      0      0   2010      0
+     17      6     14      0      0      0      0      0      6      0      0     60
 ```
 
-#### blocks · withPe (5 folds, 51 s)
+#### blocks · withPe (5 folds, 90 s)
 
 | Métrica | Todas las muestras (agrupado) | Media de folds ± desvío | Solo confianza 1 |
 |---|---|---|---|
-| Exactitud | 0.741 | 0.741 ± 0.016 | 0.769 |
-| F1 macro | 0.433 | 0.441 ± 0.028 | 0.443 |
-| Penalización FORCE (menor es mejor; puntuación = −penalización) | 0.692 | 0.692 ± 0.050 | 0.617 |
+| Exactitud | 0.756 | 0.756 ± 0.014 | 0.784 |
+| F1 macro | 0.449 | 0.464 ± 0.035 | 0.460 |
+| Penalización FORCE (menor es mejor; puntuación = −penalización) | 0.648 | 0.648 ± 0.043 | 0.573 |
 
 | Clase | Soporte | Precisión | Recall | F1 |
 |---|---|---|---|---|
-| Arenisca | 168937 | 0.655 | 0.699 | 0.676 |
-| Arenisca/Lutita | 150455 | 0.425 | 0.288 | 0.343 |
-| Lutita | 720803 | 0.813 | 0.910 | 0.859 |
-| Marga | 33329 | 0.401 | 0.240 | 0.300 |
+| Arenisca | 168937 | 0.679 | 0.724 | 0.701 |
+| Arenisca/Lutita | 150455 | 0.472 | 0.280 | 0.351 |
+| Lutita | 720803 | 0.811 | 0.926 | 0.865 |
+| Marga | 33329 | 0.462 | 0.245 | 0.320 |
 | Dolomía | 1688 | 0.000 | 0.000 | 0.000 |
-| Caliza | 56320 | 0.660 | 0.510 | 0.575 |
-| Creta | 10513 | 0.467 | 0.243 | 0.319 |
-| Halita | 8213 | 0.969 | 0.989 | 0.979 |
-| Anhidrita | 1085 | 0.718 | 0.641 | 0.678 |
-| Toba | 15245 | 0.626 | 0.005 | 0.011 |
-| Carbón | 3820 | 0.574 | 0.382 | 0.459 |
+| Caliza | 56320 | 0.715 | 0.543 | 0.617 |
+| Creta | 10513 | 0.583 | 0.330 | 0.422 |
+| Halita | 8213 | 0.974 | 0.990 | 0.982 |
+| Anhidrita | 1085 | 0.731 | 0.510 | 0.600 |
+| Toba | 15245 | 0.906 | 0.004 | 0.008 |
+| Carbón | 3820 | 0.676 | 0.426 | 0.523 |
 | Basamento | 103 | 0.000 | 0.000 | 0.000 |
 
 Matriz de confusión (filas = verdad, columnas = predicción; orden de clases como arriba):
 
 ```
- 118057  13067  31495   1205      0   4119    597     29    156     15    177     20
-  22600  43309  80021   3030      0   1275     80      2     13     17    102      6
-  19291  36744 656069   5177      0   2473     54    170     17     14    782     12
-   3270   3738  14731   7999      0   3403    169      0      3      0      6     10
-    392    145    907     26      0    181      6      0     18      0      2     11
-   8868   3097  11258   2448      0  28718   1856      2     30      3     14     26
-   3734    452    535      8      0   3227   2552      0      5      0      0      0
-     60      0      7      0      0      3      1   8126     15      0      1      0
-    111     17     14      4      0     42    139     51    696      0      0     11
-   3036   1236  10822     55      0     10      4      0      0     82      0      0
-    833    164   1329     10      0     16      4      4      0      0   1460      0
-     36     12     16      0      0     23      0      0     16      0      0      0
+ 122360  11373  31384    650      0   2504    476      5     94      1     73     17
+  23098  42127  81857   2345      0    848     85      0      0      0     95      0
+  16144  29503 667766   4304      0   2300     23    155      5      0    599      4
+   2920   2979  15711   8171      0   3384    164      0      0      0      0      0
+    421     76   1010     18      0    112     10      0     40      0      1      0
+   7783   1981  12312   2167      0  30572   1471      0     19      5     10      0
+   3409    112    547      6      0   2969   3470      0      0      0      0      0
+     51      0     13      0      0      0      4   8127     16      0      2      0
+    150     11     15      5      0     46    245     58    553      0      0      2
+   2930   1083  11160      7      0      7      0      0      0     58      0      0
+    867     66   1252      8      0      0      0      0      0      0   1627      0
+     34     24     15      0      0      0      0      0     30      0      0      0
 ```
 
-#### lowo · withPe (98 folds, 867 s)
+#### lowo · withPe (98 folds, 1766 s)
 
 | Métrica | Todas las muestras (agrupado) | Media de folds ± desvío | Solo confianza 1 |
 |---|---|---|---|
-| Exactitud | 0.681 | 0.685 ± 0.143 | 0.712 |
-| F1 macro | 0.359 | 0.354 ± 0.100 | 0.405 |
-| Penalización FORCE (menor es mejor; puntuación = −penalización) | 0.862 | 0.844 ± 0.396 | 0.777 |
+| Exactitud | 0.694 | 0.697 ± 0.142 | 0.724 |
+| F1 macro | 0.364 | 0.368 ± 0.106 | 0.412 |
+| Penalización FORCE (menor es mejor; puntuación = −penalización) | 0.820 | 0.805 ± 0.396 | 0.736 |
 
 | Clase | Soporte | Precisión | Recall | F1 |
 |---|---|---|---|---|
-| Arenisca | 168937 | 0.573 | 0.675 | 0.620 |
-| Arenisca/Lutita | 150455 | 0.228 | 0.150 | 0.181 |
-| Lutita | 720803 | 0.784 | 0.861 | 0.821 |
-| Marga | 33329 | 0.232 | 0.148 | 0.181 |
+| Arenisca | 168937 | 0.593 | 0.703 | 0.643 |
+| Arenisca/Lutita | 150455 | 0.235 | 0.131 | 0.168 |
+| Lutita | 720803 | 0.781 | 0.875 | 0.825 |
+| Marga | 33329 | 0.248 | 0.156 | 0.191 |
 | Dolomía | 1688 | 0.000 | 0.000 | 0.000 |
-| Caliza | 56320 | 0.579 | 0.482 | 0.526 |
-| Creta | 10513 | 0.304 | 0.145 | 0.196 |
-| Halita | 8213 | 0.959 | 0.451 | 0.613 |
-| Anhidrita | 1085 | 0.720 | 0.710 | 0.715 |
-| Toba | 15245 | 0.921 | 0.010 | 0.020 |
-| Carbón | 3820 | 0.508 | 0.378 | 0.433 |
+| Caliza | 56320 | 0.630 | 0.533 | 0.577 |
+| Creta | 10513 | 0.477 | 0.184 | 0.266 |
+| Halita | 8213 | 0.979 | 0.464 | 0.630 |
+| Anhidrita | 1085 | 0.703 | 0.456 | 0.553 |
+| Toba | 15245 | 0.897 | 0.002 | 0.005 |
+| Carbón | 3820 | 0.647 | 0.422 | 0.511 |
 | Basamento | 103 | 0.000 | 0.000 | 0.000 |
 
 Matriz de confusión (filas = verdad, columnas = predicción; orden de clases como arriba):
 
 ```
- 114101  12419  35162   1205      0   4302   1033     59    215      3    385     53
-  25765  22571  95743   4917      0   1250     77      0     11      2    110      9
-  34520  53846 620465   7673      0   3208    164     11     22      1    882     11
-   4034   4726  16054   4930      0   3376    196      0      1      0      2     10
-    447    128    864     36      0    187     10      1      7      0      1      7
-  10590   3388  10691   2393      0  27168   1986     37     39      7     17      4
-   4829    233    591     10      0   3322   1524      3      0      0      1      0
-    516      0      4      0      0   3978      4   3704      4      0      3      0
-    150     14     14      5      0     80      7     41    770      0      0      4
-   3263   1503  10267     36      0     17      8      0      0    151      0      0
-    865    166   1304      7      0     19      9      6      0      0   1444      0
-     63     12     16      0      0     12      0      0      0      0      0      0
+ 118691  10711  35191    752      0   2678    585     27    148      0    153      1
+  26846  19656  98899   4313      0    625     21      0      0      0     94      1
+  32386  46305 630455   8465      0   2464     89      5     12      0    622      0
+   3438   3332  17565   5196      0   3648    150      0      0      0      0      0
+    534     84    910     31      0     97      4      0     27      0      1      0
+   9048   2002  11801   2204      0  30001   1231      1     18      4      9      1
+   3947    244    581     14      0   3793   1934      0      0      0      0      0
+    436      0      0      0      0   3936     24   3813      4      0      0      0
+    162     14     16      5      0    331     13     49    495      0      0      0
+   3547   1330  10322      2      0      9      0      0      0     35      0      0
+    915     61   1224      5      0      3      0      0      0      0   1612      0
+     57     30     16      0      0      0      0      0      0      0      0      0
 ```

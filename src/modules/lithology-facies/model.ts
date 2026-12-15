@@ -25,8 +25,8 @@ export const classLabel = (index: number): string => LITHOLOGY_CLASSES[index]?.l
 
 /**
  * Clases que el modelo apenas distingue: F1 < 0,25 en la validación leave-one-well-out del modelo sin PE
- * (docs/decisiones/0030-modelos-de-facies-metricas.md): Arenisca/Lutita 0,18, Marga 0,20, Dolomía 0, Creta 0,10,
- * Toba 0,05, Basamento 0. La pista las atenúa y el tooltip lo dice; no se ocultan (la probabilidad sigue a la vista).
+ * (docs/decisiones/0030-modelos-de-facies-metricas.md): Arenisca/Lutita 0,18, Marga 0,22, Dolomía 0, Creta 0,13,
+ * Toba 0,01, Basamento 0 (modelo con contexto en profundidad, decisión 0030). La pista las atenúa y el tooltip lo dice; no se ocultan (la probabilidad sigue a la vista).
  */
 export const LOW_SKILL_CLASSES: ReadonlySet<number> = new Set([1, 3, 4, 6, 9, 11]);
 
