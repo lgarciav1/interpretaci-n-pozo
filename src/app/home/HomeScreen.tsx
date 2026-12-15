@@ -29,6 +29,7 @@ import { autosave, formatAgo, sessionTitle, useAutosave } from '../autosave';
 import type { SessionMeta } from '../autosave/storage';
 import { closeHome, exploreToolString } from './actions';
 import { openManual } from '../manual/open';
+import { openPresentation } from '../presentation/store';
 import { demoToolString } from './demoString';
 import { ShowcaseRenderer } from './showcase3d';
 import { Silhouette, SILHOUETTE_RADIAL_EXAGGERATION } from './Silhouette';
@@ -539,6 +540,9 @@ function HomeScreen() {
               <TrainerStart disabled={busy} />
               <Button variant="ghost" size="sm" icon="book" onClick={() => openManual()} disabled={busy} data-testid="home-manual">
                 Manual de uso
+              </Button>
+              <Button variant="ghost" size="sm" icon="present" onClick={() => openPresentation()} disabled={busy} data-testid="home-presentation" title="Las diapositivas de la defensa, a pantalla completa">
+                Presentación
               </Button>
             </div>
             {!entry && others.length > 0 && (

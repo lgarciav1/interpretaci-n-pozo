@@ -1,0 +1,143 @@
+/*
+ * Modo Presentación (src/app/presentation/Presentation.tsx). El reproductor va siempre en tema oscuro (data-theme):
+ * franjas y controles neutros alrededor de diapositivas claras, como en una sala a oscuras. Las diapositivas tienen
+ * su propio CSS, aislado en un shadow root.
+ */
+.deck-player {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: flex;
+  flex-direction: column;
+  background: var(--color-bg);
+  color: var(--color-text);
+  outline: none;
+  animation: deck-player-in var(--dur-slow) var(--ease-enter) both;
+}
+@keyframes deck-player-in { from { opacity: 0; } }
+.deck-player.is-idle,
+.deck-player.is-idle .deck-player__viewport { cursor: none; }
+
+.deck-player__viewport {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  cursor: default;
+}
+.deck-player__stage {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  background: #ffffff; /* el blanco de las diapositivas, mientras carga la primera */
+}
+.deck-player__host {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1920px;
+  height: 1080px;
+  transform-origin: 0 0;
+}
+
+/* «Ir a la app» (demo y cierre): grande y legible desde el fondo del aula,
+   en la esquina inferior izquierda del lienzo. */
+.deck-player__exit {
+  position: absolute;
+  left: var(--space-6);
+  bottom: var(--space-6);
+  transform: scale(1.35);
+  transform-origin: 0 100%;
+}
+.deck-player__exit .ui-btn {
+  box-shadow: var(--shadow-lg);
+  font-weight: 600;
+}
+
+/* Controles: píldora abajo al centro; se ocultan con el puntero quieto. */
+.deck-player__hud {
+  position: absolute;
+  left: 50%;
+  bottom: var(--space-4);
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-lg);
+  transform: translateX(-50%);
+  transition: opacity var(--dur-slow) var(--ease-standard), transform var(--dur-slow) var(--ease-standard);
+}
+.deck-player__hud .ui-btn { border-radius: var(--radius-full); }
+.deck-player.is-idle .deck-player__hud:not(:hover):not(:focus-within) {
+  opacity: 0;
+  transform: translate(-50%, var(--space-2));
+  pointer-events: none;
+}
+.deck-player__count {
+  min-width: 64px;
+  padding: 0 var(--space-1);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-medium);
+  color: var(--color-text-muted);
+  text-align: center;
+}
+.deck-player__sep {
+  width: 1px;
+  height: 18px;
+  margin: 0 var(--space-1);
+  background: var(--color-border);
+}
+
+/*
+ * Notas del orador: debajo del lienzo, que se achica para dejarles lugar (la diapositiva nunca queda tapada). El
+ * margen inferior deja libre la píldora de controles.
+ */
+.deck-player__notes {
+  flex: none;
+  box-sizing: border-box;
+  width: min(1040px, calc(100% - 2 * var(--space-6)));
+  max-height: 32vh;
+  margin: var(--space-3) auto calc(var(--space-4) + var(--size-control-md) + var(--space-5));
+  overflow: auto;
+  padding: var(--space-4) var(--space-6) var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-lg);
+  animation: deck-notes-in var(--dur-base) var(--ease-enter) both;
+}
+@keyframes deck-notes-in { from { opacity: 0; transform: translateY(var(--space-2)); } }
+.deck-player__notes-head {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-muted);
+}
+.deck-player__notes-body {
+  margin: 0;
+  font-size: var(--text-2xl);
+  line-height: var(--leading-normal);
+  color: var(--color-text);
+  text-wrap: pretty;
+}
+.deck-player__notes-empty { color: var(--color-text-subtle); }
+
+/* Solo para lectores de pantalla. */
+.deck-player__live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deck-player,
+  .deck-player__notes { animation: none; }
+}

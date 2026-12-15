@@ -22,6 +22,7 @@ import { FlowBar } from './shell/FlowBar';
 import { EquationsDialog } from './ecuaciones/EquationsDialog';
 import { DecisionJournalDialog } from './decisionJournal/DecisionJournalDialog';
 import { ManualDialog } from './manual/ManualDialog';
+import { PresentationRoot } from './presentation/Presentation';
 import { ExportDialog } from './export/ExportDialog';
 import { Inspector } from './shell/Inspector';
 import { TopBar } from './shell/TopBar';
@@ -257,6 +258,7 @@ export function App() {
     <SmallScreenNotice shellRef={ref} />
     <HomeRoot />
     <ManualDialog />
+    <PresentationRoot />
     </>
   );
 }

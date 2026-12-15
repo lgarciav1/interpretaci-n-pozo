@@ -1,0 +1,11 @@
+<section id="d1" lang="es" data-transition="fade">
+<p class="pg"></p>
+<p class="eyebrow in" style="--i:0;"><span style="color:#86868b;font-variant-numeric:tabular-nums;">04</span>&nbsp;&nbsp;Desafío 1 de 6</p>
+<h2 class="in" style="--i:1;margin-top:16px;width:1664px;">Todo en un único HTML, sin internet</h2>
+<div style="flex:1;"></div>
+<div style="display:flex;gap:64px;align-items:flex-end;">
+<div style="flex:1;"><div class="trow" style="grid-template-columns:440px 1fr;column-gap:48px;padding-top:0px;"><p class="th">Problema</p><p class="th">Cómo lo resolvimos</p></div><div class="trow in" style="--i:3;grid-template-columns:440px 1fr;column-gap:48px;padding:24px 0px;"><h3>Los Web Workers viven en archivos aparte</h3><p class="body">Cada worker se compila aparte y entra al HTML en base64.</p></div><div class="trow in" style="--i:4;grid-template-columns:440px 1fr;column-gap:48px;padding:24px 0px;"><h3>Los modelos de ML ocupan alrededor de 1 MB</h3><p class="body">Comprimidos con zlib, se cargan solo dentro del worker que los usa.</p></div><div class="trow in" style="--i:5;grid-template-columns:440px 1fr;column-gap:48px;padding:24px 0px;"><h3>El manual tiene decenas de capturas</h3><p class="body">Un módulo virtual de Vite incrusta cada imagen una sola vez.</p></div><div class="trow in" style="--i:6;grid-template-columns:440px 1fr;column-gap:48px;padding:24px 0px;"><h3>No hay servidor donde guardar</h3><p class="body">Usamos IndexedDB, que no tiene el límite de 5 MB de localStorage.</p></div></div>
+<div class="in" style="--i:9;width:380px;"><p class="stat" style="white-space:nowrap;">20 MB</p><p class="stat-k">Tamaño del archivo</p><p class="stat-s">incluye la app, los modelos y el manual</p></div>
+</div>
+<aside>vite-plugin-singlefile mete todo el JavaScript y el CSS en index.html. Los workers usan el sufijo ?worker&inline de Vite. Funciona abriendo el archivo por file://, sin red.</aside>
+</section>
