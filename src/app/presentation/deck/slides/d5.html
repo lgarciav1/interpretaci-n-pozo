@@ -1,0 +1,11 @@
+<section id="d5" lang="es" data-transition="fade">
+<p class="pg"></p>
+<p class="eyebrow in" style="--i:0;"><span style="color:#86868b;font-variant-numeric:tabular-nums;">04</span>&nbsp;&nbsp;Desafío 5 de 6</p>
+<h2 class="in" style="--i:1;margin-top:16px;width:1664px;">Machine learning en el navegador</h2>
+<div style="flex:1;"></div>
+<div style="display:flex;gap:64px;align-items:flex-end;">
+<div style="flex:1;"><div class="trow" style="grid-template-columns:440px 1fr;column-gap:48px;padding-top:0px;"><p class="th">Problema</p><p class="th">Cómo lo resolvimos</p></div><div class="trow in" style="--i:3;grid-template-columns:440px 1fr;column-gap:48px;padding:24px 0px;"><h3>Clasificar litologías sin servidor</h3><p class="body">Random forest entrenado con FORCE 2020 e incluido en el HTML. Mira cada muestra y su entorno (de 0,5 a 8&nbsp;m); eso bajó la penalización un 7 % en pozos no vistos.</p></div><div class="trow in" style="--i:4;grid-template-columns:440px 1fr;column-gap:48px;padding:24px 0px;"><h3>Agrupar sin etiquetas</h3><p class="body">Electrofacies con k‑means++ y mezcla gaussiana, en el worker.</p></div><div class="trow in" style="--i:5;grid-template-columns:440px 1fr;column-gap:48px;padding:24px 0px;"><h3>Reparar la densidad en derrumbes</h3><p class="body">Bosque de regresión validado por bloques de 10 m, con umbrales fijados antes de evaluar.</p></div><div class="trow in" style="--i:6;grid-template-columns:440px 1fr;column-gap:48px;padding:24px 0px;"><h3>Resultados que cambian en cada corrida</h3><p class="body">Semilla fija en todos los algoritmos, sin Math.random.</p></div></div>
+<div class="in" style="--i:9;width:380px;"><p class="stat" style="white-space:nowrap;">98</p><p class="stat-k">Pozos de entrenamiento</p><p class="stat-s">FORCE 2020, Mar del Norte: 1.170.511 muestras</p></div>
+</div>
+<aside>Todo el ML está escrito en TypeScript, sin librerías: random forest, k-means, mezcla gaussiana y ExtraTrees. El contexto en profundidad se validó dejando pozos enteros afuera: penalidad de 0,871 a 0,813, y en el test oculto oficial de 0,674 a 0,638. La densidad reconstruida exige RMSE de 0,08 g/cm³ o menos y se valida con bloques de 10 m separados 1,5 m para no copiar muestras vecinas.</aside>
+</section>
