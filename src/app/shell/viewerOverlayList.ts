@@ -44,3 +44,9 @@ const BUILTIN_OVERLAYS = [
 ];
 /** Incorporadas + las de los módulos (con ids que no choquen con las incorporadas). */
 export const OVERLAYS = [...BUILTIN_OVERLAYS, ...moduleOverlays(BUILTIN_OVERLAYS.map((o) => o.id))];
+
+/** Superposiciones de Quick-look: zonas (solo selección, sin arrastrar/crear topes) y calidad de pozo. */
+export const QUICK_LOOK_OVERLAYS = [
+  ...createZonesOverlay({ onSelect: (id) => useUi.getState().set({ editingZoneId: id }) }),
+  createQcOverlay(),
+];

@@ -1,0 +1,488 @@
+/* Modo Quick-look: solo tokens del sistema de diseño (src/ui/tokens.ts). */
+
+.shell.is-quick-look {
+  grid-template-rows: var(--size-topbar) minmax(0, 1fr);
+}
+
+/* ── Barra superior Quick-look ───────────────────────────────────────────────────────────────────────────── */
+.ql-topbar {
+  gap: var(--space-2-5);
+}
+
+.ql-topbar__badge {
+  flex: none;
+}
+
+.ql-topbar__context {
+  padding-inline: var(--space-2-5);
+}
+
+.ql-topbar__context .shell-context__well {
+  min-width: 8ch;
+  max-width: calc(200px * var(--ui-scale));
+}
+
+.ql-topbar__tabs {
+  flex: none;
+}
+
+.ql-topbar__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: none;
+}
+
+.ql-engine {
+  cursor: default;
+}
+
+.ql-engine:hover {
+  background: none;
+  border-color: transparent;
+  color: var(--color-text-muted);
+}
+
+@container topbar (max-width: 112em) {
+  .ql-topbar__context {
+    min-width: 0;
+    padding-inline: var(--space-2);
+  }
+  .ql-topbar__context .shell-context__well {
+    min-width: 0;
+    max-width: calc(140px * var(--ui-scale));
+  }
+  .ql-topbar__actions .ui-btn--ghost .ui-btn__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .ql-topbar__actions .ui-btn--ghost {
+    position: relative;
+    --btn-px: var(--space-2);
+  }
+}
+
+@container topbar (max-width: 84em) {
+  .ql-topbar__badge {
+    display: none;
+  }
+  .ql-topbar__tabs .ui-seg__item > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .ql-topbar__tabs .ui-seg__item {
+    position: relative;
+  }
+}
+
+/* ── Panel derecho Quick-look ────────────────────────────────────────────────────────────────────────────── */
+.ql-panel {
+  width: var(--shell-quicklook, min(calc(600px * var(--ui-scale, 1)), 46vw));
+  border-left: 1px solid var(--color-border-subtle);
+  background: var(--color-surface);
+  overflow: hidden;
+}
+
+.ql-panel__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: none;
+  height: calc(36px * var(--ui-scale));
+  padding: 0 var(--space-2) 0 var(--space-3);
+  border-bottom: 1px solid var(--color-border-subtle);
+  color: var(--color-text-muted);
+}
+
+.ql-panel__title {
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ql-panel__body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.ql-panel__scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.ql-panel__empty {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  padding: var(--space-5);
+}
+
+/* ── Pestaña Histogramas ─────────────────────────────────────────────────────────────────────────────────── */
+.ql-hist {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.ql-hist-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1-5);
+  flex: none;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--color-border-subtle);
+  background: var(--color-surface-subtle);
+}
+
+.ql-hist-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  height: var(--size-control-sm);
+  padding: 0 var(--space-2-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard),
+    color var(--dur-fast) var(--ease-standard);
+}
+
+.ql-hist-pill:hover:not(:disabled) {
+  background: var(--color-surface-hover);
+  border-color: var(--color-border-strong);
+}
+
+.ql-hist-pill[aria-pressed='true'] {
+  border-color: var(--color-accent-border);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-text);
+}
+
+.ql-hist-pill:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.ql-hist-pill:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.ql-hist-pill__value {
+  color: var(--color-text-muted);
+  font-weight: var(--weight-regular);
+}
+
+.ql-hist-pill[aria-pressed='true'] .ql-hist-pill__value {
+  color: var(--color-accent-text);
+}
+
+.ql-cutoffs-bar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+  flex: none;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--color-border-subtle);
+  background: var(--color-surface);
+}
+
+.ql-cutoffs-bar__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.ql-cutoffs-bar__scope {
+  color: var(--color-text-subtle);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.ql-cutoff-field {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+}
+
+.ql-cutoff-field__label {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+}
+
+.ql-cutoffs-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1-5) var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.ql-cutoffs-summary__item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  white-space: nowrap;
+}
+
+.ql-cutoffs-summary__dot {
+  width: calc(8px * var(--ui-scale));
+  height: calc(8px * var(--ui-scale));
+  border-radius: var(--radius-xs);
+  flex: none;
+}
+
+.ql-cutoffs-drawer {
+  flex: none;
+  max-height: 36vh;
+  overflow: auto;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface-subtle);
+}
+
+.ql-drawer-scope-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-1-5) var(--space-3);
+  border-bottom: 1px solid var(--color-border-subtle);
+  background: var(--color-warn-soft);
+  color: var(--color-warn-text);
+  font-size: var(--text-xs);
+}
+
+.ql-hist-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+/* ── Pestaña Saturación ──────────────────────────────────────────────────────────────────────────────────── */
+.ql-sat-actions {
+  padding: var(--space-2-5) var(--space-3) var(--space-1);
+}
+
+.ql-sat-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-1-5) var(--space-3) 0;
+}
+
+.ql-sat-group:last-of-type {
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.ql-sat-group__title {
+  margin: var(--space-1) var(--space-2) var(--space-0-5);
+}
+
+/* ── Pestaña Flags automáticos ───────────────────────────────────────────────────────────────────────────── */
+.ql-flags-scope {
+  padding: var(--space-2-5) var(--space-3) var(--space-1-5);
+  border-bottom: 1px solid var(--color-border-subtle);
+  background: var(--color-surface-subtle);
+}
+
+.ql-flags-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+  padding: var(--space-2-5) var(--space-3);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.ql-flags-section__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.ql-flags-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.ql-flag-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-0-5) var(--space-1-5) var(--space-0-5) var(--space-0-5);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  transition:
+    background-color var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard);
+}
+
+.ql-flag-row:hover {
+  background: var(--color-surface-hover);
+}
+
+.ql-flag-row.is-selected {
+  border-color: var(--color-accent-border);
+  background: var(--color-accent-soft);
+}
+
+.ql-flag-row__main {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-1) var(--space-1-5);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ql-flag-row__main:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -1px;
+}
+
+.ql-flag-row__swatch {
+  width: calc(10px * var(--ui-scale));
+  height: calc(10px * var(--ui-scale));
+  border-radius: var(--radius-xs);
+  flex: none;
+  border: 1px solid var(--color-border);
+}
+
+.ql-flag-row__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: var(--weight-medium);
+  font-size: var(--text-sm);
+}
+
+.ql-flag-row.is-selected .ql-flag-row__name {
+  color: var(--color-accent-text);
+}
+
+.ql-flag-row.is-off .ql-flag-row__name {
+  color: var(--color-text-muted);
+}
+
+.ql-flag-row__metric {
+  flex: none;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+.ql-flag-note {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-0-5);
+  padding: var(--space-1) var(--space-2);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.ql-flag-cutoffs-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+  width: 100%;
+  padding: var(--space-2) var(--space-2-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-subtle);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard);
+}
+
+.ql-flag-cutoffs-card:hover {
+  background: var(--color-surface-hover);
+}
+
+.ql-flag-cutoffs-card[aria-checked='true'] {
+  border-color: var(--color-accent-border);
+  background: var(--color-accent-soft);
+}
+
+.ql-flag-cutoffs-card:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.ql-flag-cutoffs-card__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.ql-flag-cutoffs-card__cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ql-flag-cutoffs-card__label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.ql-flag-cutoffs-card__val {
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}

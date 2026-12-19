@@ -28,6 +28,7 @@ function mhiTone(v: unknown): Tone {
 
 function MovableHcPanel({ module, result }: ModulePanelProps) {
   const entry = useProject(selectActiveEntry);
+  const quickLook = useUi((s) => s.quickLook);
   const rows = (result?.outputs.find((o) => o.moduleId === module.id && o.port === MOVABLE_SUMMARY)?.value as TableValue | undefined)?.rows ?? [];
   const wellRow = rows[0];
   const zoneRows = rows.slice(1);
@@ -48,11 +49,13 @@ function MovableHcPanel({ module, result }: ModulePanelProps) {
 
   return (
     <div className="movable-panel" data-testid="movable-hc-panel">
-      <div className="movable-panel__actions">
-        <Button size="sm" variant="secondary" icon="scatter" block disabled={!entry} onClick={openRatioPlot} data-testid="movable-open-rt-rxo">
-          Abrir crossplot Movilidad Rt–Rxo
-        </Button>
-      </div>
+      {!quickLook && (
+        <div className="movable-panel__actions">
+          <Button size="sm" variant="secondary" icon="scatter" block disabled={!entry} onClick={openRatioPlot} data-testid="movable-open-rt-rxo">
+            Abrir crossplot Movilidad Rt–Rxo
+          </Button>
+        </div>
+      )}
 
       {!wellRow || resolvedCount === 0 ? (
         <EmptyState
@@ -132,7 +135,9 @@ function MovableHcPanel({ module, result }: ModulePanelProps) {
       )}
 
       <p className="movable-panel__note">
-        En la columna volumétrica del visor, donde hay invasión resuelta el hidrocarburo se parte en móvil y residual; donde Rxo no tiene dato se dibuja el hidrocarburo entero sin huecos. Arrastrá la recta de agua en Rt–Rxo para calibrar Rmf / Rw sobre las arenas acuíferas.
+        {quickLook
+          ? 'Cuando el filtrado acuoso desplaza hidrocarburo se cumple Sxo ∈ [Sw, 1], de modo que MOS + Shr = 1 − Sw. Si Rxo no tiene dato, las salidas de movilidad quedan sin dato.'
+          : 'En la columna volumétrica del visor, donde hay invasión resuelta el hidrocarburo se parte en móvil y residual; donde Rxo no tiene dato se dibuja el hidrocarburo entero sin huecos. Arrastrá la recta de agua en Rt–Rxo para calibrar Rmf / Rw sobre las arenas acuíferas.'}
       </p>
     </div>
   );

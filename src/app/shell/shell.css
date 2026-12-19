@@ -126,10 +126,12 @@
   text-align: center;
 }
 .shell-topbar__divider { flex: none; width: 1px; height: calc(20px * var(--ui-scale)); background: var(--color-border); }
-.shell-workspace, .shell-taskspace, .shell-engine, .shell-history, .shell-actions { flex: none; }
+.shell-workspace, .shell-taskspace, .shell-quicklook, .shell-engine, .shell-history, .shell-actions { flex: none; }
 /* Dominio (Petrofísica/Geología) y tarea (Cargar…Defender) son dos ejes distintos: una línea los separa. */
 .shell-taskspace { display: flex; align-items: center; gap: var(--space-2); }
 .shell-taskspace::before { content: ''; width: 1px; height: calc(20px * var(--ui-scale)); background: var(--color-border); }
+.shell-quicklook { display: flex; align-items: center; gap: var(--space-2); }
+.shell-quicklook::before { content: ''; width: 1px; height: calc(20px * var(--ui-scale)); background: var(--color-border); }
 .shell-prefs { display: flex; align-items: center; flex: none; gap: var(--space-1); }
 .shell-prefs-pop { display: flex; flex-direction: column; gap: var(--space-2-5); padding: var(--space-3); }
 .shell-prefs-pop__row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
@@ -138,10 +140,10 @@
 
 /*
  * Barra angosta (1920 px con todos los selectores + acciones, ventana chica o tamaño Normal/Grande): se compacta por
- * etapas según el ancho real en em de la barra. Con .shell-taskspace (~394 px), en 146 em (~1900 px en Compacto o ~2130 px
- * en Normal) pasan primero a ícono las acciones secundarias y textos de estado, evitando empujar preferencias fuera de 1920 px;
+ * etapas según el ancho real en em de la barra. Con .shell-taskspace (~394 px) y el botón Quick-look, en 146 em
+ * pasan primero a ícono las acciones secundarias y textos de estado, evitando empujar preferencias fuera de 1920 px;
  * luego el nombre del proyecto y el selector Petrofísica/Geología (112 em) y, recién al final, las etiquetas del selector de
- * disposición por tarea (88 em), que es la navegación principal y en 1366 px sigue con rótulos.
+ * disposición por tarea y Quick-look (88 em), que en 1366 px siguen con rótulos.
  */
 @container topbar (max-width: 152em) { .shell-brand__name { display: none; } .shell-brand__home { display: inline; } }
 @container topbar (max-width: 146em) {
@@ -164,17 +166,22 @@
   .shell-workspace .ui-seg__item,
   .shell-actions .ui-btn--primary { position: relative; --btn-px: var(--space-2); }
 }
-/* Notebook (1366): botones de ícono un escalón más chicos y menos aire, para que entren el pozo y los rótulos de los espacios. */
+/* Notebook (1366): botones de ícono un escalón más chicos y menos aire, y rótulos de disposición por tarea compactados
+   para que entren el pozo, «Quick-look» y todas las utilidades sin desborde en 1366×768 Normal (93 em). */
 @container topbar (max-width: 96em) {
+  .shell-topbar { gap: var(--space-2); }
   .shell-topbar .ui-btn--icon { --btn-h: var(--size-control-sm); }
   .shell-actions { gap: var(--space-1); }
   .shell-topbar__divider { display: none; }
-  .shell-taskspace { gap: var(--space-1); }
-  .shell-context { padding-inline: var(--space-2); }
-}
-@container topbar (max-width: 88em) {
+  .shell-taskspace, .shell-quicklook { gap: var(--space-1); }
   .shell-taskspace .ui-seg__item > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .shell-taskspace .ui-seg__item { position: relative; --btn-px: var(--space-2); }
+  .shell-context { padding-inline: var(--space-2); }
+  .shell-context__well { min-width: 10ch; max-width: calc(160px * var(--ui-scale)); }
+}
+@container topbar (max-width: 88em) {
+  .shell-quicklook .ui-btn__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .shell-quicklook .ui-btn { position: relative; --btn-px: var(--space-2); }
 }
 
 /* Flujo guiado */

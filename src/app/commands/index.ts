@@ -5,6 +5,7 @@
  * vez desde `App.tsx`.
  */
 import { registerCommandSource, sourceOf, type Command, type CommandSource } from '../../ui';
+import { isQuickLookCommand } from '../quickLook/model';
 import { useUi } from '../store/ui';
 
 const found = import.meta.glob<{ commands?: unknown }>(['../*/commands.ts', '../../modules/*/commands.ts'], { eager: true });
@@ -35,4 +36,14 @@ export function whilePresenting(list: readonly Command[], presenting: boolean): 
   return presenting ? list.filter((c) => c.group === DEFENSE_GROUP) : list;
 }
 
-for (const { path, source } of collectCommandSources(found)) registerCommandSource(path, () => whilePresenting(source(), useUi.getState().presenting));
+/** Durante Quick-look solo se exponen las acciones propias, historial, carga/cambio de pozo, zonas, tema y escala. */
+export function whileQuickLook(list: readonly Command[], quickLook: boolean): readonly Command[] {
+  return quickLook ? list.filter(isQuickLookCommand) : list;
+}
+
+for (const { path, source } of collectCommandSources(found)) {
+  registerCommandSource(path, () => {
+    const ui = useUi.getState();
+    return whileQuickLook(whilePresenting(source(), ui.presenting), ui.quickLook);
+  });
+}

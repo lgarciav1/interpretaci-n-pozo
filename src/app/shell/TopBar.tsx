@@ -18,6 +18,7 @@ import { openManual } from '../manual/open';
 import { openHome } from '../home/actions';
 import { formatAgo, formatClock, useAutosave } from '../autosave';
 import { toggleDefense } from '../views/actions';
+import { enterQuickLook } from '../quickLook/actions';
 import { TASK_SPACES, type TaskSpaceId } from './taskSpaces';
 
 const WORKSPACE_ICON: Record<WorkspaceId, 'sliders' | 'mountain'> = { petrophysics: 'sliders', geology: 'mountain' };
@@ -221,6 +222,19 @@ export function TopBar() {
             title: `${sp.label} (Alt+${sp.digit}): ${sp.description}`,
           }))}
         />
+      </div>
+      <div className="shell-quicklook">
+        <Button
+          size="sm"
+          variant="secondary"
+          icon="bolt"
+          disabled={viewerDragging}
+          title="Abrir versión Quick-look: visor, histogramas con cutoff, saturación y flags automáticos"
+          onClick={() => enterQuickLook()}
+          data-testid="quick-look-open"
+        >
+          Quick-look
+        </Button>
       </div>
       <span className="shell-spacer" />
       <AutosaveStatus />

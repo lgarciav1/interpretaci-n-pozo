@@ -404,6 +404,8 @@ const ICONS = {
       <rect x="6" y="14" width="12" height="7" />
     </>
   ),
+  /** Modo Quick-look: lectura petrofísica rápida. */
+  bolt: <path d="M13 3L4.5 13.5h6.5L10.5 21 19.5 10.5H13z" />,
 } satisfies Record<string, ReactElement>;
 
 export type IconName = keyof typeof ICONS;
