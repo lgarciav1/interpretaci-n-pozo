@@ -236,6 +236,8 @@ export interface UiStore {
    * el modo no se escribe en localStorage.
    */
   presenting: boolean;
+  /** Modo Quick-look (efímero, no se persiste): visor + histogramas con cutoff + saturación + flags automáticos. */
+  quickLook: boolean;
   /** Disposición por tarea (I02, ADR 0102): ortogonal al espacio de dominio. */
   taskSpace: TaskSpaceId;
   /** Ancho del visor de referencia (px de Compacto) cuando `taskSpace === 'analyze'`. */
@@ -325,6 +327,7 @@ export const useUi = create<UiStore>()((set, get) => ({
   manual: null,
   readingMode: false,
   presenting: false,
+  quickLook: false,
   taskSpace: 'interpret',
   analyzeViewerWidth: initialAnalyzeWidth,
   assistantModeRequest: null,
@@ -428,7 +431,7 @@ export const useUi = create<UiStore>()((set, get) => ({
     set({ centeredReturnSpace: null });
     return true;
   },
-  toggleReadingMode: () => set((s) => s.trackBuilder || s.toolStringOpen || s.presenting ? s : { readingMode: !s.readingMode, panelExpanded: false }),
+  toggleReadingMode: () => set((s) => s.trackBuilder || s.toolStringOpen || s.presenting || s.quickLook ? s : { readingMode: !s.readingMode, panelExpanded: false }),
   openPanel: (id) => set((s) => {
     const side = s.layout.panels === 'side';
     return { dockTab: id, readingMode: false, ...(side ? { sideView: 'panels' as const } : {}), layout: { ...s.layout, ...(side ? { rightCollapsed: false } : { dockCollapsed: false }) } };
@@ -462,12 +465,13 @@ useUi.subscribe((s, prev) => {
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
 // Durante el modo defensa la disposición es prestada: no se guarda (al salir se restaura la foto y esa sí se guarda).
 useUi.subscribe((s, prev) => {
-  if (s.layout === prev.layout || s.presenting) return;
+  if (s.layout === prev.layout || s.presenting || s.quickLook) return;
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
-    if (useUi.getState().presenting) return;
+    const cur = useUi.getState();
+    if (cur.presenting || cur.quickLook) return;
     try {
-      localStorage.setItem(LAYOUT_KEY, JSON.stringify(useUi.getState().layout));
+      localStorage.setItem(LAYOUT_KEY, JSON.stringify(cur.layout));
     } catch {
       // sin almacenamiento: las medidas duran la sesión
     }
@@ -477,7 +481,7 @@ useUi.subscribe((s, prev) => {
 if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
   window.addEventListener('pagehide', () => {
     const s = useUi.getState();
-    if (s.presenting) return;
+    if (s.presenting || s.quickLook) return;
     const prevMap = loadTaskSpaceMap();
     saveTaskSpaceMap({
       ...prevMap,

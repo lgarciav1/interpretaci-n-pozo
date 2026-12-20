@@ -30,5 +30,5 @@ export function closeHome(): void {
 /** «Explorar sarta»: el configurador existente, con la herramienta elegida en Inicio ya seleccionada. */
 export function exploreToolString(): void {
   closeHome();
-  useUi.getState().set({ toolStringOpen: true });
+  useUi.getState().set({ toolStringOpen: true, quickLook: false });
 }

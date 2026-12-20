@@ -39,11 +39,15 @@ import { ViewsDialogs } from './views/ViewsPanel';
 import { SelectionActionDialogs } from './selectionActions/SelectionActionDialogs';
 import { LAYOUT_LIMITS, shellSize, shellSizeCss, useUi, type ShellLayout, type ShellPart } from './store/ui';
 import { ANALYZE_VIEWER_LIMITS } from './shell/taskSpaces';
+import { QuickLookPanel } from './quickLook/QuickLookPanel';
+import { QuickLookTopBar } from './quickLook/QuickLookTopBar';
+import { QUICK_LOOK_PANEL_LIMITS, quickLookPanelCss } from './quickLook/model';
+import { useQuickLook, type QuickLookStore } from './quickLook/store';
 import './shell/shell.css';
 
 function useShellVars(ref: RefObject<HTMLDivElement | null>): void {
   useLayoutEffect(() => {
-    const apply = (l: ShellLayout, analyzeWidth: number) => {
+    const apply = (l: ShellLayout, analyzeWidth: number, ql: Pick<QuickLookStore, 'panelWidth' | 'panelAuto' | 'panelWide'>) => {
       const el = ref.current;
       if (!el) return;
       // Las medidas se guardan en px de Compacto: el CSS las lleva al tamaño de interfaz actual (y a la ventana).
@@ -51,14 +55,25 @@ function useShellVars(ref: RefObject<HTMLDivElement | null>): void {
       el.style.setProperty('--shell-right', shellSizeCss('right', l));
       el.style.setProperty('--shell-dock', shellSizeCss('dock', l));
       el.style.setProperty('--shell-analyze-viewer', `calc(${analyzeWidth}px * var(--ui-scale, 1))`);
+      el.style.setProperty('--shell-quicklook', quickLookPanelCss(ql.panelWidth, ql.panelAuto, ql.panelWide));
     };
     const init = useUi.getState();
-    apply(init.layout, init.analyzeViewerWidth);
-    return useUi.subscribe((s, prev) => {
+    apply(init.layout, init.analyzeViewerWidth, useQuickLook.getState());
+    const unsubUi = useUi.subscribe((s, prev) => {
       if (s.layout !== prev.layout || s.analyzeViewerWidth !== prev.analyzeViewerWidth) {
-        apply(s.layout, s.analyzeViewerWidth);
+        apply(s.layout, s.analyzeViewerWidth, useQuickLook.getState());
       }
     });
+    const unsubQl = useQuickLook.subscribe((s, prev) => {
+      if (s.panelWidth !== prev.panelWidth || s.panelAuto !== prev.panelAuto || s.panelWide !== prev.panelWide) {
+        const ui = useUi.getState();
+        apply(ui.layout, ui.analyzeViewerWidth, s);
+      }
+    });
+    return () => {
+      unsubUi();
+      unsubQl();
+    };
   }, [ref]);
 }
 
@@ -143,6 +158,32 @@ function AnalyzeHandle() {
   );
 }
 
+function QuickLookHandle() {
+  const width = useQuickLook((s) => s.panelWidth);
+  const auto = useQuickLook((s) => s.panelAuto);
+  const wide = useQuickLook((s) => s.panelWide);
+  const setQl = useQuickLook((s) => s.set);
+  const f = useUiScaleFactor();
+  const [vw] = useSyncExternalStore(subscribeResize, windowKey, windowKey).split('x').map(Number) as [number, number];
+  const shown = wide
+    ? Math.min(QUICK_LOOK_PANEL_LIMITS.wide * f, vw * 0.62)
+    : auto
+      ? Math.min(width * f, vw * 0.46)
+      : Math.min(width * f, vw * 0.7);
+  return (
+    <ResizeHandle
+      orientation="vertical"
+      label="Ancho del panel Quick-look"
+      value={Math.round(shown)}
+      min={Math.round(QUICK_LOOK_PANEL_LIMITS.min * f)}
+      max={Math.round(QUICK_LOOK_PANEL_LIMITS.max * f)}
+      invert
+      onChange={(v) => setQl({ panelWidth: v / f, panelAuto: false, panelWide: false })}
+      onToggle={() => setQl({ panelWide: !wide })}
+    />
+  );
+}
+
 function Rail({ side, onExpand }: { side: 'left' | 'right'; onExpand: () => void }) {
   return (
     <div className={`shell-rail shell-rail--${side}`}>
@@ -156,6 +197,7 @@ export function App() {
   useShellVars(ref);
   const readingMode = useUi((s) => s.readingMode);
   const presenting = useUi((s) => s.presenting);
+  const quickLook = useUi((s) => s.quickLook);
   const taskSpace = useUi((s) => s.taskSpace);
   const leftCollapsed = useUi((s) => s.readingMode || s.layout.leftCollapsed);
   const rightCollapsed = useUi((s) => s.readingMode || s.layout.rightCollapsed);
@@ -174,11 +216,11 @@ export function App() {
 
   return (
     <>
-    <div className={`shell${readingMode ? ' is-reading' : ''}${presenting ? ' is-presenting' : ''}`} ref={ref}>
-      {!presenting && <TopBar />}
-      {!readingMode && !presenting && <FlowBar />}
-      <div className="shell-main" data-task-space={presenting ? undefined : taskSpace}>
-        {presenting ? null : toolStringOpen ? (
+    <div className={`shell${readingMode ? ' is-reading' : ''}${presenting ? ' is-presenting' : ''}${quickLook ? ' is-quick-look' : ''}`} ref={ref}>
+      {!presenting && (quickLook ? <QuickLookTopBar /> : <TopBar />)}
+      {!readingMode && !presenting && !quickLook && <FlowBar />}
+      <div className="shell-main" data-task-space={presenting || quickLook ? undefined : taskSpace}>
+        {presenting || quickLook ? null : toolStringOpen ? (
           <>
             <aside className="shell-side shell-side--left shell-side--builder" aria-label="Sarta de perfilaje">
               <ToolStringPanel />
@@ -210,19 +252,24 @@ export function App() {
         )}
 
         <main className="shell-center">
-          <div className={`shell-center__content${toolStringOpen ? ' is-covered' : ''}`} inert={toolStringOpen}>
+          <div className={`shell-center__content${toolStringOpen && !quickLook ? ' is-covered' : ''}`} inert={toolStringOpen && !quickLook}>
             <ViewerSlot />
-            {!side && !dockCollapsed && <ShellHandle kind="dock" />}
-            {!side && !(presenting && dockCollapsed) && <Dock />}
+            {!quickLook && !side && !dockCollapsed && <ShellHandle kind="dock" />}
+            {!quickLook && !side && !(presenting && dockCollapsed) && <Dock />}
           </div>
-          {toolStringOpen && (
+          {toolStringOpen && !quickLook && (
             <div className="shell-stage__cover">
               <ToolStringView />
             </div>
           )}
         </main>
 
-        {side ? (
+        {quickLook ? (
+          <>
+            <QuickLookHandle />
+            <QuickLookPanel />
+          </>
+        ) : side ? (
           presenting && rightCollapsed ? null : (
             <>
               {!rightCollapsed && (taskSpace === 'analyze' && !presenting ? <AnalyzeHandle /> : <ShellHandle kind="right" />)}

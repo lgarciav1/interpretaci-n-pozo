@@ -273,6 +273,7 @@ export function enterDefense(startIndex = 0): void {
   if (!entry) return;
   const views = activeWellViews(project);
   if (!views.length) {
+    if (useUi.getState().quickLook) useUi.setState({ quickLook: false });
     toast({ tone: 'info', title: 'Todavía no hay vistas para presentar', description: 'Guardá los encuadres del pozo con «Guardar vista actual» y después recorrelos acá.' });
     useUi.getState().openPanel(VIEWS_PANEL_ID);
     return;
@@ -280,7 +281,7 @@ export function enterDefense(startIndex = 0): void {
   const ui = useUi.getState();
   // Los modos de edición del visor no siguen en la presentación.
   stopTrendTool();
-  if (ui.trackBuilder || ui.toolStringOpen || ui.zoneMarking || ui.curtain) useUi.setState({ trackBuilder: false, toolStringOpen: false, zoneMarking: false, curtain: null });
+  if (ui.trackBuilder || ui.toolStringOpen || ui.zoneMarking || ui.curtain || ui.quickLook) useUi.setState({ trackBuilder: false, toolStringOpen: false, zoneMarking: false, curtain: null, quickLook: false });
   const photo = takePhoto(useUi.getState(), useViewer.getState().visible, entry.well.id);
   useViewsUi.getState().set({ defense: { viewIds: views.map((v) => v.id), index: 0, name: '', issues: [], tracks: null, photo }, kpisHidden: false });
   useUi.setState({ presenting: true });

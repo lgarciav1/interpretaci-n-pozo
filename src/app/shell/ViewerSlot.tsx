@@ -54,7 +54,7 @@ import { withUserFlagCatalog, withUserFlagCurves } from '../../plots/userFlags';
 import { startTrendTool, stopTrendTool } from '../trends/actions';
 import { useTrendsUi } from '../trends/store';
 import { CurveEditor } from './CurveEditor';
-import { OVERLAYS } from './viewerOverlayList';
+import { OVERLAYS, QUICK_LOOK_OVERLAYS } from './viewerOverlayList';
 import { acceptsPayload, createLayoutEditor } from '../tracks/actions';
 import { beginDrag, dragInfo, setDropHandler, useLayoutDrag } from '../tracks/dnd';
 import { useTrackUi } from '../tracks/store';
@@ -71,6 +71,9 @@ import { BAND_ROLES, type BandRole } from '../../petro/curveBands';
 import { BAND_LABELS, bandCurve, useCurveBands, withCurveBands } from '../curveBands/useCurveBands';
 import { DefenseQuestionCard, DefenseZoneStrip } from '../views/DefenseCockpit';
 import { DefenseHud } from '../views/DefenseHud';
+import { toggleQuickLookSwModels } from '../quickLook/actions';
+import { quickLookTracks } from '../quickLook/model';
+import { useQuickLook } from '../quickLook/store';
 
 /** Ancho mínimo de pista (px CSS a escala 1) en la cabina de defensa con la columna de zonas. */
 const DEFENSE_MIN_TRACK_WIDTH = 80;
@@ -112,6 +115,8 @@ export function ViewerSlot() {
   const workspace = useUi((s) => s.workspace);
   const editingZoneId = useUi((s) => s.editingZoneId);
   const marking = useUi((s) => s.zoneMarking);
+  const quickLook = useUi((s) => s.quickLook);
+  const qlSwModels = useQuickLook((s) => s.showSwModels);
   const showHeader = useUi((s) => !s.readingMode && s.layout.wellHeader);
   const compactHeads = useUi((s) => s.layout.compactHeads);
   const setUi = useUi((s) => s.set);
@@ -127,6 +132,7 @@ export function ViewerSlot() {
   // Selección compartida con los gráficos (0021): ficha en la barra con «Limpiar».
   const plotSelection = usePlotSelection(well?.depth.values);
   const interpretation = entry?.interpretation;
+  const activeOverlays = quickLook ? QUICK_LOOK_OVERLAYS : OVERLAYS;
 
   const computed = useMemo(
     () => (well ? withUserFlagCurves(well.depth.values, interpretation?.userFlags, computedCurves(result, well)) : []),
@@ -158,13 +164,15 @@ export function ViewerSlot() {
   const layoutSpec = useMemo(
     () =>
       well
-        ? withOverlayTracks(layoutFor(workspace, layouts, lookId), OVERLAYS, workspace, {
-            well,
-            ...(interpretation ? { interpretation } : {}),
-            ...(display.overlays ? { settings: display.overlays } : {}),
-          })
+        ? quickLook
+          ? quickLookTracks(lookId, qlSwModels)
+          : withOverlayTracks(layoutFor(workspace, layouts, lookId), OVERLAYS, workspace, {
+              well,
+              ...(interpretation ? { interpretation } : {}),
+              ...(display.overlays ? { settings: display.overlays } : {}),
+            })
         : [],
-    [well, interpretation?.pointSets, interpretation?.trends, interpretation?.zones, workspace, layouts, display.overlays, lookId],
+    [well, quickLook, qlSwModels, interpretation?.pointSets, interpretation?.trends, interpretation?.zones, workspace, layouts, display.overlays, lookId],
   );
   // TVDSS para la segunda columna de profundidad: solo si el pozo tiene elevación de referencia (en caché por pozo).
   const tvdss = useMemo(() => (well ? wellTvdss(well) : null), [well]);
@@ -218,8 +226,8 @@ export function ViewerSlot() {
   }, [locateCurve, well, result, engineError, tracks]);
   const [bandVisibility, setBandVisibility] = useState<ReadonlySet<string>>(() => new Set());
   const bandKey = (trackId: string, role: BandRole) => JSON.stringify([workspace, trackId, role]);
-  const { bands, pending, failed } = useCurveBands(tracks, result, interpretation?.params);
-  const bandRequested = layoutSpec.some(track => BAND_ROLES.some(role => bandVisibility.has(bandKey(track.id, role))));
+  const { bands, pending, failed } = useCurveBands(tracks, result, quickLook ? undefined : interpretation?.params);
+  const bandRequested = !quickLook && layoutSpec.some(track => BAND_ROLES.some(role => bandVisibility.has(bandKey(track.id, role))));
   const bandStatus = bandRequested && (
     failed || (!result && engineError) ? 'No se pudieron actualizar las bandas de incertidumbre.' :
     !result || pending ? 'Bandas de incertidumbre desactualizadas · Calculando…' : null
@@ -322,9 +330,9 @@ export function ViewerSlot() {
       computed,
       tables: computedTables(result, well),
       ...(display.overlays ? { overlaySettings: display.overlays } : {}),
-      commit,
+      ...(quickLook ? {} : { commit }),
     };
-  }, [well, interpretation, editingZoneId, qc, computed, result, display.overlays, commit]);
+  }, [well, interpretation, editingZoneId, qc, computed, result, display.overlays, commit, quickLook]);
 
   // Curvas activas vigentes para la regla viva de Pay (G01): misma resolución de fuentes que ZONE_SUMMARY.
   const measureInput = useMemo<DepthIntervalInput | null>(() => {
@@ -570,7 +578,7 @@ export function ViewerSlot() {
           >
             {`Sel. ${formatNumber(plotSelection.count, { digits: 0 })}`}
           </Chip>
-          {!presenting && (
+          {!presenting && !quickLook && (
             <Menu
               aria-label="Acciones sobre la selección"
               align="start"
@@ -634,6 +642,20 @@ export function ViewerSlot() {
     </>
   );
 
+  const qlToolbarEnd = (
+    <Button
+      size="sm"
+      variant={qlSwModels ? 'primary' : 'ghost'}
+      icon="compare"
+      aria-pressed={qlSwModels}
+      title={qlSwModels ? 'Ocultar pista Modelos de Sw' : 'Comparar modelos de Sw (Archie, Simandoux, Indonesia) en el visor'}
+      onClick={toggleQuickLookSwModels}
+      data-testid="ql-viewer-sw-models"
+    >
+      Modelos de Sw
+    </Button>
+  );
+
   const toolbarEnd = (
     <>
       {curtainId && (
@@ -686,13 +708,13 @@ export function ViewerSlot() {
   );
 
   return (
-    <div className={`shell-viewer${marking || trendTool ? ' is-marking' : ''}${building ? ' is-building' : ''}${presenting ? ' is-presenting' : ''}`} aria-label="Visor multipista">
+    <div className={`shell-viewer${marking || trendTool ? ' is-marking' : ''}${building ? ' is-building' : ''}${presenting ? ' is-presenting' : ''}${quickLook ? ' is-quick-look' : ''}`} aria-label="Visor multipista">
       <WellViewer
         wellKey={depthKey(well)}
         depth={well.depth.values}
         depthStep={well.depth.step}
         tracks={viewerTracks}
-        trackControls={track => BAND_ROLES.map(role => {
+        trackControls={track => quickLook ? null : BAND_ROLES.map(role => {
           if (!bandCurve(track, role, result)) return null;
           const key = bandKey(track.id, role);
           const label = BAND_LABELS[role];
@@ -717,10 +739,10 @@ export function ViewerSlot() {
           );
         })}
         data={data}
-        overlays={OVERLAYS}
+        overlays={activeOverlays}
         label={`Perfiles del pozo ${well.name}`}
         toolbarStart={toolbarStart}
-        toolbarEnd={presenting ? undefined : toolbarEnd}
+        toolbarEnd={presenting ? undefined : quickLook ? qlToolbarEnd : toolbarEnd}
         compactHeads={compactHeads}
         onToggleCompactHeads={() => useUi.getState().setLayout({ compactHeads: !compactHeads })}
         header={presenting ? <DefenseHud bar /> : showHeader ? <WellHeader well={well} zones={data.zones} computedCount={computed.filter((c) => c.active).length} onZone={showZone} /> : undefined}
@@ -796,20 +818,24 @@ export function ViewerSlot() {
         layoutEdit={layoutEdit}
         curtain={curtain}
         look={look}
-        onCreateTop={createTop}
-        onTraceSample={openProvenance}
-        onExportVisible={exportVisible}
+        {...(!quickLook
+          ? {
+              onCreateTop: createTop,
+              onTraceSample: openProvenance,
+              onExportVisible: exportVisible,
+              onRecordDecision: () => setUi({ decisionJournal: 'new' }),
+            }
+          : {})}
         presenting={presenting}
         bodyOverlay={presenting ? <DefenseZoneStrip /> : undefined}
         {...(presenting && !kpisHidden ? { bodyGutter: { width: 'calc(196px * var(--ui-scale))', head: <DefenseQuestionCard /> } } : {})}
         stageOverlay={presenting && kpisHidden ? <DefenseQuestionCard /> : undefined}
         selectionRange={selectionRange}
-        onRecordDecision={() => setUi({ decisionJournal: 'new' })}
         measureInput={measureInput}
       />
       {editing && editingCurve && <CurveEditor key={`${editing.trackId}|${editing.key}`} wellId={well.id} curve={editingCurve} anchorRef={anchorRef} onClose={() => setEditing(null)} />}
-      <SaveTemplateDialog workspace={workspace} overlays={OVERLAYS} />
-      <RenameDialogs editor={editor} />
+      {!quickLook && <SaveTemplateDialog workspace={workspace} overlays={OVERLAYS} />}
+      {!quickLook && <RenameDialogs editor={editor} />}
       <div id="tb-live" className="ui-visually-hidden" aria-live="polite" />
     </div>
 

@@ -30,6 +30,7 @@ import type { SessionMeta } from '../autosave/storage';
 import { closeHome, exploreToolString } from './actions';
 import { openManual } from '../manual/open';
 import { openPresentation } from '../presentation/store';
+import { enterQuickLook } from '../quickLook/actions';
 import { demoToolString } from './demoString';
 import { ShowcaseRenderer } from './showcase3d';
 import { Silhouette, SILHOUETTE_RADIAL_EXAGGERATION } from './Silhouette';
@@ -523,6 +524,17 @@ function HomeScreen() {
                   Modo defensa
                 </Button>
               )}
+              <Button
+                variant="secondary"
+                size="sm"
+                icon="bolt"
+                onClick={() => enterQuickLook()}
+                disabled={busy}
+                data-testid="home-quick-look"
+                title="Abre una vista rápida con el visor, histogramas con cutoff, saturación y flags automáticos"
+              >
+                Quick-look
+              </Button>
               <Button variant="secondary" size="sm" icon="folder" onClick={pickProjectFile} disabled={busy}>
                 Abrir proyecto
               </Button>
