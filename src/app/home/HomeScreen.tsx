@@ -32,6 +32,9 @@ import { openManual } from '../manual/open';
 import { openPresentation } from '../presentation/store';
 import { enterQuickLook } from '../quickLook/actions';
 import { demoToolString } from './demoString';
+import { HeroField, HERO_ROWS } from './HeroField';
+import { HERO_GAMMA, heroGammaValues } from './heroGamma';
+import { ensureDeckFonts } from '../presentation/fonts';
 import { ShowcaseRenderer } from './showcase3d';
 import { Silhouette, SILHOUETTE_RADIAL_EXAGGERATION } from './Silhouette';
 import { ENTRY_TIMING, entryKind, useHome, type EntryKind } from './store';
@@ -50,6 +53,10 @@ function sceneQuality(): 'high' | 'low' {
   const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
   return cores <= 4 || memory <= 4 || coarse ? 'low' : 'high';
 }
+
+/** GR del pozo del TP decodificado una sola vez (paisaje sin pozo cargado). */
+let tpGammaCache: Float64Array | null = null;
+const tpGamma = () => (tpGammaCache ??= heroGammaValues());
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
@@ -125,10 +132,15 @@ function HomeScreen() {
   const [entryShown, setEntryShown] = useState<EntryKind | null>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
+  /** Bloque de texto principal: el horizonte del paisaje va debajo. */
+  const copyRef = useRef<HTMLElement>(null);
   /** Caja libre para la sarta dentro del escenario (sin el rótulo ni las herramientas): el renderizador encuadra acá. */
   const frameRef = useRef<HTMLDivElement>(null);
   const primaryRef = useRef<HTMLButtonElement>(null);
   const rendererRef = useRef<ShowcaseRenderer | null>(null);
+
+  // Inter de la marca para el titular (la misma que el deck; incrustada, sin red).
+  useEffect(() => void ensureDeckFonts(), []);
 
   // ── Escena: la sarta del pozo activo o la composición de demostración ─────────────────────────────────────────
   const demo = !entry || !view;
@@ -412,6 +424,17 @@ function HomeScreen() {
     return e.curveIds.map((id) => byId.get(id)?.mnemonic ?? id);
   };
 
+  // ── Paisaje: el GR del pozo activo o, sin pozo, el del pozo del TP (incrustado) ───────────────────────────────
+  const hero = useMemo(() => {
+    const gr = entry?.well.curves.find((c) => c.role === 'GR' && c.origin.kind === 'measured');
+    const d = entry?.well.depth.values;
+    if (entry && gr && d && d.length > 200) return { values: gr.data, top: d[0]!, base: d[d.length - 1]!, name: `de ${entry.well.name}` };
+    return { values: tpGamma(), top: HERO_GAMMA.top, base: HERO_GAMMA.base, name: 'del pozo del TP' };
+  }, [entry]);
+  const fieldNote = `Paisaje: rayos gamma ${hero.name}, ${fmtDepth(hero.top)}–${fmtDepth(hero.base)} m`;
+  const fieldDetail = `Cada cresta es un tramo de ${formatNumber((hero.base - hero.top) / HERO_ROWS, { digits: 0 })} m; su altura es el GR. Pasá el puntero sobre el paisaje para ver el tramo.`;
+  const tpInterval = `${fmtDepth(HERO_GAMMA.top)}–${fmtDepth(HERO_GAMMA.base)} m`;
+
   return (
     <div
       className={['home', `is-${phase}`, via === 'return' && phase === 'open' ? 'is-returning' : '', interacted ? 'is-interacted' : ''].filter(Boolean).join(' ')}
@@ -423,7 +446,9 @@ function HomeScreen() {
       data-entry={entryShown ?? undefined}
     >
       <div className="home__backdrop" aria-hidden="true" />
-      <div className="home__grid" aria-hidden="true" />
+      <div className="home__aura" aria-hidden="true" />
+      <HeroField values={hero.values} top={hero.top} base={hero.base} theme={theme} accent={tokens.color.accent} active={phase === 'open'} reducedMotion={prefersReducedMotion} anchor={copyRef} />
+      <div className="home__haze" aria-hidden="true" />
       {gl === 'ok' ? (
         <div ref={hostRef} className={`home__scene${tip ? ' is-hovering' : ''}`} aria-hidden="true" data-testid="home-scene">
           {tip && (
@@ -436,34 +461,44 @@ function HomeScreen() {
 
       <div className="home__layout" onScroll={() => rendererRef.current?.reframe()}>
         <header className="home__top">
-          <div className="home__lockup">
+          <div className="home__lockup" aria-label={PRODUCT_NAME}>
             <span className="home__emblem" aria-hidden="true">
-              <BrandMark size={38} />
+              <BrandMark size={32} />
             </span>
-            <div className="home__brand-text">
-              <h1 id="home-title" className="home__title" aria-label={PRODUCT_NAME}>
-                <BrandName />
-              </h1>
-              <p className="home__subtitle ui-overline">Interpretación petrofísica · FIUBA</p>
-            </div>
+            <span className="home__wordmark">
+              <BrandName />
+            </span>
           </div>
-          <ThemeToggle />
+          <nav className="home__aux" aria-label="Recursos">
+            <TrainerStart disabled={busy} />
+            <Button variant="ghost" size="sm" icon="book" onClick={() => openManual()} disabled={busy} data-testid="home-manual">
+              Manual de uso
+            </Button>
+            <Button variant="ghost" size="sm" icon="present" onClick={() => openPresentation()} disabled={busy} data-testid="home-presentation" title="Las diapositivas de la defensa, a pantalla completa">
+              Presentación
+            </Button>
+            <span className="home__aux-sep" aria-hidden="true" />
+            <ThemeToggle />
+          </nav>
         </header>
 
-        <section className="home__copy" aria-labelledby="home-title">
-          <p className="home__lead">Del perfil medido al sumario petrofísico y la volumetría, sin conexión en el navegador.</p>
+        <section className="home__copy" ref={copyRef} aria-labelledby="home-title">
+          <p className="home__eyebrow home__rise" style={{ ['--i' as string]: 0 }}>Interpretación petrofísica · FIUBA</p>
+          <h1 id="home-title" className="home__display home__rise" style={{ ['--i' as string]: 1 }}>
+            <span className="home__display-line">Del perfil medido</span>{' '}
+            <span className="home__display-line">
+              al pozo <em className="home__display-em">interpretado.</em>
+            </span>
+          </h1>
+          <p className="home__lead home__rise" style={{ ['--i' as string]: 2 }}>Sumario petrofísico, volumetría y los módulos del TP. En el navegador, sin instalar nada y sin conexión.</p>
 
-          {entry ? (
-            <dl className="home__well" aria-label="Pozo activo">
+          {entry && (
+            <dl className="home__well home__glass" aria-label="Pozo activo" style={{ ['--i' as string]: 2 }}>
               <div className="home__well-head">
                 <dt>Pozo activo</dt>
                 <dd className="home__well-name">
-                  <Icon name="well" size={14} /> {entry.well.name}
+                  <Icon name="well" size={16} /> {entry.well.name}
                 </dd>
-              </div>
-              <div>
-                <dt>Proyecto</dt>
-                <dd>{projectName}</dd>
               </div>
               {interval && (
                 <div>
@@ -475,120 +510,116 @@ function HomeScreen() {
                 <dt>Curvas medidas</dt>
                 <dd className="num">{measuredCount}</dd>
               </div>
+              <div>
+                <dt>Proyecto</dt>
+                <dd title={projectName}>{projectName}</dd>
+              </div>
             </dl>
-          ) : (
-            <p className="home__empty">
-              {sessions.length
-                ? 'Hay una sesión autoguardada en este navegador. Retomala o abrí otro pozo para empezar a interpretar.'
-                : 'Cargá un pozo (Excel, LAS o CSV), usá los datos del TP o abrí un proyecto guardado.'}
-            </p>
           )}
 
-          <div className="home__actions">
+          <div className="home__actions home__rise" style={{ ['--i' as string]: 3 }}>
             {entry ? (
-              <Button ref={primaryRef} variant="primary" size="md" icon="arrow-right" onClick={() => void enter('skip')} disabled={busy} data-testid="home-enter">
+              <Button ref={primaryRef} variant="primary" size="lg" className="home__cta" iconRight="arrow-right" onClick={() => void enter('skip')} disabled={busy} data-testid="home-enter">
                 Volver al pozo
               </Button>
             ) : resume ? (
               <>
-                <Button ref={primaryRef} variant="primary" size="md" icon="history" onClick={() => void restore(resume.id)} loading={restoring} disabled={busy} data-testid="home-resume">
+                <Button ref={primaryRef} variant="primary" size="lg" className="home__cta" icon="history" onClick={() => void restore(resume.id)} loading={restoring} disabled={busy} data-testid="home-resume">
                   Seguir donde quedaste
                 </Button>
                 <ResumeDetail session={resume} disabled={busy || restoring} />
               </>
             ) : (
-              <Button ref={primaryRef} variant="primary" size="md" icon="upload" onClick={() => useUi.getState().set({ loadDialog: {} })} disabled={busy} data-testid="home-load">
+              <Button ref={primaryRef} variant="primary" size="lg" className="home__cta" icon="upload" onClick={() => useUi.getState().set({ loadDialog: {} })} disabled={busy} data-testid="home-load" title="Excel, LAS 2.0 o CSV">
                 Cargar pozo
               </Button>
-            )}
-            <div className="home__secondary">
-              {(entry || resume) && (
-                <Button variant="secondary" size="sm" icon="upload" onClick={() => useUi.getState().set({ loadDialog: {} })} disabled={busy} data-testid="home-load">
-                  {entry ? 'Cargar otro pozo' : 'Cargar pozo'}
-                </Button>
-              )}
-              <Button variant="secondary" size="sm" icon="table" onClick={() => useUi.getState().set({ loadDialog: { source: 'tp' } })} disabled={busy} data-testid="home-tp">
-                Datos del TP
-              </Button>
-              {entry?.well.id !== TP_DEFENSE_WELL_ID && (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  icon="present"
-                  loading={loadingDefense}
-                  onClick={() => void openDefense()}
-                  disabled={busy || loadingDefense}
-                  data-testid="home-defense"
-                  title="Carga el pozo del TP ya configurado con los parámetros del Excel, MDT, corona y vistas de presentación"
-                >
-                  Modo defensa
-                </Button>
-              )}
-              <Button
-                variant="secondary"
-                size="sm"
-                icon="bolt"
-                onClick={() => enterQuickLook()}
-                disabled={busy}
-                data-testid="home-quick-look"
-                title="Abre una vista rápida con el visor, histogramas con cutoff, saturación y flags automáticos"
-              >
-                Quick-look
-              </Button>
-              <Button variant="secondary" size="sm" icon="folder" onClick={pickProjectFile} disabled={busy}>
-                Abrir proyecto
-              </Button>
-              {entry ? (
-                <Button variant="secondary" size="sm" icon="tool-string" onClick={exploreToolString} disabled={busy} data-testid="home-explore">
-                  Explorar sarta
-                </Button>
-              ) : (
-                <Button variant="secondary" size="sm" icon="play" onClick={loadDemoWell} disabled={busy} data-testid="home-demo">
-                  Ver demostración
-                </Button>
-              )}
-            </div>
-            <div className="home__aux">
-              <TrainerStart disabled={busy} />
-              <Button variant="ghost" size="sm" icon="book" onClick={() => openManual()} disabled={busy} data-testid="home-manual">
-                Manual de uso
-              </Button>
-              <Button variant="ghost" size="sm" icon="present" onClick={() => openPresentation()} disabled={busy} data-testid="home-presentation" title="Las diapositivas de la defensa, a pantalla completa">
-                Presentación
-              </Button>
-            </div>
-            {!entry && others.length > 0 && (
-              <div className="home__sessions" data-testid="home-sessions">
-                <p className="home__sessions-title">Otras sesiones en este navegador</p>
-                <ul>
-                  {others.map((m) => {
-                    const { title, wells } = sessionTitle(m);
-                    return (
-                      <li key={m.id} className="home__session">
-                        <button type="button" className="home__session-open" onClick={() => void restore(m.id)} disabled={busy || restoring} data-testid="home-session-open">
-                          <span className="home__session-name">{title}</span>
-                          <span className="home__session-detail">
-                            {wells !== null && `${wells} · `}
-                            <span className="num">{formatAgo(Date.parse(m.savedAt), Date.now())}</span>
-                          </span>
-                        </button>
-                        <IconButton icon="trash" size="sm" label={`Descartar la sesión «${title}»`} onClick={() => void discardSession(m.id)} disabled={busy || restoring} data-testid="home-session-discard" />
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
             )}
           </div>
         </section>
 
-        <section className="home__stage" ref={stageRef} aria-label="Sarta de perfilaje" data-testid="home-stage">
-          <div className="home__stage-head">
-            <span className="ui-overline">Referencia de sarta</span>
-            <Button variant="ghost" size="sm" icon="tool-string" onClick={exploreToolString} disabled={busy}>
-              Explorar sarta
+        <section className="home__launch home__glass" aria-labelledby="home-launch-title" style={{ ['--i' as string]: 1 }}>
+          <p id="home-launch-title" className="home__panel-title">
+            {entry ? 'Seguir trabajando' : 'Otras formas de empezar'}
+          </p>
+          <div className="home__secondary">
+            {(entry || resume) && (
+              <Button variant="secondary" icon="upload" className="home__tile" onClick={() => useUi.getState().set({ loadDialog: {} })} disabled={busy} data-testid="home-load">
+                <span className="home__tile-title">{entry ? 'Cargar otro pozo' : 'Cargar pozo'}</span>
+                <span className="home__tile-desc">Excel, LAS 2.0 o CSV</span>
+              </Button>
+            )}
+            <Button variant="secondary" icon="table" className="home__tile" onClick={() => useUi.getState().set({ loadDialog: { source: 'tp' } })} disabled={busy} data-testid="home-tp">
+              <span className="home__tile-title">Datos del TP</span>
+              <span className="home__tile-desc num">Perfiles medidos, {tpInterval}</span>
             </Button>
+            {entry?.well.id !== TP_DEFENSE_WELL_ID && (
+              <Button
+                variant="secondary"
+                icon="present"
+                className="home__tile"
+                loading={loadingDefense}
+                onClick={() => void openDefense()}
+                disabled={busy || loadingDefense}
+                data-testid="home-defense"
+                title="Carga el pozo del TP ya configurado con los parámetros del Excel, MDT, corona y vistas de presentación"
+              >
+                <span className="home__tile-title">Modo defensa</span>
+                <span className="home__tile-desc">El TP con parámetros, MDT y corona</span>
+              </Button>
+            )}
+            <Button
+              variant="secondary"
+              icon="bolt"
+              className="home__tile"
+              onClick={() => enterQuickLook()}
+              disabled={busy}
+              data-testid="home-quick-look"
+              title="Abre una vista rápida con el visor, histogramas con cutoff, saturación y flags automáticos"
+            >
+              <span className="home__tile-title">Quick-look</span>
+              <span className="home__tile-desc">Cutoffs, saturación y flags automáticos</span>
+            </Button>
+            <Button variant="secondary" icon="folder" className="home__tile" onClick={pickProjectFile} disabled={busy}>
+              <span className="home__tile-title">Abrir proyecto</span>
+              <span className="home__tile-desc">Un proyecto guardado en tu equipo</span>
+            </Button>
+            {entry ? (
+              <Button variant="secondary" icon="tool-string" className="home__tile" onClick={exploreToolString} disabled={busy} data-testid="home-explore">
+                <span className="home__tile-title">Explorar sarta</span>
+                <span className="home__tile-desc">La sarta del pozo en el configurador 3D</span>
+              </Button>
+            ) : (
+              <Button variant="secondary" icon="play" className="home__tile" onClick={loadDemoWell} disabled={busy} data-testid="home-demo">
+                <span className="home__tile-title">Ver demostración</span>
+                <span className="home__tile-desc">Un pozo sintético para recorrer la app</span>
+              </Button>
+            )}
           </div>
+          {!entry && others.length > 0 && (
+            <div className="home__sessions" data-testid="home-sessions">
+              <p className="home__panel-title">Otras sesiones en este navegador</p>
+              <ul>
+                {others.map((m) => {
+                  const { title, wells } = sessionTitle(m);
+                  return (
+                    <li key={m.id} className="home__session">
+                      <button type="button" className="home__session-open" onClick={() => void restore(m.id)} disabled={busy || restoring} data-testid="home-session-open">
+                        <span className="home__session-name">{title}</span>
+                        <span className="home__session-detail">
+                          {wells !== null && `${wells} · `}
+                          <span className="num">{formatAgo(Date.parse(m.savedAt), Date.now())}</span>
+                        </span>
+                      </button>
+                      <IconButton icon="trash" size="sm" label={`Descartar la sesión «${title}»`} onClick={() => void discardSession(m.id)} disabled={busy || restoring} data-testid="home-session-discard" />
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+        </section>
+
+        <section className="home__stage" ref={stageRef} aria-label="Sarta de perfilaje" data-testid="home-stage">
           <div
             ref={frameRef}
             className="home__frame"
@@ -602,7 +633,7 @@ function HomeScreen() {
           </div>
 
           {selected && (
-            <aside className="home-card" aria-label={`Ficha breve: ${selected.tool.name}`} data-testid="home-card">
+            <aside className="home-card home__glass" aria-label={`Ficha breve: ${selected.tool.name}`} data-testid="home-card">
               <div className="home-card__head">
                 <span className="home-card__swatch" style={{ ['--sw' as string]: familyColor(selected.tool.family, tokens.scene) }} aria-hidden="true" />
                 <div className="home-card__titles">
@@ -629,47 +660,46 @@ function HomeScreen() {
               )}
             </aside>
           )}
+        </section>
 
-          <div className="home__caption">
+        <section className="home__caption home__glass" aria-label="Herramientas de la sarta" style={{ ['--i' as string]: 2 }}>
+          <div className="home__caption-head">
             <p className="home__caption-title">
               {demo && <span className="home__badge">Demostración</span>}
               {caption}
             </p>
-            <p className="home__caption-detail">{captionDetail}</p>
-            <ul className="home__chips" aria-label="Herramientas de la sarta, de arriba hacia abajo">
-              {entries.map((e) => (
-                <li key={e.tool.id}>
-                  <button
-                    type="button"
-                    className={`home__chip${e.tool.id === selectedId ? ' is-selected' : ''}${e.on ? '' : ' is-off'}`}
-                    style={{ ['--chip' as string]: familyColor(e.tool.family, tokens.scene) }}
-                    aria-pressed={e.tool.id === selectedId}
-                    title={e.on ? e.tool.name : `${e.tool.name} (apagada en la sarta)`}
-                    onClick={() => setTs({ selectedId: e.tool.id === selectedId ? null : e.tool.id })}
-                    onMouseEnter={() => setHoverId(e.tool.id)}
-                    onMouseLeave={() => setHoverId(null)}
-                    disabled={busy}
-                  >
-                    {e.tool.short}
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <Button variant="ghost" size="sm" iconRight="arrow-right" onClick={exploreToolString} disabled={busy} className="home__caption-more">
+              Explorar
+            </Button>
           </div>
+          <p className="home__caption-detail">{captionDetail}</p>
+          <ul className="home__chips" aria-label="Herramientas de la sarta, de arriba hacia abajo">
+            {entries.map((e) => (
+              <li key={e.tool.id}>
+                <button
+                  type="button"
+                  className={`home__chip${e.tool.id === selectedId ? ' is-selected' : ''}${e.on ? '' : ' is-off'}`}
+                  style={{ ['--chip' as string]: familyColor(e.tool.family, tokens.scene) }}
+                  aria-pressed={e.tool.id === selectedId}
+                  title={e.on ? e.tool.name : `${e.tool.name} (apagada en la sarta)`}
+                  onClick={() => setTs({ selectedId: e.tool.id === selectedId ? null : e.tool.id })}
+                  onMouseEnter={() => setHoverId(e.tool.id)}
+                  onMouseLeave={() => setHoverId(null)}
+                  disabled={busy}
+                >
+                  {e.tool.short}
+                </button>
+              </li>
+            ))}
+          </ul>
         </section>
 
         <footer className="home__foot">
           <span className="home__hint">
-            {glNote ? (
-              <>
-                <Icon name="info" size={12} /> {glNote}
-              </>
-            ) : (
-              <>
-                <Icon name="info" size={12} /> Arrastrá sobre la sarta para girar · clic en una herramienta para ver qué mide
-              </>
-            )}
+            <Icon name="info" size={12} />{' '}
+            {glNote || 'Arrastrá sobre la sarta para girarla · clic en una herramienta para ver qué mide'}
           </span>
+          <span className="home__field-note" title={fieldDetail}>{fieldNote}</span>
           <span className="home__scale">{scaleNote}</span>
         </footer>
       </div>

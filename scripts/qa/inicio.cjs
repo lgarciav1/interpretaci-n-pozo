@@ -81,6 +81,9 @@ async function loadDemo(page) {
   await page.getByTestId('home-demo').click();
   await page.waitForSelector('[data-testid=home]', { state: 'detached' });
   await page.waitForFunction(() => document.querySelector('[data-testid=engine-status]')?.textContent?.includes('Listo'), null, { timeout: 60000 });
+  // En pantallas angostas el espacio de trabajo muestra su aviso de pantalla chica (modal): se descarta como lo haría la persona.
+  const notice = page.getByTestId('small-screen-continue');
+  if (await notice.isVisible()) await notice.click();
   await page.getByTestId('open-home').click();
   await page.waitForSelector('[data-testid=home-enter]');
   // SwiftShader comparte la CPU con el motor recién terminado: unos segundos para que la escena vuelva a su ritmo.
